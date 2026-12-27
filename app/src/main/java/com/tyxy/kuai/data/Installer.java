@@ -51,6 +51,10 @@ public class Installer {
     }
 
     public Result install(File zip) throws Exception {
+        return install(zip, false);
+    }
+
+    public Result install(File zip, boolean replace) throws Exception {
         if (zip == null || !zip.exists()) {
             throw new Exception("安装包不存在");
         }
@@ -84,8 +88,25 @@ public class Installer {
                 throw new Exception("原生快程序缺少 classes.dex");
             }
         }
+        Sign.State st = Sign.verify(zip, s);
+        if (st.present && !st.valid) {
+            zf.close();
+            throw new Sign.Mismatch("签名校验不通过：" + st.reason + "\n\n这个包可能被改动过，已拒绝安装。", st, null);
+        }
         Spec old = db.get(s.id);
         boolean update = old != null;
+        int code = Sign.decide(old, st);
+        if (code == Sign.MISMATCH && !replace) {
+            zf.close();
+            throw new Sign.Mismatch(Sign.explain(code, old, st), st, old);
+        }
+        if (code == Sign.MISMATCH && replace && old != null) {
+            if (old.dir != null) {
+                rm(new File(old.dir));
+            }
+            db.remove(s.id);
+            update = false;
+        }
         if (old != null && s.vcode < old.vcode) {
             zf.close();
             throw new Exception("新包版本号 " + s.vcode + " 低于已安装的 " + old.vcode);
@@ -140,6 +161,8 @@ public class Installer {
         s.sha = hex(md.digest());
         s.installed = now;
         s.enabled = true;
+        s.sigKey = st.key;
+        s.sigHash = st.hash;
         s.raw = json;
         db.save(s);
         if (old != null && old.dir != null && !old.dir.equals(s.dir)) {
@@ -157,6 +180,17 @@ public class Installer {
         public boolean update;
         public long size;
         public int high;
+        public Sign.State sig;
+        public int sigCode;
+        public String sigNote = "";
+    }
+
+    public static boolean sigBlocked(Preview pv) {
+        return pv != null && pv.sig != null && pv.sig.present && !pv.sig.valid;
+    }
+
+    public static boolean sigConflict(Preview pv) {
+        return pv != null && pv.sigCode == Sign.MISMATCH && pv.sig != null && pv.sig.valid;
     }
 
     public File stageUri(Uri uri) throws Exception {
@@ -236,7 +270,11 @@ public class Installer {
             Preview pv = new Preview();
             pv.spec = pr.spec;
             pv.size = zip.length();
-            pv.update = db.get(pr.spec.id) != null;
+            Spec oldSpec = db.get(pr.spec.id);
+            pv.update = oldSpec != null;
+            pv.sig = Sign.verify(zip, pr.spec);
+            pv.sigCode = Sign.decide(oldSpec, pv.sig);
+            pv.sigNote = Sign.explain(pv.sigCode, oldSpec, pv.sig);
             for (String k : pr.spec.perms) {
                 PermDef d = Catalog.byKey(k);
                 if (d != null && d.level >= 2) {

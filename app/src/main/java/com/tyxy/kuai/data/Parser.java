@@ -77,6 +77,15 @@ public class Parser {
                 }
             }
         }
+        JSONObject sig = o.optJSONObject("sig");
+        if (sig != null) {
+            s.sigVer = sig.optInt("v", 0);
+            s.sigKey = sig.optString("key", "");
+            s.sigHash = sig.optString("h", "");
+            if (s.sigHash.length() > 0 && !s.sigHash.matches("[0-9a-fA-F]{64}")) {
+                r.warn.add("sig.h 不是 64 位十六进制，签名会被判无效");
+            }
+        }
         JSONArray sg = o.optJSONArray("suggest");
         if (sg != null) {
             for (int i = 0; i < sg.length(); i++) {
@@ -162,6 +171,12 @@ public class Parser {
                         s.suggest.add(k);
                     }
                 }
+            }
+            org.json.JSONObject sig = o.optJSONObject("sig");
+            if (sig != null) {
+                s.sigVer = sig.optInt("v", 0);
+                s.sigKey = sig.optString("key", "");
+                s.sigHash = sig.optString("h", "");
             }
             org.json.JSONObject win = o.optJSONObject("window");
             if (win != null) {

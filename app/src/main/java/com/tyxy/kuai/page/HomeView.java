@@ -43,6 +43,10 @@ public class HomeView extends P {
         for (Spec s : apps) {
             granted += KqApp.app.gate.count(s.id);
         }
+        if (!com.tyxy.kuai.data.Sign.selfOfficial(act)) {
+            col.addView(repackage());
+            col.addView(T.space(act, 12));
+        }
         col.addView(hero(apps.size(), granted));
         col.addView(T.space(act, 14));
         col.addView(quick());
@@ -146,6 +150,28 @@ public class HomeView extends P {
                 break;
             }
         }
+    }
+
+    private View repackage() {
+        Card c = new Card(act, 18, 14);
+        c.noPress();
+        com.tyxy.kuai.ui.GlassBg g = com.tyxy.kuai.ui.GlassBg.card();
+        g.radius = T.dp(act, 18);
+        g.top = T.alpha(T.DANGER, 46);
+        g.bottom = T.alpha(T.DANGER, 12);
+        g.strokeTop = T.alpha(T.DANGER, 120);
+        g.strokeBottom = T.alpha(T.DANGER, 30);
+        c.setBackground(g);
+        c.bg = g;
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, "框架本体签名与官方不一致", 13.5f, T.DANGER, true));
+        String cert = com.tyxy.kuai.data.Sign.selfCert(act);
+        TextView s = T.text(act, "这份安装包的签名不是官方证书，可能被重新打包过。当前证书 " + (cert.length() > 16 ? cert.substring(0, 16) + "…" : cert), 11, T.DIM, false);
+        s.setPadding(0, T.dp(act, 6), 0, 0);
+        v.addView(s);
+        c.addView(v);
+        return c;
     }
 
     private View privStrip() {

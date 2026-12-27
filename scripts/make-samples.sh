@@ -7,8 +7,7 @@ JDK=${JDK:-/home/user/jdk17}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SRC=$ROOT/samples/src
 OUT=$ROOT/dist/samples
-AS=$ROOT/app/src/main/assets/samples
-rm -rf "$OUT"; mkdir -p "$OUT" "$AS"
+rm -rf "$OUT"; mkdir -p "$OUT"
 TMP=$(mktemp -d)
 pack() {
   python3 - "$1" "$2" "$3" <<'PY'
@@ -32,14 +31,17 @@ zf.close()
 print(out)
 PY
 }
+SIGN=$ROOT/app/src/main/assets/devkit/tools/kq-sign.py
 for d in term files apps notes sys; do
   pack "$SRC/$d" "$OUT/$d.kqpg" ""
 done
+python3 "$SIGN" build "$SRC/sys" "$OUT/sys.kqpg" >/dev/null
+python3 "$SIGN" verify "$OUT/sys.kqpg"
 mkdir -p "$TMP/cls" "$TMP/dex"
 "$JDK/bin/javac" -encoding UTF-8 -source 8 -target 8 -nowarn -bootclasspath "$JAR" \
   -cp "$ROOT/build/classes" -d "$TMP/cls" $(find "$SRC/browser/src" -name "*.java")
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output "$TMP/dex" $(find "$TMP/cls" -name "*.class")
 pack "$SRC/browser" "$OUT/browser.kqpg" "$TMP/dex/classes.dex"
-cp "$OUT"/*.kqpg "$AS"/
+rm -rf "$ROOT/app/src/main/assets/samples"
 ls -lh "$OUT"
 rm -rf "$TMP"

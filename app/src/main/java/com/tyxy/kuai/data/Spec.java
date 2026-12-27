@@ -29,6 +29,13 @@ public class Spec {
     public boolean enabled = true;
     public long lastRun;
     public String dir = "";
+    public int sigVer;
+    public String sigKey = "";
+    public String sigHash = "";
+
+    public boolean signed() {
+        return sigHash != null && sigHash.length() > 0;
+    }
 
     public String iconPath() {
         if (icon == null || icon.length() == 0) {

@@ -127,6 +127,9 @@ public class DetailActivity extends KqAct {
             tlp.leftMargin = T.dp(this, 6);
             tags.addView(U.chip(this, "信任中", T.WARN), tlp);
         }
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
+        slp.leftMargin = T.dp(this, 6);
+        tags.addView(U.chip(this, spec.signed() ? "已签名 · " + spec.sigKey : "未签名", spec.signed() ? T.OK : T.FAINT), slp);
         v.addView(tags);
         h.addView(v, vlp);
         TextView desc = T.text(this, spec.desc.length() == 0 ? "（作者没有填写简介）" : spec.desc, 11.5f, T.DIM, false);

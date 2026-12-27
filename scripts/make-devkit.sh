@@ -18,7 +18,7 @@ mkdir -p "$KIT/samples" "$KIT/sdk" "$ROOT/build/sdk-classes"
 for d in "$ROOT"/samples/src/*; do
   n="$(basename "$d")"
   mkdir -p "$KIT/samples/$n"
-  rsync -a --exclude build --exclude "*.kqpg" "$d/" "$KIT/samples/$n/"
+  rsync -a --exclude build --exclude "*.kqpg" --exclude "*.apk" "$d/" "$KIT/samples/$n/"
 done
 
 cp "$ROOT/app/src/main/assets/spec.md" "$KIT/01-规范.md"

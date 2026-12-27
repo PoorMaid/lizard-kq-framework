@@ -279,9 +279,49 @@ public class StoreView extends P {
         sb.append("类型  ").append(pv.spec.type.equals("native") ? "原生（classes.dex）" : "Web（网页资源）").append('\n');
         sb.append("大小  ").append(pv.size < 1024 ? pv.size + " 字节" : (pv.size / 1024) + " KB").append('\n');
         sb.append("声明  ").append(pv.spec.perms.size()).append(" 项权限，其中高危 ").append(pv.high).append(" 项\n");
+        if (pv.sig != null) {
+            sb.append("签名  ").append(pv.sig.label()).append('\n');
+        }
         sb.append(pv.update ? "状态  覆盖升级已安装的版本\n" : "状态  全新安装\n");
         if (!pv.spec.desc.isEmpty()) {
             sb.append("简介  ").append(pv.spec.desc).append('\n');
+        }
+        if (com.tyxy.kuai.data.Installer.sigBlocked(pv)) {
+            sb.append("\n签名校验不通过，这个包已拒绝安装：\n").append(pv.sig.detail());
+            new android.app.AlertDialog.Builder(act)
+                    .setTitle("安装被拒绝")
+                    .setMessage(sb.toString())
+                    .setPositiveButton("知道了", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            f.delete();
+                        }
+                    })
+                    .show();
+            return;
+        }
+        if (com.tyxy.kuai.data.Installer.sigConflict(pv)) {
+            sb.append('\n').append(pv.sigNote);
+            new android.app.AlertDialog.Builder(act)
+                    .setTitle("安装预检 · 签名不一致")
+                    .setMessage(sb.toString())
+                    .setPositiveButton("卸载并更新", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            confirmReplace(f, pv);
+                        }
+                    })
+                    .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            f.delete();
+                        }
+                    })
+                    .show();
+            return;
+        }
+        if (pv.sig != null && pv.sigCode == com.tyxy.kuai.data.Sign.FIRST_SIGNED && pv.update) {
+            sb.append('\n').append(pv.sigNote);
         }
         sb.append("\n安装后不会自动获得权限，需要到权限中心逐项放行或信任此应用。");
         new android.app.AlertDialog.Builder(act)
@@ -290,7 +330,7 @@ public class StoreView extends P {
                 .setPositiveButton("安装", new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
-                        doInstall(f);
+                        doInstall(f, false);
                     }
                 })
                 .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
@@ -302,7 +342,30 @@ public class StoreView extends P {
                 .show();
     }
 
+    private void confirmReplace(final File f, final com.tyxy.kuai.data.Installer.Preview pv) {
+        new android.app.AlertDialog.Builder(act)
+                .setTitle("确认卸载并更新？")
+                .setMessage("新的 " + pv.spec.name + " 与已装版本签名不同。\n\n继续会先删掉旧程序本体，再装新包；私有数据会保留在当前设备上。\n\n签名不同常见于：盗版、第三方改版、二次打包或病毒程序。只有你确定这个包的来源时再继续。")
+                .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        f.delete();
+                    }
+                })
+                .setPositiveButton("仍然安装", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        doInstall(f, true);
+                    }
+                })
+                .show();
+    }
+
     private void doInstall(final File f) {
+        doInstall(f, false);
+    }
+
+    private void doInstall(final File f, final boolean replace) {
         final ProgressDialog pd = new ProgressDialog(act);
         pd.setMessage("正在安装…");
         pd.setCancelable(false);
@@ -314,7 +377,7 @@ public class StoreView extends P {
                 boolean ok = false;
                 java.util.List<String> warns = new java.util.ArrayList<>();
                 try {
-                    com.tyxy.kuai.data.Installer.Result r = KqApp.app.installer.install(f);
+                    com.tyxy.kuai.data.Installer.Result r = KqApp.app.installer.install(f, replace);
                     msg = (r.update ? "已更新 " : "已安装 ") + r.spec.name + "\n请到「权限中心」按需开启权限";
                     if (r.warn != null) {
                         warns.addAll(r.warn);

@@ -50,6 +50,7 @@ public class Db extends SQLiteOpenHelper {
         v.put("enabled", s.enabled ? 1 : 0);
         v.put("lastrun", s.lastRun);
         v.put("dir", s.dir);
+
         getWritableDatabase().insertWithOnConflict("apps", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
