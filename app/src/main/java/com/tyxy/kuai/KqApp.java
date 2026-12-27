@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "1.21.0";
+    public static final String VERSION = "1.22.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
@@ -125,6 +125,7 @@ public class KqApp extends Application {
         if (e == null) {
             return;
         }
+        com.tyxy.kuai.data.Logs.crash(e, where);
         try {
             if (app != null) {
                 app.gate.audit("framework", "crash", where == null ? "" : where, MainActivity.trace(e));

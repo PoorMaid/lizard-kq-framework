@@ -214,10 +214,38 @@ public class Api {
             }
             return new JSONObject().put("apis", arr).put("count", arr.length());
         }
+        if (api.equals("log.write")) {
+            need("cap.file_app");
+            com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.levelOf(a.optString("level", "info")),
+                    com.tyxy.kuai.data.Logs.S_API, pkg, a.optString("text", ""));
+            return new JSONObject().put("ok", true);
+        }
+        if (api.equals("log.tail")) {
+            need("cap.file_app");
+            int limit = a.optInt("limit", 100);
+            int lv = com.tyxy.kuai.data.Logs.levelOf(a.optString("level", "info"));
+            JSONArray arr = new JSONArray();
+            for (com.tyxy.kuai.data.Logs.Row r : com.tyxy.kuai.data.Logs.tail(limit, lv, pkg, a.optString("q", ""))) {
+                arr.put(new JSONObject()
+                        .put("ts", r.ts)
+                        .put("time", com.tyxy.kuai.data.Logs.stamp(r.ts))
+                        .put("level", com.tyxy.kuai.data.Logs.keyOf(r.level))
+                        .put("source", r.source)
+                        .put("pkg", r.pkg)
+                        .put("text", r.text));
+            }
+            return new JSONObject().put("rows", arr).put("count", arr.length());
+        }
+        if (api.equals("log.clear")) {
+            need("cap.file_app");
+            com.tyxy.kuai.data.Logs.clearPkg(pkg);
+            return new JSONObject().put("ok", true);
+        }
         if (api.equals("sys.erreport")) {
             String m = a.optString("msg", "");
             if (m.length() > 0) {
                 String cut = m.length() > 300 ? m.substring(0, 300) : m;
+                com.tyxy.kuai.data.Logs.error(com.tyxy.kuai.data.Logs.S_WEB, pkg, cut);
                 gate.audit(pkg, "web", "error", cut);
                 if (bridge != null) {
                     bridge.showError("脚本错误 · " + cut);

@@ -2,7 +2,7 @@
 
 一页看完所有接口：接口名、需要的权限、参数、返回。完整说明见 `03-接口大全.md`。
 
-`—` 表示不需要权限。当前框架共 63 个接口。
+`—` 表示不需要权限。当前框架共 66 个接口。
 
 | 接口 | 权限 | 参数 | 返回 |
 |---|---|---|---|
@@ -33,6 +33,9 @@
 | `app.stop` | `cap.app_stop` | `pkg` | `{code,out,err,via}` |
 | `sys.open` | `cap.settings` | `target`：`wifi`/`bluetooth`/`app`/`display`/`sound`/`storage`/`battery`/`dev`/`home`，其它值开设置首页 | `{}` |
 | `store.usage` | `cap.file_app` | — | `{data,cache,free}` 字节 |
+| `log.write` | `cap.file_app` | `level` debug/info/warn/error、`text` | `{ok:true}` |
+| `log.tail` | `cap.file_app` | `limit` 默认 100、`level` 最低级别、`q` 关键字 | `{rows:[{ts,time,level,source,pkg,text}],count}` |
+| `log.clear` | `cap.file_app` | — | `{ok:true}`（只清本程序的） |
 | `shell.exec` | `cap.shell_root` / `cap.shell_shell` / `cap.shell_app` | `cmd`、`via`（`auto`/`root`/`shizuku`/`dhizuku`/`app`）、`timeout`（20000） | `{code,out,err,via}` |
 | `a11y.status` | `cap.a11y` | — | `{ready,service}` |
 | `a11y.action` | `cap.a11y` | `what`：`back`(默认)/`home`/`recents`/`notifications`/`quicksettings`/`power`/`lock` | `{ok}` |

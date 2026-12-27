@@ -156,7 +156,7 @@ public class Gate {
 
     public void audit(String pkg, String key, String act, String detail) {
         try {
-            db.log(pkg, key, act, detail);
+            com.tyxy.kuai.data.Logs.fromAudit(pkg, key, act, detail);
         } catch (Throwable ignored) {
         }
     }

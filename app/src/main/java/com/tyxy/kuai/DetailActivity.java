@@ -615,6 +615,13 @@ public class DetailActivity extends KqAct {
                 v.addView(d);
             }
         }
+        v.addView(T.space(this, 8));
+        v.addView(U.button(this, "查看这个程序的全部日志", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                startActivity(new android.content.Intent(DetailActivity.this, com.tyxy.kuai.LogActivity.class).putExtra("pkg", spec.id));
+            }
+        }));
         c.addView(v);
         return c;
     }

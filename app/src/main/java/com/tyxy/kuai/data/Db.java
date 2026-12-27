@@ -14,6 +14,7 @@ import java.util.Map;
 public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "kq.db";
+    private static int logWrites;
     private static final int VER = 1;
 
     public Db(Context c) {
@@ -160,7 +161,9 @@ public class Db extends SQLiteOpenHelper {
         v.put("detail", detail);
         v.put("ts", System.currentTimeMillis());
         getWritableDatabase().insert("log", null, v);
-        getWritableDatabase().execSQL("DELETE FROM log WHERE id NOT IN (SELECT id FROM log ORDER BY id DESC LIMIT 800)");
+        if (++logWrites % 50 == 0) {
+            getWritableDatabase().execSQL("DELETE FROM log WHERE id NOT IN (SELECT id FROM log ORDER BY id DESC LIMIT 2000)");
+        }
     }
 
     public List<String> logs(String pkg, int limit) {
@@ -185,6 +188,54 @@ public class Db extends SQLiteOpenHelper {
         }
         c.close();
         return out;
+    }
+
+    public java.util.List<String> logsFilter(int limit, String minLevel, String pkg, String q) {
+        java.util.List<String> out = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT ts,pkg,key,act,detail FROM log WHERE 1=1");
+        java.util.List<String> args = new ArrayList<>();
+        if ("debug".equals(minLevel)) {
+            sql.append("");
+        } else if ("warn".equals(minLevel)) {
+            sql.append(" AND act IN ('warn','error','deny','crash')");
+        } else if ("error".equals(minLevel)) {
+            sql.append(" AND act IN ('error','crash')");
+        } else {
+            sql.append(" AND act <> 'debug'");
+        }
+        if (pkg != null && pkg.length() > 0) {
+            sql.append(" AND pkg=?");
+            args.add(pkg);
+        }
+        if (q != null && q.trim().length() > 0) {
+            sql.append(" AND (detail LIKE ? OR key LIKE ? OR pkg LIKE ?)");
+            String like = "%" + q.trim() + "%";
+            args.add(like);
+            args.add(like);
+            args.add(like);
+        }
+        sql.append(" ORDER BY id DESC LIMIT ").append(limit);
+        Cursor c = getReadableDatabase().rawQuery(sql.toString(), args.toArray(new String[0]));
+        while (c.moveToNext()) {
+            out.add(c.getLong(0) + "|" + c.getString(1) + "|" + c.getString(2) + "|" + c.getString(3) + "|" + c.getString(4));
+        }
+        c.close();
+        return out;
+    }
+
+    public int logCount() {
+        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(1) FROM log", null);
+        int n = c.moveToNext() ? c.getInt(0) : 0;
+        c.close();
+        return n;
+    }
+
+    public void logClear(String pkg) {
+        if (pkg == null || pkg.length() == 0) {
+            getWritableDatabase().execSQL("DELETE FROM log");
+            return;
+        }
+        getWritableDatabase().delete("log", "pkg=?", new String[]{pkg});
     }
 
     public String kv(String k, String def) {

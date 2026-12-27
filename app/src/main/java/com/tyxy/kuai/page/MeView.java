@@ -370,10 +370,10 @@ public class MeView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(row("审计日志", "调用、拒绝、脚本异常都记着，排查先看这里", new View.OnClickListener() {
+        v.addView(row("运行日志", com.tyxy.kuai.data.Logs.count() + " 条 · 级别/程序/关键字可筛、可导出", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.AuditActivity.class));
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.LogActivity.class));
             }
         }));
         v.addView(row("任务池", com.tyxy.kuai.core.Task.stats(), new View.OnClickListener() {
