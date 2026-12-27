@@ -91,7 +91,7 @@ public class Dz {
             return "服务已连上 · 待授权";
         }
         if (inst) {
-            return "已安装 · 服务未连上";
+            return "已安装 · 还没设为设备所有者";
         }
         return "未安装 Dhizuku";
     }

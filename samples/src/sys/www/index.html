@@ -34,7 +34,13 @@ input::placeholder{color:#5c6a7e}
 .out{font-family:ui-monospace,Menlo,monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-all;color:#a9b8c9;max-height:38vh;overflow:auto}
 .list{max-height:none}
 .empty{text-align:center;padding:26px 10px;color:#5c6a7e;font-size:12px;line-height:1.7}
-.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:rgba(10,16,24,.92);border:1px solid rgba(255,255,255,.12);color:#eaf2fa;font-size:12px;padding:10px 16px;border-radius:14px;opacity:0;transition:.22s;pointer-events:none;max-width:82vw}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:rgba(10,16,24,.94);border:1px solid rgba(255,255,255,.12);color:#eaf2fa;font-size:12px;padding:10px 16px;border-radius:14px;opacity:0;transition:.22s;pointer-events:none;max-width:84vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:60}
+.errbox{position:fixed;left:12px;right:12px;bottom:12px;z-index:70;background:rgba(14,20,28,.97);border:1px solid rgba(255,120,120,.32);border-radius:16px;padding:12px 14px;display:none;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.errbox.on{display:block}
+.errbox .t{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.errbox .t b{font-size:12.5px;color:#ff9c9c;font-weight:600;flex:1}
+.errbox .t span{font-size:11px;color:#7d8b9c}
+.errbox pre{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;line-height:1.5;color:#9fb0c2;white-space:pre-wrap;word-break:break-all;max-height:26vh;overflow:auto}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .pill{font-size:10px;padding:3px 8px;border-radius:9px;background:rgba(59,227,194,.14);color:#3be3c2;border:1px solid rgba(59,227,194,.25)}
 .pill.off{background:rgba(255,255,255,.05);color:#5c6a7e;border-color:rgba(255,255,255,.08)}
@@ -190,11 +196,15 @@ input::placeholder{color:#5c6a7e}
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="errbox" id="errbox"><div class="t"><b>执行失败</b><span id="errclose">关闭</span></div><pre id="errtext"></pre></div>
 <script>
 var $=function(s){return document.querySelector(s)};
-function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},1900)}
+function short(m){m=String(m==null?'':m).replace(/^[\w.]*(Exception|Error):\s*/,'').replace(/\s+/g,' ').trim();return m.length>42?m.slice(0,42)+'…':(m||'未知错误')}
+function toast(m){var t=$('#toast');t.textContent=String(m==null?'':m);t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},1900)}
+function showErr(t){if(!t)return;$('#errtext').textContent=String(t);$('#errbox').classList.add('on')}
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='errclose')$('#errbox').classList.remove('on')})
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-function fail(e){var m=(e&&e.data&&e.data.err)||(e&&e.message)||'未知错误';toast(m);return m}
+function fail(e){var f=(e&&e.data&&e.data.err)||(e&&e.message)||'未知错误';f=String(f).trim();toast(short(f));showErr(f);return short(f)}
 async function sh(cmd,via){return await kq.exec(cmd,via||'dhizuku')}
 async function run(cmd){var r=await sh(cmd);if(r.code!==0&&r.err)throw new Error(r.err.trim().split('\n')[0]);return r.out}
 var state={ok:false};
@@ -258,8 +268,14 @@ document.getElementById('applist').addEventListener('click',async function(ev){
 });
 $('#q').addEventListener('input',renderApps);
 $('#reload').addEventListener('click',loadApps);
+var setmap={screen_off_timeout:'screen_off_ms',screen_brightness:'brightness',accelerometer_rotation:'auto_rotate',pointer_location:'pointer_location',show_touches:'show_touches'};
 async function set(kind,key,val,tip){
-  try{await run('settings put '+kind+' '+key+' '+val);toast(tip||'已设置');refreshSettings()}catch(e){toast(fail(e))}
+  var k=setmap[key];
+  if(k){
+    try{await kq.putSetting(k,val);toast(tip||'已设置');refreshSettings();return}catch(e){}
+  }
+  try{await run('settings put '+kind+' '+key+' '+val);toast(tip||'已设置');refreshSettings()}
+  catch(e){fail(e)}
 }
 function bind(sel,fn){[].forEach.call(document.querySelectorAll(sel),function(b){b.addEventListener('click',function(){fn(b)})})}
 bind('[data-timeout]',function(b){set('system','screen_off_timeout',b.dataset.timeout,'超时 '+Math.round(b.dataset.timeout/1000)+' 秒')});
@@ -268,11 +284,18 @@ bind('[data-anim]',function(b){
   var v=b.dataset.anim;
   (async function(){
     try{
-      await run('settings put global window_animation_scale '+v);
-      await run('settings put global transition_animation_scale '+v);
-      await run('settings put global animator_duration_scale '+v);
+      await kq.putSetting('window_animation_scale',v);
+      await kq.putSetting('transition_animation_scale',v);
+      await kq.putSetting('animator_duration_scale',v);
       toast('动画 '+v+'x');refreshSettings();
-    }catch(e){toast(fail(e))}
+    }catch(e){
+      try{
+        await run('settings put global window_animation_scale '+v);
+        await run('settings put global transition_animation_scale '+v);
+        await run('settings put global animator_duration_scale '+v);
+        toast('动画 '+v+'x');refreshSettings();
+      }catch(e2){fail(e2)}
+    }
   })();
 });
 $('#rot-on').onclick=function(){set('system','accelerometer_rotation','1','自动旋转已开启')};
@@ -282,24 +305,32 @@ $('#ptr-on').onclick=function(){set('system','pointer_location','1','已显示�
 $('#ptr-off').onclick=function(){set('system','pointer_location','0','已关闭指针')};
 $('#touch-on').onclick=function(){set('system','show_touches','1','已显示触摸')};
 $('#touch-off').onclick=function(){set('system','show_touches','0','已关闭触摸')};
-$('#wl-add').onclick=async function(){var p=$('#wl').value.trim();if(!p)return toast('先填包名');try{await run('dumpsys deviceidle whitelist +'+p);toast('已加入白名单')}catch(e){toast(fail(e))}};
+$('#wl-add').onclick=async function(){
+  var p=$('#wl').value.trim();if(!p)return toast('先填包名');
+  try{await run('dumpsys deviceidle whitelist +'+p);toast('已加入白名单')}
+  catch(e){
+    if(p===state.pkg||p===state.self){
+      try{await kq.putSetting('battery_ignore',p);toast('请在系统弹窗里点允许');return}catch(e2){}
+    }
+    fail(e);
+  }
+};
 $('#doze-on').onclick=async function(){try{await run('dumpsys deviceidle force-idle');toast('已进入 Doze')}catch(e){toast(fail(e))}};
 $('#doze-off').onclick=async function(){try{await run('dumpsys deviceidle unforce');toast('已退出 Doze')}catch(e){toast(fail(e))}};
+async function gets(k){
+  try{var r=await kq.getSetting(k);return String(r.value)}catch(e){return ''}
+}
 async function refreshSettings(){
-  try{
-    var r=await sh('settings get system screen_off_timeout');
-    $('#v-timeout').textContent=(parseInt(r.out)||0)+' ms';
-  }catch(e){}
-  try{
-    var a=await sh('settings get system accelerometer_rotation');
-    $('#v-rotate').textContent=a.out.trim()==='1'?'已开启':'已关闭';
-    var b=await sh('settings get system screen_brightness');
-    $('#v-bright').textContent=b.out.trim();
-    var c=await sh('settings get global window_animation_scale');
-    $('#v-anim').textContent=c.out.trim();
-    var d=await sh('settings get system pointer_location');
-    $('#v-pointer').textContent=d.out.trim()==='1'?'指针已显示':'指针已关闭';
-  }catch(e){}
+  var t=await gets('screen_off_ms');
+  if(t)$('#v-timeout').textContent=t+' ms';
+  var a=await gets('auto_rotate');
+  if(a)$('#v-rotate').textContent=a==='1'?'已开启':'已关闭';
+  var b=await gets('brightness');
+  if(b)$('#v-bright').textContent=b;
+  var c=await gets('window_animation_scale');
+  if(c)$('#v-anim').textContent=(Math.round(parseFloat(c)*10)/10)+'x';
+  var p=await gets('pointer_location'),s=await gets('show_touches');
+  if(p!==''||s!=='')$('#v-pointer').textContent=(p==='1'?'指针开':'指针关')+' / '+(s==='1'?'触摸开':'触摸关');
 }
 bind('[data-grant]',async function(b){
   var p=$('#gp').value.trim();

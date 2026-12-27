@@ -110,6 +110,9 @@ public class DevApi {
         if (name.equals("settings")) {
             return settings(api, c, a);
         }
+        if (name.equals("settings_get")) {
+            return settingsGet(api, c, a);
+        }
         if (name.equals("nfc")) {
             return nfc(api, c);
         }
@@ -627,9 +630,68 @@ public class DevApi {
             }
             return new JSONObject().put("ok", true);
         }
+        if (key.equals("pointer_location")) {
+            Settings.System.putInt(c.getContentResolver(), "pointer_location", (val.equals("1") || val.equalsIgnoreCase("true")) ? 1 : 0);
+            return new JSONObject().put("ok", true);
+        }
+        if (key.equals("show_touches")) {
+            Settings.System.putInt(c.getContentResolver(), "show_touches", (val.equals("1") || val.equalsIgnoreCase("true")) ? 1 : 0);
+            return new JSONObject().put("ok", true);
+        }
+        if (key.equals("window_animation_scale") || key.equals("transition_animation_scale") || key.equals("animator_duration_scale")) {
+            Settings.Global.putFloat(c.getContentResolver(), key, Float.parseFloat(val));
+            return new JSONObject().put("ok", true);
+        }
+        if (key.equals("debug_layout")) {
+            Settings.Global.putInt(c.getContentResolver(), "debug.layout", (val.equals("1") || val.equalsIgnoreCase("true")) ? 1 : 0);
+            return new JSONObject().put("ok", true);
+        }
+        if (key.equals("battery_ignore")) {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(Uri.parse("package:" + (val.length() == 0 ? c.getPackageName() : val)));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+            return new JSONObject().put("ok", true);
+        }
         if (key.equals("auto_rotate")) {
             Settings.System.putInt(c.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, (val.equals("1") || val.equalsIgnoreCase("true")) ? 1 : 0);
             return new JSONObject().put("ok", true);
+        }
+        throw new Exception("未知设置项：" + key);
+    }
+
+    private static JSONObject settingsGet(Api api, Context c, JSONObject a) throws Exception {
+        api.need("cap.settings");
+        String key = a.optString("key", "");
+        JSONObject o = new JSONObject();
+        if (key.equals("brightness")) {
+            o.put("value", String.valueOf(Settings.System.getInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 0)));
+            return o;
+        }
+        if (key.equals("screen_off_ms")) {
+            o.put("value", String.valueOf(Settings.System.getInt(c.getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT, 0)));
+            return o;
+        }
+        if (key.equals("auto_rotate")) {
+            o.put("value", String.valueOf(Settings.System.getInt(c.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 0)));
+            return o;
+        }
+        if (key.equals("pointer_location")) {
+            o.put("value", String.valueOf(Settings.System.getInt(c.getContentResolver(), "pointer_location", 0)));
+            return o;
+        }
+        if (key.equals("show_touches")) {
+            o.put("value", String.valueOf(Settings.System.getInt(c.getContentResolver(), "show_touches", 0)));
+            return o;
+        }
+        if (key.equals("window_animation_scale")) {
+            o.put("value", String.valueOf(Settings.Global.getFloat(c.getContentResolver(), "window_animation_scale", 1f)));
+            return o;
+        }
+        if (key.equals("battery_ignore")) {
+            PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            o.put("value", pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()) ? "1" : "0");
+            return o;
         }
         throw new Exception("未知设置项：" + key);
     }

@@ -178,6 +178,7 @@ public class Bridge {
                     "api.alarm=function(at,text){return call('dev.alarm',{at:at,text:String(text||'')})};" +
                     "api.logcat=function(n){return call('dev.logcat',{lines:n||200})};" +
                     "api.putSetting=function(k,v){return call('dev.settings',{key:k,value:String(v)})};" +
+                    "api.getSetting=function(k){return call('dev.settings_get',{key:k})};" +
                     "api.nfc=function(){return call('dev.nfc')};" +
                     "api.float=function(text,id){return call('dev.overlay',{action:'show',text:String(text||''),id:id||'default'})};" +
                     "api.floatClose=function(id){return call('dev.overlay',{action:'close',id:id||'default'})};" +

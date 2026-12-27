@@ -156,9 +156,9 @@ public class PrivActivity extends KqAct {
         v.addView(T.text(this, "Dhizuku 怎么开通", 14, T.TEXT, true));
         String[] steps = {
                 "1  安装 Dhizuku（点上面「获取 Dhizuku」）",
-                "2  用 Dhizuku 内置方式把自己设为设备所有者",
+                "2  把 Dhizuku 设为设备所有者：在 Dhizuku 里点设置设备所有者；没有反应就用 Shizuku 或电脑 adb 执行 dpm set-device-owner com.rosan.dhizuku/.DhizukuDeviceAdminReceiver",
                 "3  回到本页点「申请 Dhizuku 授权」，在弹窗里点允许",
-                "4  到「权限中心」给要用的快程序开 cap.shell_shell",
+                "4  到「权限中心」给要用的快程序开 cap.pkg_priv（要跑 shell 命令再开 cap.shell_shell）",
                 "5  系统管理台等示例程序就能改设置、停用应用、授权限"
         };
         for (String s : steps) {
@@ -166,6 +166,27 @@ public class PrivActivity extends KqAct {
             t.setPadding(0, T.dp(this, 5), 0, 0);
             v.addView(t);
         }
+        v.addView(T.space(this, 10));
+        LinearLayout dr = new LinearLayout(this);
+        dr.setOrientation(LinearLayout.HORIZONTAL);
+        dr.addView(U.button(this, "设备管理设置", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                try {
+                    startActivity(new android.content.Intent("android.settings.DEVICE_ADMIN_SETTINGS"));
+                } catch (Throwable t) {
+                    toast("打不开设备管理设置：" + t.getMessage());
+                }
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        dr.addView(T.space(this, 10));
+        dr.addView(U.button(this, "Dhizuku 下载页", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                link("https://github.com/iamr0s/Dhizuku/releases");
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(dr);
         v.addView(T.space(this, 10));
         v.addView(U.button(this, "系统管理台在哪", false, T.ACCENT2, new View.OnClickListener() {
             @Override

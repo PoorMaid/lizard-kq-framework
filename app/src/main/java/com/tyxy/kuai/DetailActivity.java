@@ -236,6 +236,17 @@ public class DetailActivity extends KqAct {
         sub.setPadding(0, T.dp(this, 2), 0, 0);
         mid.addView(sub);
         h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (!hostOk) {
+            TextView go = T.text(this, "去申请", 11, T.ACCENT2, true);
+            go.setPadding(T.dp(this, 6), T.dp(this, 4), T.dp(this, 10), T.dp(this, 4));
+            go.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    startActivity(new Intent(DetailActivity.this, PrivActivity.class));
+                }
+            });
+            h.addView(go);
+        }
         if (d == null) {
             h.addView(T.text(this, "未知", 11, T.FAINT, false));
             v.addView(h);
