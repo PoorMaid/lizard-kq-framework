@@ -378,7 +378,11 @@ $('#cmd').addEventListener('keydown',function(e){if(e.key==='Enter')$('#run').cl
   await check();
   if(state.ok){loadApps();refreshSettings()}
   else{
-    $('#applist').innerHTML='<div class="empty">Dhizuku 通道还没授权。<br>1. 安装 Dhizuku 并把它设为设备所有者<br>2. 回到框架「我的 - 特权通道」点申请<br>3. 在「权限中心」给本程序开启 cap.shell_shell 与 cap.pkg_priv</div>';
+    $('#applist').innerHTML='<div class="empty">Dhizuku 通道还没授权。<br>1. 安装 Dhizuku 并把它设为设备所有者<br>2. 回到框架「首页 - 特权通道」或「我的 - 特权通道」点「申请 Dhizuku 授权」<br>3. 在「权限中心」给本程序开启 cap.shell_shell 与 cap.pkg_priv<br><br><button class="btn" id="opendz">打开 Dhizuku</button></div>';
+    var od=document.getElementById('opendz');
+    if(od)od.onclick=async function(){
+      try{await kq.exec('monkey -p com.rosan.dhizuku -c android.intent.category.LAUNCHER 1','app');toast('已尝试打开 Dhizuku')}catch(e){toast('打不开 Dhizuku，可能没安装')}
+    };
   }
 })();
 </script>

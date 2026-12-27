@@ -1,6 +1,8 @@
 package com.tyxy.kuai;
 
 import android.content.Intent;
+
+import com.tyxy.kuai.core.Task;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
@@ -40,46 +42,81 @@ public class PrivActivity extends KqAct {
 
     private void build() {
         col.removeAllViews();
-        col.addView(card("Root", Priv.rootReady() ? "已获得 uid 0" : Priv.rootText(), Priv.rootReady(), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toast("正在通过 su 申请…");
-                Priv.requestRoot(new Priv.Cb() {
+        boolean rOk = Priv.rootReady();
+        col.addView(card("Root", rOk ? "已获得 uid 0" : Priv.rootText(), rOk, rOk ? "重新检测" : "用 Root 授权",
+                new View.OnClickListener() {
                     @Override
-                    public void done(boolean ok, String msg) {
-                        toast(msg);
-                        build();
+                    public void onClick(View v) {
+                        toast("正在通过 su 申请…");
+                        Priv.requestRoot(new Priv.Cb() {
+                            @Override
+                            public void done(boolean ok, String msg) {
+                                toast(msg);
+                                build();
+                            }
+                        });
                     }
-                });
-            }
-        }, "通过 su 以 root 身份执行任意命令；部分机型需要在超级用户管理器中允许本应用。"));
+                }, null, null,
+                "通过 su 以 root 身份执行任意命令；部分机型需要在超级用户管理器中允许本应用。没有 su 就先用 Shizuku 或 Dhizuku。"));
         col.addView(T.space(this, 10));
-        col.addView(card("Shizuku / Shevery", Priv.szText(), Priv.szGranted(), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Priv.requestShizuku(PrivActivity.this, new Priv.Cb() {
+        boolean sOk = Priv.szGranted();
+        boolean sInst = Priv.szInstalled();
+        col.addView(card("Shizuku / Shevery", Priv.szText(), sOk, sOk ? "重新检测" : (sInst ? "申请 Shizuku 授权" : "获取 Shizuku"),
+                new View.OnClickListener() {
                     @Override
-                    public void done(boolean ok, String msg) {
-                        toast(msg);
-                        build();
+                    public void onClick(View v) {
+                        if (!Priv.szInstalled()) {
+                            link("https://github.com/RikkaApps/Shizuku/releases");
+                            return;
+                        }
+                        Priv.requestShizuku(PrivActivity.this, new Priv.Cb() {
+                            @Override
+                            public void done(boolean ok, String msg) {
+                                toast(msg);
+                                build();
+                            }
+                        });
                     }
-                });
-            }
-        }, "以 shell(uid 2000) 身份执行命令，无需 root，但需要一个正在运行的 Shizuku 服务。"));
+                }, sInst && !sOk ? "打开 Shizuku" : null, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (!Priv.openShizuku()) {
+                            toast("没打开 Shizuku，可能未安装");
+                        }
+                    }
+                },
+                "以 shell(uid 2000) 身份执行命令，不需要 root，但要在 Shizuku 里先启动服务并授权本应用。"));
         col.addView(T.space(this, 10));
-        col.addView(card("Dhizuku", Priv.dzText(), Priv.dzGranted(), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toast("正在向 Dhizuku 申请…");
-                Priv.requestDhizuku(PrivActivity.this, new Priv.Cb() {
+        boolean dOk = Priv.dzGranted();
+        boolean dInst = Priv.dzInstalled();
+        col.addView(card("Dhizuku", Priv.dzText(), dOk, dOk ? "重新检测" : (dInst ? "申请 Dhizuku 授权" : "获取 Dhizuku"),
+                new View.OnClickListener() {
                     @Override
-                    public void done(boolean ok, String msg) {
-                        toast(msg);
-                        build();
+                    public void onClick(View v) {
+                        if (!Priv.dzInstalled()) {
+                            link("https://github.com/iamr0s/Dhizuku/releases");
+                            return;
+                        }
+                        toast("正在向 Dhizuku 申请，请在弹窗里允许…");
+                        Priv.requestDhizuku(PrivActivity.this, new Priv.Cb() {
+                            @Override
+                            public void done(boolean ok, String msg) {
+                                toast(msg);
+                                build();
+                            }
+                        });
                     }
-                });
-            }
-        }, "设备所有者通道：需要先把 Dhizuku 设为设备所有者，并在它的授权列表里放行本应用；可做静默装卸、设备策略等操作。"));
+                }, dInst ? "打开 Dhizuku" : null, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (!Priv.openDhizuku()) {
+                            toast("没打开 Dhizuku，可能未安装");
+                        }
+                    }
+                },
+                "设备所有者通道：装好后要先把 Dhizuku 设为设备所有者，再回到这里申请；可做静默装卸、设备策略与改系统设置。"));
+        col.addView(T.space(this, 10));
+        col.addView(stepsCard());
         col.addView(T.space(this, 10));
         col.addView(a11yCard());
         col.addView(T.space(this, 10));
@@ -88,7 +125,44 @@ public class PrivActivity extends KqAct {
         col.addView(diagCard());
     }
 
-    private View card(String title, String state, boolean ok, View.OnClickListener l, String note) {
+    private void link(String url) {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Throwable t) {
+            toast("没有可用浏览器");
+        }
+    }
+
+    private View stepsCard() {
+        Card c = new Card(this, 24, 16);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(this, "Dhizuku 怎么开通", 14, T.TEXT, true));
+        String[] steps = {
+                "1  安装 Dhizuku（点上面「获取 Dhizuku」）",
+                "2  用 Dhizuku 内置方式把自己设为设备所有者",
+                "3  回到本页点「申请 Dhizuku 授权」，在弹窗里点允许",
+                "4  到「权限中心」给要用的快程序开 cap.shell_shell",
+                "5  系统管理台等示例程序就能改设置、停用应用、授权限"
+        };
+        for (String s : steps) {
+            TextView t = T.text(this, s, 11, T.DIM, false);
+            t.setPadding(0, T.dp(this, 5), 0, 0);
+            v.addView(t);
+        }
+        v.addView(T.space(this, 10));
+        v.addView(U.button(this, "系统管理台在哪", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                startActivity(new android.content.Intent(PrivActivity.this, MainActivity.class));
+            }
+        }));
+        c.addView(v);
+        return c;
+    }
+
+    private View card(String title, String state, boolean ok, String action, View.OnClickListener l, String action2, View.OnClickListener l2, String note) {
         Card c = new Card(this, 24, 16);
         c.noPress();
         if (ok) {
@@ -111,7 +185,11 @@ public class PrivActivity extends KqAct {
         n.setPadding(0, T.dp(this, 6), 0, 0);
         v.addView(n);
         v.addView(T.space(this, 10));
-        v.addView(U.button(this, ok ? "重新检测" : "立即授权", !ok, T.ACCENT, l));
+        v.addView(U.button(this, action, !ok, T.ACCENT, l));
+        if (action2 != null && l2 != null) {
+            v.addView(T.space(this, 8));
+            v.addView(U.button(this, action2, false, T.ACCENT2, l2));
+        }
         c.addView(v);
         return c;
     }
@@ -182,7 +260,7 @@ public class PrivActivity extends KqAct {
 
     private void run(final String cmd) {
         out.setText("执行中…");
-        new Thread(new Runnable() {
+        Task.io(new Runnable() {
             @Override
             public void run() {
                 final StringBuilder b = new StringBuilder();
@@ -198,14 +276,14 @@ public class PrivActivity extends KqAct {
                     }
                     b.append('\n');
                 }
-                runOnUiThread(new Runnable() {
+                Task.ui(new Runnable() {
                     @Override
                     public void run() {
                         out.setText(b.toString());
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private View diagCard() {

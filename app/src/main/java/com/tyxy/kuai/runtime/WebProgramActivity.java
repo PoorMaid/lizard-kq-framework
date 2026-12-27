@@ -215,10 +215,18 @@ public class WebProgramActivity extends KqAct {
             if (q >= 0) {
                 path = path.substring(0, q);
             }
-            if (path.contains("..")) {
+            if (path.contains("..") || path.indexOf('\\') >= 0 || path.indexOf('%') >= 0) {
                 return null;
             }
-            File f = new File(spec.dir, path);
+            while (path.startsWith("/")) {
+                path = path.substring(1);
+            }
+            File dir = new File(spec.dir);
+            File f = new File(dir, path);
+            String base = dir.getCanonicalPath();
+            if (!f.getCanonicalPath().startsWith(base)) {
+                return null;
+            }
             if (!f.exists() || f.isDirectory()) {
                 f = new File(spec.dir, spec.entry);
                 if (path.length() == 0 || path.equals("/")) {

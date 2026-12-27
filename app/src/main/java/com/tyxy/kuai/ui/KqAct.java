@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.tyxy.kuai.core.Prefs;
 import com.tyxy.kuai.perm.HostPerms;
 
 public class KqAct extends Activity {
@@ -139,9 +140,7 @@ public class KqAct extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (aurora != null) {
-            aurora.start();
-        }
+        applyLook();
     }
 
     @Override
@@ -149,6 +148,24 @@ public class KqAct extends Activity {
         super.onPause();
         if (aurora != null) {
             aurora.stop();
+        }
+    }
+
+    public void applyLook() {
+        if (aurora == null) {
+            return;
+        }
+        if (!Prefs.aurora()) {
+            aurora.stop();
+            aurora.setVisibility(View.GONE);
+            return;
+        }
+        aurora.setVisibility(View.VISIBLE);
+        if (Prefs.anim()) {
+            aurora.start();
+        } else {
+            aurora.stop();
+            aurora.invalidate();
         }
     }
 

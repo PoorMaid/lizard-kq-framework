@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import com.tyxy.kuai.KqApp;
 import com.tyxy.kuai.SpecActivity;
+import com.tyxy.kuai.core.Task;
 import com.tyxy.kuai.data.Parser;
 import com.tyxy.kuai.ui.Card;
 import com.tyxy.kuai.ui.GlassBg;
@@ -77,6 +78,13 @@ public class StoreView extends P {
                 pick();
             }
         }));
+        v.addView(T.space(act, 8));
+        v.addView(U.button(act, "从链接安装", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                urlInstall();
+            }
+        }));
         c.addView(v);
         return c;
     }
@@ -92,6 +100,77 @@ public class StoreView extends P {
         }
     }
 
+    private void urlInstall() {
+        final android.widget.EditText et = new android.widget.EditText(act);
+        et.setHint("https://…/app.kqpg");
+        et.setTextColor(T.TEXT);
+        et.setHintTextColor(T.FAINT);
+        et.setSingleLine(true);
+        int p = T.dp(act, 14);
+        et.setPadding(p, p, p, p);
+        new android.app.AlertDialog.Builder(act)
+                .setTitle("从链接安装")
+                .setView(et)
+                .setPositiveButton("下载安装", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        doUrl(et.getText().toString().trim());
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void doUrl(final String url) {
+        if (url.length() == 0) {
+            act.toast("先填链接");
+            return;
+        }
+        final ProgressDialog pd = new ProgressDialog(act);
+        pd.setMessage("正在下载…");
+        pd.setCancelable(false);
+        pd.show();
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                String msg;
+                boolean ok = false;
+                java.util.List<String> warns = new java.util.ArrayList<>();
+                try {
+                    com.tyxy.kuai.data.Installer.Result r = KqApp.app.installer.installUrl(url);
+                    msg = (r.update ? "已更新 " : "已安装 ") + r.spec.name;
+                    if (r.warn != null) {
+                        warns.addAll(r.warn);
+                    }
+                    ok = true;
+                } catch (Throwable t) {
+                    msg = "安装失败：" + t.getMessage();
+                }
+                final boolean fok = ok;
+                final String fm = msg;
+                final java.util.List<String> fw = warns;
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        act.toast(fm);
+                        if (!fw.isEmpty()) {
+                            StringBuilder sb = new StringBuilder();
+                            for (String w : fw) {
+                                sb.append("· ").append(w).append('\n');
+                            }
+                            new android.app.AlertDialog.Builder(act).setTitle("安装提示").setMessage(sb.toString()).setPositiveButton("知道了", null).show();
+                        }
+                        if (fok && act instanceof com.tyxy.kuai.MainActivity) {
+                            ((com.tyxy.kuai.MainActivity) act).go(0);
+                        }
+                        refresh();
+                    }
+                });
+            }
+        });
+    }
+
     public void onResult(int code, int res, Intent data) {
         if (code != REQ_IMPORT || res != android.app.Activity.RESULT_OK || data == null || data.getData() == null) {
             return;
@@ -101,21 +180,26 @@ public class StoreView extends P {
         pd.setMessage("正在安装…");
         pd.setCancelable(false);
         pd.show();
-        new Thread(new Runnable() {
+        Task.io(new Runnable() {
             @Override
             public void run() {
                 String msg;
                 boolean ok = false;
+                java.util.List<String> warns = new java.util.ArrayList<>();
                 try {
                     com.tyxy.kuai.data.Installer.Result r = KqApp.app.installer.installUri(u);
                     msg = (r.update ? "已更新 " : "已安装 ") + r.spec.name + "\n请到「权限中心」按需开启权限";
+                    if (r.warn != null) {
+                        warns.addAll(r.warn);
+                    }
                     ok = true;
                 } catch (Throwable t) {
                     msg = "安装失败：" + t.getMessage();
                 }
                 final boolean fok = ok;
                 final String fm = msg;
-                act.runOnUiThread(new Runnable() {
+                final java.util.List<String> fw = warns;
+                Task.ui(new Runnable() {
                     @Override
                     public void run() {
                         pd.dismiss();
@@ -123,11 +207,18 @@ public class StoreView extends P {
                         if (fok && act instanceof com.tyxy.kuai.MainActivity) {
                             ((com.tyxy.kuai.MainActivity) act).go(0);
                         }
+                        if (!fw.isEmpty()) {
+                            StringBuilder sb = new StringBuilder();
+                            for (String w : fw) {
+                                sb.append("· ").append(w).append('\n');
+                            }
+                            new android.app.AlertDialog.Builder(act).setTitle("安装提示").setMessage(sb.toString()).setPositiveButton("知道了", null).show();
+                        }
                         refresh();
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private View sample(final String asset, String name, String desc, String tag) {
@@ -172,7 +263,7 @@ public class StoreView extends P {
         pd.setMessage("正在安装内置示例…");
         pd.setCancelable(false);
         pd.show();
-        new Thread(new Runnable() {
+        Task.io(new Runnable() {
             @Override
             public void run() {
                 String msg;
@@ -186,7 +277,7 @@ public class StoreView extends P {
                 }
                 final boolean fok = ok;
                 final String fm = msg;
-                act.runOnUiThread(new Runnable() {
+                Task.ui(new Runnable() {
                     @Override
                     public void run() {
                         pd.dismiss();
@@ -197,7 +288,7 @@ public class StoreView extends P {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private View devCard() {

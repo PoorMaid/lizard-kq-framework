@@ -1,59 +1,53 @@
 # 蜥蜴快程序框架 Lizard Quick Program Framework
 
-安卓上的快程序宿主。快程序以 `.kqpg` 压缩包安装，跑在框架统一的容器里，所有能力都要先经过框架的权限中心逐项放行。
+自研安卓快程序宿主：像小程序一样安装、运行、授权、卸载，所有能力都收口在一套权限系统里。
 
-## 它能做什么
+- 包名：`com.tyxy.kuai`
+- 版本：1.0.0（versionCode 1）
+- minSdk 24 / targetSdk 34
+- 纯系统 API 实现，无 AndroidX、无第三方运行时
 
-- 装任意快程序：网页型（WebView 承载，虚拟域名 `https://kq.local/`）与原生型（包内 `classes.dex` + `IKqProgram` 入口）
-- 双层权限：框架本体先向系统申请 51 项系统权限，再对每个快程序单独开关 54 项权限；宿主没给，子程序该项直接不可授权
-- 特权通道：Root / Shizuku / Dhizuku，三套都有可见申请入口与实时状态
-- 无障碍：真实 `AccessibilityService`（快程序无障碍通道），可返回、主页、点击、输入、导出界面树
-- 读屏：`MediaProjection` 前台服务抓帧，一次一帧
-- 相册相机、创建快捷方式、VPN 隧道、文件 Provider、设备管理员
-- UI：自绘玻璃拟态 + 极光背景 + 逐项动画，不依赖 AndroidX / Compose
+## 能力
+
+1. 快程序安装器：`.kqpg`（zip + manifest.json）导入、校验、升级、卸载，私有目录按 id 隔离。
+2. 权限中心：45 项权限（系统权限 + 框架能力），宿主统一申请 + 每个快程序单独开关 + 权限矩阵 + 运行日志。
+3. 双运行时：`web`（WebView + `window.kq` JS API，沙箱隔离）与 `native`（classes.dex + `IKqProgram`，全 API）。
+4. 特权通道：Root（su）、Shizuku / Shevery（shell），通道自检与诊断。
+5. VPN 隧道：宿主 VpnService，按程序分流、路由与 DNS 由快程序声明。
+6. 界面：极光动态背景 + 玻璃卡片 + 自绘开关/导航/图标，全部代码绘制。
 
 ## 目录
 
 ```
-app/src/main/java/com/tyxy/kuai/     框架源码
-app/src/main/assets/spec.md          快程序规范 kqp/1
-app/src/main/assets/dev.md           开发指南
-app/src/main/assets/samples/         内置示例包
-samples/src/                         示例快程序源码（term / files / apps / notes / browser / sys）
-sdk/src/                             原生快程序 SDK（IKqProgram / KqContext）
-scripts/build.sh                     手工构建：aapt2 + javac + d8 + zipalign + apksigner
-scripts/make-samples.sh              打包示例快程序
+app/src/main/java/com/tyxy/kuai/
+├── KqApp.java                 应用入口
+├── MainActivity.java          主壳（首页/权限/安装/我的）
+├── DetailActivity.java        快程序详情与权限矩阵
+├── PermActivity.java          权限矩阵（按权限看程序）
+├── PrivActivity.java          特权通道
+├── SpecActivity.java          规范与开发文档
+├── data/                      Db、Spec、Parser、Installer
+├── perm/                      权限定义、宿主授权、按程序授权
+├── priv/                      Root / Shizuku 通道与命令执行
+├── runtime/                   Web / 原生运行时、JS 桥、API 实现
+├── service/                   VpnService、FileProvider、设备管理员
+└── ui/                        极光、玻璃、开关、导航、组件库
+sdk/src/com/tyxy/kuai/sdk/     原生快程序 SDK（IKqProgram / KqContext）
+samples/src/                   五个内置示例源码（web ×4 + native ×1）
+scripts/build.sh               SDK 直编脚本（无需 Gradle）
+scripts/make-samples.sh        示例打包脚本
 ```
-
-## 下载
-
-最新安装包、示例快程序与示例合集都在 [Releases](https://github.com/PoorMaid/lizard-kq-framework/releases)，每次版本都会先发 Release 再交付。
 
 ## 构建
 
-需要 JDK 17、Android SDK（build-tools 34、platform android-34）。
-
+```bash
+# 需要 JDK 17、Android build-tools 34、platform 34
+SDK=/path/to/sdk bash scripts/build.sh        # 产出 build/kq-unsigned-final.apk
+bash scripts/make-samples.sh                  # 产出 dist/samples/*.kqpg
 ```
-SDK=/path/to/sdk JDK=/path/to/jdk scripts/build.sh
-```
 
-产物在 `build/kq-unsigned-final.apk`。不依赖 Gradle，脚本里自动适配路径。
+也可用仓库内的 `.github/workflows/build.yml` 在 GitHub Actions 上构建（自动装 SDK 34）。
 
-## 内置示例
+## 规范
 
-| 包 | 说明 |
-| --- | --- |
-| 系统管理台 `com.tyxy.kq.sys` | 靠 Dhizuku 设备所有者权限改系统设置、管应用、授权限、跑命令 |
-| 终端 `com.tyxy.kq.term` | Root / Shizuku / 应用身份执行命令 |
-| 文件管家 `com.tyxy.kq.files` | 浏览读写私有目录与共享存储 |
-| 应用管理 `com.tyxy.kq.apps` | 列出应用、强停、卸载 |
-| 便签 `com.tyxy.kq.notes` | 本地存储演示 |
-| 浏览器 `com.tyxy.kq.browser` | 原生快程序，多标签 WebView |
-
-## 快程序规范
-
-`app/src/main/assets/spec.md` 是正本，包含 `manifest.json` 全字段、54 项权限表、`window.kq` 全部接口与打包要求。
-
-## 许可
-
-自研项目，代码仅供学习与个人使用。
+见 `app/src/main/assets/spec.md`（应用内「安装 → 查看快程序规范」同源）。

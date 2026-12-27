@@ -1,6 +1,8 @@
 package com.tyxy.kuai.ui;
 
 import android.content.Context;
+
+import com.tyxy.kuai.core.Prefs;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -53,6 +55,11 @@ public class Card extends FrameLayout {
     }
 
     public void appear(int index) {
+        if (!Prefs.anim()) {
+            setAlpha(1f);
+            setTranslationY(0f);
+            return;
+        }
         setAlpha(0f);
         setTranslationY(T.dp(getContext(), 18));
         animate().alpha(1f).translationY(0f).setStartDelay(index * 45L).setDuration(320).start();

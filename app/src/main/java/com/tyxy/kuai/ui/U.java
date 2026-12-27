@@ -92,18 +92,7 @@ public class U {
         GlassBg g = GlassBg.accent(0xFF3BE3C2);
         g.radius = T.dp(c, sizeDp * 0.3f);
         box.setBackground(g);
-        Bitmap bm = null;
-        try {
-            if (iconPath != null && iconPath.length() > 0) {
-                File f = new File(iconPath);
-                if (f.exists()) {
-                    BitmapFactory.Options o = new BitmapFactory.Options();
-                    o.inSampleSize = 2;
-                    bm = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
+        Bitmap bm = com.tyxy.kuai.core.Img.icon(iconPath, s);
         if (bm != null) {
             ImageView iv = new ImageView(c);
             iv.setImageBitmap(bm);

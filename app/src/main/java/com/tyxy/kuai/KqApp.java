@@ -2,6 +2,9 @@ package com.tyxy.kuai;
 
 import android.app.Application;
 
+import com.tyxy.kuai.core.Img;
+import com.tyxy.kuai.core.Prefs;
+import com.tyxy.kuai.core.Task;
 import com.tyxy.kuai.data.Db;
 import com.tyxy.kuai.data.Installer;
 import com.tyxy.kuai.perm.Gate;
@@ -15,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "1.2.0";
+    public static final String VERSION = "1.3.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
@@ -25,6 +28,17 @@ public class KqApp extends Application {
     public void onCreate() {
         super.onCreate();
         app = this;
+        Prefs.init(this);
+        if (!Prefs.bootOkFlag()) {
+            Prefs.badBootInc();
+        }
+        Prefs.bootStart();
+        Task.ui(new Runnable() {
+            @Override
+            public void run() {
+                Prefs.bootOk();
+            }
+        }, 8000);
         db = new Db(this);
         gate = new Gate(this, db);
         installer = new Installer(this, db);
@@ -39,7 +53,7 @@ public class KqApp extends Application {
                 }
             }
         });
-        new Thread(new Runnable() {
+        Task.io(new Runnable() {
             @Override
             public void run() {
                 try {
@@ -48,7 +62,21 @@ public class KqApp extends Application {
                 }
                 Priv.rootReady();
             }
-        }).start();
+        });
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            Img.trim();
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        Img.trim();
     }
 
     public static void crash(Throwable e, String where) {

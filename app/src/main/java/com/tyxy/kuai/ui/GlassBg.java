@@ -10,6 +10,8 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 
+import com.tyxy.kuai.core.Prefs;
+
 public class GlassBg extends Drawable {
 
     public float radius = 26f;
@@ -31,7 +33,20 @@ public class GlassBg extends Drawable {
     private int lh = -1;
 
     public static GlassBg card() {
-        return new GlassBg();
+        GlassBg g = new GlassBg();
+        int m = Prefs.glass();
+        if (m == 0) {
+            g.top = 0x12FFFFFF;
+            g.bottom = 0x05FFFFFF;
+            g.strokeTop = 0x30FFFFFF;
+            g.strokeBottom = 0x0AFFFFFF;
+        } else if (m == 2) {
+            g.top = 0x2EFFFFFF;
+            g.bottom = 0x12FFFFFF;
+            g.strokeTop = 0x52FFFFFF;
+            g.strokeBottom = 0x18FFFFFF;
+        }
+        return g;
     }
 
     public static GlassBg soft() {

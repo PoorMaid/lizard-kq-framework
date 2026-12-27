@@ -170,6 +170,72 @@ public class Installer {
         }
     }
 
+    public Result installUrl(String url) throws Exception {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            throw new Exception("只支持 http/https 链接");
+        }
+        File tmp = new File(c.getCacheDir(), "dl-" + System.currentTimeMillis() + ".kqpg");
+        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        h.setConnectTimeout(15000);
+        h.setReadTimeout(30000);
+        h.setInstanceFollowRedirects(true);
+        int code = h.getResponseCode();
+        if (code != 200) {
+            h.disconnect();
+            throw new Exception("下载失败 HTTP " + code);
+        }
+        long len = h.getContentLength();
+        if (len > 256L * 1024 * 1024) {
+            h.disconnect();
+            throw new Exception("文件超过 256MB");
+        }
+        java.io.InputStream in = h.getInputStream();
+        java.io.OutputStream os = new java.io.FileOutputStream(tmp);
+        byte[] buf = new byte[32768];
+        long total = 0;
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            total += n;
+            if (total > 256L * 1024 * 1024) {
+                in.close();
+                os.close();
+                tmp.delete();
+                h.disconnect();
+                throw new Exception("文件超过 256MB");
+            }
+            os.write(buf, 0, n);
+        }
+        in.close();
+        os.close();
+        h.disconnect();
+        if (total == 0) {
+            tmp.delete();
+            throw new Exception("下载内容为空");
+        }
+        try {
+            return install(tmp);
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    public File exportPackage(String pkg) throws Exception {
+        Spec s = db.get(pkg);
+        if (s == null || s.dir == null) {
+            throw new Exception("程序不存在");
+        }
+        File outDir = new File(c.getExternalFilesDir(null), "export");
+        outDir.mkdirs();
+        File out = new File(outDir, pkg + "-" + s.version + ".kqpg");
+        java.util.zip.ZipOutputStream zo = new java.util.zip.ZipOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(out)));
+        try {
+            zip(new File(s.dir), new File(s.dir), zo);
+        } finally {
+            zo.close();
+        }
+        return out;
+    }
+
     public Result installAsset(String name) throws Exception {
         File tmp = new File(c.getCacheDir(), "asset_" + System.currentTimeMillis() + ".kqpg");
         InputStream in = c.getAssets().open(name);
@@ -195,6 +261,77 @@ public class Installer {
         }
         db.remove(pkg);
         rm(new File(c.getFilesDir(), "data/" + pkg));
+    }
+
+    public long dataSize(String pkg) {
+        return size(dataDir(pkg));
+    }
+
+    public void clearData(String pkg) {
+        File d = dataDir(pkg);
+        File[] cs = d.listFiles();
+        if (cs != null) {
+            for (File x : cs) {
+                rm(x);
+            }
+        }
+    }
+
+    public File exportData(String pkg) throws Exception {
+        File src = dataDir(pkg);
+        if (!src.exists()) {
+            src.mkdirs();
+        }
+        File outDir = new File(c.getExternalFilesDir(null), "export");
+        outDir.mkdirs();
+        File out = new File(outDir, pkg + "-" + System.currentTimeMillis() + ".zip");
+        java.util.zip.ZipOutputStream zo = new java.util.zip.ZipOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(out)));
+        try {
+            zip(src, src, zo);
+        } finally {
+            zo.close();
+        }
+        return out;
+    }
+
+    private void zip(File base, File f, java.util.zip.ZipOutputStream zo) throws Exception {
+        File[] cs = f.listFiles();
+        if (cs == null) {
+            return;
+        }
+        byte[] buf = new byte[8192];
+        for (File x : cs) {
+            if (x.isDirectory()) {
+                zip(base, x, zo);
+                continue;
+            }
+            String name = base.toURI().relativize(x.toURI()).getPath();
+            zo.putNextEntry(new java.util.zip.ZipEntry(name));
+            java.io.FileInputStream in = new java.io.FileInputStream(x);
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                zo.write(buf, 0, n);
+            }
+            in.close();
+            zo.closeEntry();
+        }
+    }
+
+    public static long size(File f) {
+        if (f == null || !f.exists()) {
+            return 0;
+        }
+        if (f.isFile()) {
+            return f.length();
+        }
+        long s = 0;
+        File[] cs = f.listFiles();
+        if (cs != null) {
+            for (File x : cs) {
+                s += size(x);
+            }
+        }
+        return s;
     }
 
     public List<Spec> list() {

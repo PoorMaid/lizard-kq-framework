@@ -12,22 +12,31 @@ import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.perm.Catalog;
 import com.tyxy.kuai.perm.HostPerms;
 import com.tyxy.kuai.perm.PermDef;
+import com.tyxy.kuai.priv.Priv;
 import com.tyxy.kuai.ui.Card;
 import com.tyxy.kuai.ui.GlassBg;
 import com.tyxy.kuai.ui.KqAct;
 import com.tyxy.kuai.ui.T;
 import com.tyxy.kuai.ui.U;
 
+import com.tyxy.kuai.core.Prefs;
+
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 public class PermView extends P {
 
     private int cursor;
     private final List<PermDef> queue = new ArrayList<>();
+    private final HashSet<String> open = new HashSet<>();
 
     public PermView(KqAct a) {
         super(a);
+        List<String> gs = Catalog.groups();
+        if (!gs.isEmpty()) {
+            open.add(gs.get(0));
+        }
         refresh();
     }
 
@@ -44,6 +53,8 @@ public class PermView extends P {
         col.addView(summary(on, total));
         col.addView(T.space(act, 12));
         col.addView(hostBar());
+        col.addView(T.space(act, 10));
+        col.addView(privEntry());
         col.addView(T.space(act, 10));
         col.addView(matrixEntry());
         for (String g : Catalog.groups()) {
@@ -145,6 +156,32 @@ public class PermView extends P {
         });
     }
 
+    private View privEntry() {
+        boolean d = Priv.dzGranted();
+        Card c = new Card(act, 20, 14);
+        c.noPress();
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(U.tile(act, com.tyxy.kuai.ui.Glyph.SHIELD, d ? T.OK : T.WARN, 32));
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        vlp.leftMargin = T.dp(act, 10);
+        v.addView(T.text(act, "特权通道 · Dhizuku", 13, T.TEXT, true));
+        TextView s = T.text(act, Priv.dzText(), 10.5f, d ? T.OK : T.DIM, false);
+        s.setPadding(0, T.dp(act, 2), 0, 0);
+        v.addView(s);
+        h.addView(v, vlp);
+        h.addView(U.button(act, d ? "已授权" : "去申请", !d, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new Intent(act, com.tyxy.kuai.PrivActivity.class));
+            }
+        }));
+        c.addView(h);
+        return c;
+    }
+
     private View matrixEntry() {
         Card c = new Card(act, 20, 14);
         c.setClickable(true);
@@ -171,7 +208,7 @@ public class PermView extends P {
         return c;
     }
 
-    private View groupCard(String g) {
+    private View groupCard(final String g) {
         Card c = new Card(act, 24, 6);
         c.noPress();
         LinearLayout v = new LinearLayout(act);
@@ -183,15 +220,33 @@ public class PermView extends P {
                 on++;
             }
         }
+        boolean expanded = open.contains(g);
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(T.dp(act, 12), T.dp(act, 12), T.dp(act, 12), T.dp(act, 6));
-        TextView t = T.text(act, g, 13.5f, T.TEXT, true);
-        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        head.setPadding(T.dp(act, 12), T.dp(act, 12), T.dp(act, 12), T.dp(6));
+        head.addView(T.text(act, (expanded ? "▾ " : "▸ ") + g, 13.5f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
         head.addView(U.chip(act, on + "/" + list.size(), on > 0 ? T.ACCENT : T.FAINT));
+        head.setClickable(true);
+        head.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                if (open.contains(g)) {
+                    open.remove(g);
+                } else {
+                    open.add(g);
+                }
+                refresh();
+            }
+        });
         v.addView(head);
-        for (final PermDef d : list) {
-            v.addView(permRow(d));
+        if (expanded) {
+            for (final PermDef d : list) {
+                v.addView(permRow(d));
+            }
+        } else {
+            TextView tip = T.text(act, "共 " + list.size() + " 项，点标题展开逐项授权", 10.5f, T.FAINT, false);
+            tip.setPadding(T.dp(act, 12), 0, T.dp(act, 12), T.dp(act, 12));
+            v.addView(tip);
         }
         c.addView(v);
         return c;
@@ -213,7 +268,7 @@ public class PermView extends P {
         clp.leftMargin = T.dp(act, 6);
         l1.addView(chip, clp);
         mid.addView(l1);
-        TextView sub = T.text(act, d.desc, 10.5f, T.DIM, false);
+        TextView sub = T.text(act, d.desc + hint(d), 10.5f, T.DIM, false);
         sub.setPadding(0, T.dp(act, 3), 0, 0);
         mid.addView(sub);
         h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -233,6 +288,22 @@ public class PermView extends P {
             }
         });
         return h;
+    }
+
+    private String hint(PermDef d) {
+        if (d.special != null) {
+            return " · 需在系统设置里手动开启";
+        }
+        if (d.priv != null) {
+            return " · 由特权通道提供";
+        }
+        if ("cap.record".equals(d.key) || "cap.camera".equals(d.key)) {
+            return " · 每次调用由系统弹窗确认";
+        }
+        if (d.android != null) {
+            return " · 系统运行时权限";
+        }
+        return "";
     }
 
     private View appGrant(final Spec s) {

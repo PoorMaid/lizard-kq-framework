@@ -104,6 +104,29 @@ public class Priv {
         }
     }
 
+    public static boolean szInstalled() {
+        return installed(SZ) || installed(SV);
+    }
+
+    public static boolean openShizuku() {
+        if (app == null) {
+            return false;
+        }
+        String[] pk = {SZ, SV};
+        for (String p : pk) {
+            try {
+                android.content.Intent i = app.getPackageManager().getLaunchIntentForPackage(p);
+                if (i != null) {
+                    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    app.startActivity(i);
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
     public static String szText() {
         boolean s = installed(SZ);
         boolean v = installed(SV);
@@ -369,6 +392,10 @@ public class Priv {
             }
         }
         return r;
+    }
+
+    public static boolean dzInstalledSafe() {
+        return dzInstalled();
     }
 
     public static R exec(String cmd, String via, int timeoutMs) {

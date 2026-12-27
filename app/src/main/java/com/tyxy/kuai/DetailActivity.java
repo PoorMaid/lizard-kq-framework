@@ -8,6 +8,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.tyxy.kuai.core.Task;
 import com.tyxy.kuai.perm.Catalog;
 import com.tyxy.kuai.perm.HostPerms;
 import com.tyxy.kuai.perm.PermDef;
@@ -57,6 +58,8 @@ public class DetailActivity extends KqAct {
         col.addView(hero());
         col.addView(T.space(this, 12));
         col.addView(actions());
+        col.addView(T.space(this, 10));
+        col.addView(dataCard());
         col.addView(U.section(this, "已声明的权限"));
         col.addView(declared());
         col.addView(U.section(this, "全部权限开关"));
@@ -148,6 +151,104 @@ public class DetailActivity extends KqAct {
             }
         }));
         return wrap;
+    }
+
+    private View dataCard() {
+        Card c = new Card(this, 22, 14);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(this, "数据目录", 13.5f, T.TEXT, true));
+        final TextView size = T.text(this, "统计中…", 10.5f, T.DIM, false);
+        size.setPadding(0, T.dp(this, 4), 0, T.dp(this, 10));
+        v.addView(size);
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.addView(U.button(this, "清除数据", false, T.WARN, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                new android.app.AlertDialog.Builder(DetailActivity.this)
+                        .setTitle("清除数据")
+                        .setMessage("只删数据目录，程序本体和授权保留。")
+                        .setPositiveButton("清除", new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d2, int w) {
+                                KqApp.app.installer.clearData(spec.id);
+                                toast("已清除");
+                                build();
+                            }
+                        })
+                        .setNegativeButton("取消", null)
+                        .show();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        r.addView(T.space(this, 10));
+        r.addView(U.button(this, "导出数据", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                toast("正在打包…");
+                Task.io(new Runnable() {
+                    @Override
+                    public void run() {
+                        String msg;
+                        try {
+                            java.io.File f = KqApp.app.installer.exportData(spec.id);
+                            msg = "已导出到 " + f.getAbsolutePath();
+                        } catch (Throwable t) {
+                            msg = "导出失败：" + t.getMessage();
+                        }
+                        final String fm = msg;
+                        Task.ui(new Runnable() {
+                            @Override
+                            public void run() {
+                                toast(fm);
+                            }
+                        });
+                    }
+                });
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(r);
+        v.addView(T.space(this, 8));
+        v.addView(U.button(this, "导出安装包 (.kqpg)", false, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                toast("正在打包…");
+                Task.io(new Runnable() {
+                    @Override
+                    public void run() {
+                        String msg;
+                        try {
+                            java.io.File f = KqApp.app.installer.exportPackage(spec.id);
+                            msg = "已导出到 " + f.getAbsolutePath();
+                        } catch (Throwable t) {
+                            msg = "导出失败：" + t.getMessage();
+                        }
+                        final String fm = msg;
+                        Task.ui(new Runnable() {
+                            @Override
+                            public void run() {
+                                toast(fm);
+                            }
+                        });
+                    }
+                });
+            }
+        }));
+        c.addView(v);
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final long n = KqApp.app.installer.dataSize(spec.id);
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        size.setText(n < 1024 ? n + " 字节" : (n < 1024 * 1024 ? (n / 1024) + " KB" : String.format(java.util.Locale.CHINA, "%.1f MB", n / 1048576f)));
+                    }
+                });
+            }
+        });
+        return c;
     }
 
     private void confirmUninstall() {

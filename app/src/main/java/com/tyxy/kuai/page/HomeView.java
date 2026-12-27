@@ -41,6 +41,8 @@ public class HomeView extends P {
         col.addView(hero(apps.size(), granted));
         col.addView(T.space(act, 14));
         col.addView(quick());
+        col.addView(T.space(act, 12));
+        col.addView(privStrip());
         int missing = 0;
         for (PermDef d : Catalog.all()) {
             try {
@@ -68,6 +70,55 @@ public class HomeView extends P {
                 break;
             }
         }
+    }
+
+    private View privStrip() {
+        boolean d = Priv.dzGranted();
+        boolean s = Priv.szGranted();
+        boolean r = Priv.rootReady();
+        Card c = new Card(act, 20, 13);
+        c.noPress();
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, "特权通道", 12.5f, T.TEXT, true));
+        LinearLayout chips = new LinearLayout(act);
+        chips.setPadding(0, T.dp(act, 5), 0, 0);
+        chips.addView(U.chip(act, "Root " + (r ? "✓" : "×"), r ? T.OK : T.FAINT));
+        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(-2, -2);
+        c1.leftMargin = T.dp(act, 5);
+        chips.addView(U.chip(act, "Shizuku " + (s ? "✓" : "×"), s ? T.OK : T.FAINT), c1);
+        LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(-2, -2);
+        c2.leftMargin = T.dp(act, 5);
+        chips.addView(U.chip(act, "Dhizuku " + (d ? "✓" : "×"), d ? T.OK : T.FAINT), c2);
+        v.addView(chips);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        vlp.rightMargin = T.dp(act, 8);
+        h.addView(v, vlp);
+        h.addView(U.button(act, d ? "已授权" : (Priv.dzInstalled() ? "申请 Dhizuku" : "获取 Dhizuku"), !d, d ? T.OK : T.WARN, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                if (Priv.dzGranted()) {
+                    act.startActivity(new android.content.Intent(act, com.tyxy.kuai.PrivActivity.class));
+                    return;
+                }
+                if (!Priv.dzInstalled()) {
+                    act.startActivity(new android.content.Intent(act, com.tyxy.kuai.PrivActivity.class));
+                    return;
+                }
+                act.toast("正在向 Dhizuku 申请…");
+                Priv.requestDhizuku(act, new Priv.Cb() {
+                    @Override
+                    public void done(boolean ok, String msg) {
+                        act.toast(msg);
+                        refresh();
+                    }
+                });
+            }
+        }));
+        c.addView(h);
+        return c;
     }
 
     private View tip(final int missing) {

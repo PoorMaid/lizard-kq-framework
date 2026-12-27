@@ -8,6 +8,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.core.Prefs;
+import com.tyxy.kuai.core.Task;
 import com.tyxy.kuai.PrivActivity;
 import com.tyxy.kuai.SpecActivity;
 import com.tyxy.kuai.perm.Catalog;
@@ -35,6 +37,8 @@ public class MeView extends P {
         col.addView(privCard());
         col.addView(T.space(act, 12));
         col.addView(vpnCard());
+        col.addView(T.space(act, 12));
+        col.addView(lookCard());
         if (KqApp.lastCrash().length() > 0) {
             col.addView(T.space(act, 12));
             col.addView(crashCard());
@@ -113,6 +117,119 @@ public class MeView extends P {
         });
         c.addView(h);
         return c;
+    }
+
+    private View lookCard() {
+        Card c = new Card(act, 22, 14);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, "外观与性能", 13.5f, T.TEXT, true));
+        TextView d = T.text(act, "低端机或掉帧时先关动画和极光，界面操作会明显更跟手。", 10.5f, T.DIM, false);
+        d.setPadding(0, T.dp(act, 4), 0, T.dp(act, 10));
+        v.addView(d);
+        LinearLayout r1 = new LinearLayout(act);
+        r1.setOrientation(LinearLayout.HORIZONTAL);
+        r1.addView(U.button(act, Prefs.anim() ? "动画：开" : "动画：关", !Prefs.anim(), T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                Prefs.anim(!Prefs.anim());
+                refresh();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        r1.addView(T.space(act, 10));
+        r1.addView(U.button(act, Prefs.aurora() ? "极光：开" : "极光：关", !Prefs.aurora(), T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                Prefs.aurora(!Prefs.aurora());
+                act.applyLook();
+                refresh();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(r1);
+        LinearLayout r2 = new LinearLayout(act);
+        r2.setOrientation(LinearLayout.HORIZONTAL);
+        String[] names = {"玻璃：淡", "玻璃：标准", "玻璃：浓"};
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            if (i > 0) {
+                r2.addView(T.space(act, 8));
+            }
+            r2.addView(U.button(act, names[i], Prefs.glass() == i, T.ACCENT, new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    Prefs.glass(k);
+                    refresh();
+                }
+            }), new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        v.addView(T.space(act, 10));
+        v.addView(r2);
+        c.addView(v);
+        return c;
+    }
+
+    private void checkUpdate() {
+        act.toast("正在检查更新…");
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                String latest = "";
+                String msg;
+                try {
+                    java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/PoorMaid/lizard-kq-framework/releases/latest").openConnection();
+                    h.setConnectTimeout(9000);
+                    h.setReadTimeout(9000);
+                    h.setRequestProperty("Accept", "application/vnd.github+json");
+                    int code = h.getResponseCode();
+                    if (code == 200) {
+                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(h.getInputStream(), "UTF-8"));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            sb.append(line);
+                        }
+                        br.close();
+                        String js = sb.toString();
+                        int i = js.indexOf("\"tag_name\"");
+                        if (i >= 0) {
+                            int a = js.indexOf('"', i + 10);
+                            int b = js.indexOf('"', a + 1);
+                            if (a > 0 && b > a) {
+                                latest = js.substring(a + 1, b).replace("v", "").trim();
+                            }
+                        }
+                        msg = latest.length() == 0 ? "没读到版本号" : (latest.equals(KqApp.VERSION) ? "已是最新 " + latest : "有新版本 " + latest + "（当前 " + KqApp.VERSION + "）");
+                    } else {
+                        msg = "检查失败 HTTP " + code;
+                    }
+                    h.disconnect();
+                } catch (Throwable t) {
+                    msg = "检查失败：" + t.getMessage();
+                }
+                final String fm = msg;
+                final boolean has = latest.length() > 0 && !latest.equals(KqApp.VERSION);
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        act.toast(fm);
+                        if (has) {
+                            new android.app.AlertDialog.Builder(act)
+                                    .setTitle("发现新版本")
+                                    .setMessage(fm + "\n\n要打开 Release 页面下载吗？")
+                                    .setPositiveButton("打开", new android.content.DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(android.content.DialogInterface d2, int w) {
+                                            act.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/PoorMaid/lizard-kq-framework/releases/latest")));
+                                        }
+                                    })
+                                    .setNegativeButton("取消", null)
+                                    .show();
+                        }
+                    }
+                });
+            }
+        });
     }
 
     private View crashCard() {
@@ -232,6 +349,13 @@ public class MeView extends P {
             size += s.size;
             n++;
         }
+        v.addView(T.hline(act, 0));
+        v.addView(row("检查更新", "当前 " + KqApp.VERSION + " · 从 GitHub Release 拉最新", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                checkUpdate();
+            }
+        }));
         v.addView(T.hline(act, 0));
         v.addView(row("运行框架自检", "逐页构建检查，定位打不开的页面", new View.OnClickListener() {
             @Override
