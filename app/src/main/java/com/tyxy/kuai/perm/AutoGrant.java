@@ -16,6 +16,10 @@ public class AutoGrant {
         void done(String report, int before, int after);
     }
 
+    public interface One {
+        void done(boolean ok, String msg);
+    }
+
     private static final String[] CHANNELS = {"root", "shizuku", "dhizuku"};
 
     public static String[] label() {
@@ -33,6 +37,53 @@ public class AutoGrant {
             return Priv.dzGranted();
         }
         return false;
+    }
+
+    public static boolean anyReady() {
+        for (String v : CHANNELS) {
+            if (channelReady(v)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void applyOne(final PermDef d, final One cb) {
+        final Context c = KqApp.app;
+        com.tyxy.kuai.core.Task.exec(new Runnable() {
+            @Override
+            public void run() {
+                if (d == null) {
+                    done(cb, false, "未知权限");
+                    return;
+                }
+                if (HostPerms.granted(c, d)) {
+                    done(cb, true, d.name + " 已经是开启状态");
+                    return;
+                }
+                for (String via : CHANNELS) {
+                    if (!channelReady(via)) {
+                        continue;
+                    }
+                    if (apply(c, via, d)) {
+                        done(cb, true, "已通过 " + name(via) + " 授予：" + d.name);
+                        return;
+                    }
+                }
+                done(cb, false, "特权通道没能授予「" + d.name + "」，这个开关只能手动到系统设置里开");
+            }
+        });
+    }
+
+    private static void done(final One cb, final boolean ok, final String msg) {
+        com.tyxy.kuai.core.Task.ui(new Runnable() {
+            @Override
+            public void run() {
+                if (cb != null) {
+                    cb.done(ok, msg);
+                }
+            }
+        });
     }
 
     public static int missCount(Context c) {
@@ -154,6 +205,9 @@ public class AutoGrant {
             touched = true;
         }
         if (d.special != null) {
+            if (specialCmd(c, via, d.special)) {
+                touched = true;
+            }
             String op = PermApi.op(d.special);
             if (op != null) {
                 exec(via, "appops set " + pkg + " " + op + " allow");
@@ -169,8 +223,35 @@ public class AutoGrant {
         return HostPerms.granted(c, d);
     }
 
-    private static boolean pmGranted(Context c, PermDef d) {
-        return HostPerms.granted(c, d);
+    private static boolean specialCmd(Context c, String via, String key) {
+        String pkg = c.getPackageName();
+        if (key.equals("battery")) {
+            exec(via, "cmd deviceidle whitelist +" + pkg);
+            return true;
+        }
+        if (key.equals("alarm")) {
+            exec(via, "appops set " + pkg + " SCHEDULE_EXACT_ALARM allow");
+            return true;
+        }
+        if (key.equals("accessibility")) {
+            String comp = pkg + "/" + com.tyxy.kuai.service.KqA11y.class.getName();
+            Priv.R r = exec(via, "settings get secure enabled_accessibility_services");
+            String cur = r.code == 0 && r.out != null ? r.out.trim() : "";
+            if (cur.equals("null")) {
+                cur = "";
+            }
+            if (!cur.contains(comp)) {
+                String nv = cur.length() == 0 ? comp : cur + ":" + comp;
+                exec(via, "settings put secure enabled_accessibility_services " + nv);
+            }
+            exec(via, "settings put secure accessibility_enabled 1");
+            return true;
+        }
+        if (key.equals("device_admin")) {
+            exec(via, "dpm set-active-admin " + pkg + "/" + com.tyxy.kuai.service.KqAdmin.class.getName());
+            return true;
+        }
+        return false;
     }
 
     private static Priv.R exec(String via, String cmd) {

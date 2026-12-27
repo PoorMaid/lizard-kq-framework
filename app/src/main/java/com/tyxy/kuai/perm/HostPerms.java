@@ -187,7 +187,7 @@ public class HostPerms {
             return;
         }
         if (d.special != null) {
-            jump(a, d.special, cb);
+            jump(a, d, cb);
             return;
         }
         if (d.android == null) {
@@ -238,74 +238,131 @@ public class HostPerms {
         return true;
     }
 
-    private static void jump(Activity a, String key, Cb cb) {
-        Intent i = null;
+    public static boolean anyChannel() {
         try {
-            if (key.equals("storage_all")) {
-                i = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.getPackageName()));
-            } else if (key.equals("overlay")) {
-                i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + a.getPackageName()));
-            } else if (key.equals("write_settings")) {
-                i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + a.getPackageName()));
-            } else if (key.equals("install")) {
-                i = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()));
-            } else if (key.equals("battery")) {
-                i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + a.getPackageName()));
-            } else if (key.equals("alarm")) {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + a.getPackageName()));
-                }
-            } else if (key.equals("usage")) {
-                i = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
-            } else if (key.equals("accessibility")) {
-                i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                try {
-                    i.putExtra(":settings:fragment_args_key", a.getPackageName() + "/" + com.tyxy.kuai.service.KqA11y.class.getName());
-                } catch (Throwable ignored) {
-                }
-            } else if (key.equals("device_admin")) {
-                i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
-                i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new ComponentName(a, com.tyxy.kuai.service.KqAdmin.class));
-                i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "启用后框架可获得锁屏、清空数据等设备管理能力，只有在你明确开启某些高危权限后才会被使用。");
-            }
-        } catch (Throwable ignored) {
-        }
-        if (i == null) {
-            cb.done(false, "该系统版本不支持此开关");
-            return;
-        }
-        if (key.equals("storage_all")) {
-            jumpAllFiles(a, cb);
-            return;
-        }
-        try {
-            a.startActivity(i);
-            cb.done(false, "请在系统页面中开启后返回");
+            return Priv.rootReady() || Priv.szGranted() || Priv.dzGranted();
         } catch (Throwable t) {
-            cb.done(false, "打不开系统页面：" + t.getMessage());
+            return false;
         }
     }
 
-    private static void jumpAllFiles(Activity a, Cb cb) {
-        if (Build.VERSION.SDK_INT < 30) {
-            cb.done(true, "Android 10 及以下没有这个开关，用运行时存储权限即可");
-            return;
+    public static String channelName() {
+        try {
+            if (Priv.rootReady()) {
+                return "Root";
+            }
+            if (Priv.szGranted()) {
+                return "Shizuku";
+            }
+            if (Priv.dzGranted()) {
+                return "Dhizuku";
+            }
+        } catch (Throwable ignored) {
         }
-        Intent app = new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", Uri.parse("package:" + a.getPackageName()));
-        Intent all = new Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION");
-        Intent det = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()));
-        Intent[] list = new Intent[]{app, all, det, new Intent(Settings.ACTION_SETTINGS)};
-        String[] why = new String[]{"", "本机没有按应用粒度的页面，已打开总开关页", "本机没有全文件访问页面，已打开应用详情，请手动进「权限」开启", "已打开系统设置，请手动找到存储/全文件访问"};
-        for (int k = 0; k < list.length; k++) {
+        return "";
+    }
+
+    private static Intent[] pages(Activity a, String key) {
+        String p = a.getPackageName();
+        Uri self = Uri.parse("package:" + p);
+        Intent det = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self);
+        if (key.equals("storage_all")) {
+            return new Intent[]{
+                    Launcher.pkg("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", p),
+                    new Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION"),
+                    det,
+                    new Intent(Settings.ACTION_SETTINGS)};
+        }
+        if (key.equals("overlay")) {
+            return new Intent[]{Launcher.pkg(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, p), det};
+        }
+        if (key.equals("write_settings")) {
+            return new Intent[]{Launcher.pkg(Settings.ACTION_MANAGE_WRITE_SETTINGS, p), det};
+        }
+        if (key.equals("install")) {
+            return new Intent[]{Launcher.pkg(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, p), det};
+        }
+        if (key.equals("battery")) {
+            return new Intent[]{Launcher.pkg(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, p),
+                    new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), det};
+        }
+        if (key.equals("alarm")) {
+            return new Intent[]{Launcher.pkg(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, p), det};
+        }
+        if (key.equals("usage")) {
+            return new Intent[]{new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), det};
+        }
+        if (key.equals("accessibility")) {
+            Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             try {
-                list[k].addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                a.startActivity(list[k]);
-                cb.done(false, why[k].length() == 0 ? "请在系统页面中开启后返回" : why[k]);
-                return;
+                i.putExtra(":settings:fragment_args_key", p + "/" + com.tyxy.kuai.service.KqA11y.class.getName());
             } catch (Throwable ignored) {
             }
+            return new Intent[]{i, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), det};
         }
-        cb.done(false, "这台设备没有可打开的全文件访问页面，改用「权限授予」里的自动降级授权，走 Root / Shizuku / Dhizuku 直接授予");
+        if (key.equals("device_admin")) {
+            Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new ComponentName(a, com.tyxy.kuai.service.KqAdmin.class));
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "启用后框架可获得锁屏、清空数据等设备管理能力，只有在你明确开启某些高危权限后才会被使用。");
+            return new Intent[]{i, new Intent(Settings.ACTION_SECURITY_SETTINGS), det};
+        }
+        return null;
+    }
+
+    private static void jump(final Activity a, final PermDef d, final Cb cb) {
+        final String key = d.special;
+        if (key.equals("storage_all") && Build.VERSION.SDK_INT < 30) {
+            int code = seq++;
+            PENDING.put(code, cb);
+            try {
+                a.requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE",
+                        "android.permission.WRITE_EXTERNAL_STORAGE"}, code);
+            } catch (Throwable t) {
+                PENDING.remove(code);
+                cb.done(false, "无法弹出授权：" + t.getMessage());
+            }
+            return;
+        }
+        Intent[] list = pages(a, key);
+        String err = list == null ? "这个开关在当前安卓版本上没有独立的设置页面" : Launcher.open(a, list);
+        if (err == null) {
+            cb.done(false, "请在打开的系统页面里开启，回来后点「刷新状态」");
+            return;
+        }
+        assist(a, d, err, cb);
+    }
+
+    private static void assist(final Activity a, final PermDef d, final String why, final Cb cb) {
+        if (!anyChannel()) {
+            cb.done(false, why + "\n\n这台设备上没有可用的 Root / Shizuku / Dhizuku 通道，只能手动开：设置 → 应用 → 特殊权限 → " + PermApi.label(d.special));
+            return;
+        }
+        try {
+            new android.app.AlertDialog.Builder(a)
+                    .setTitle("系统页面打不开")
+                    .setMessage(why + "\n\n同一项权限在不同安卓版本、不同厂商系统里的名字和位置都不一样，这个版本上可能被改名或藏起来了。\n\n可以用当前的 " + channelName() + " 通道直接授予，效果和手动打开一致；授予后会重新检查真实状态，没成功会如实告诉你。")
+                    .setNegativeButton("我自己去设置", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface x, int w) {
+                            cb.done(false, "已取消直接授予，请手动到系统设置里开启");
+                        }
+                    })
+                    .setPositiveButton("直接授予", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface x, int w) {
+                            cb.done(false, "正在通过 " + channelName() + " 授予 " + d.name);
+                            AutoGrant.applyOne(d, new AutoGrant.One() {
+                                @Override
+                                public void done(boolean ok, String msg) {
+                                    cb.done(ok, msg);
+                                }
+                            });
+                        }
+                    })
+                    .show();
+        } catch (Throwable t) {
+            cb.done(false, why);
+        }
     }
 
     public static String hint(PermDef d) {

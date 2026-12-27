@@ -90,6 +90,18 @@ public class Task {
         UI.postDelayed(guard(r, "ui"), Math.max(0, delayMs));
     }
 
+    public static Thread daemon(String name, Runnable r) {
+        Thread t = new Thread(guard(r, "thread " + name), name);
+        t.setDaemon(true);
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        try {
+            t.start();
+        } catch (Throwable x) {
+            KqApp.crash(x, "线程 " + name);
+        }
+        return t;
+    }
+
     public static boolean main() {
         return Looper.myLooper() == Looper.getMainLooper();
     }

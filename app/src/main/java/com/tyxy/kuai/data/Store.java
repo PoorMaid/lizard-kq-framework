@@ -55,19 +55,19 @@ public final class Store {
     }
 
     public File cacheDir(String pkg) {
-        return mk(new File(new File(c.getCacheDir(), "pg"), pkg));
+        return Paths.cacheOf(c, pkg);
     }
 
     public File shareDir() {
-        return mk(new File(c.getFilesDir(), "shared"));
+        return Paths.shared(c);
     }
 
     public File tmpDir() {
-        return mk(new File(c.getCacheDir(), "tmp"));
+        return Paths.tmp(c);
     }
 
     public File hostDir() {
-        return mk(new File(c.getFilesDir(), "host"));
+        return Paths.host(c);
     }
 
     public static long size(File f) {
@@ -92,7 +92,7 @@ public final class Store {
         r.pkg = s.id;
         r.name = s.name;
         r.data = size(dataDir(s.id)) + size(new File(inst.root(), s.id));
-        r.cache = size(new File(new File(c.getCacheDir(), "pg"), s.id));
+        r.cache = size(Paths.cachePath(c, s.id));
         return r;
     }
 
@@ -111,11 +111,11 @@ public final class Store {
     }
 
     public long dataTotal() {
-        return size(new File(c.getFilesDir(), "data")) + size(new File(c.getFilesDir(), "kqp"));
+        return size(Paths.dataRootPath(c)) + size(Paths.kqpPath(c));
     }
 
     public long cacheTotal() {
-        return size(new File(c.getCacheDir(), "pg"));
+        return size(Paths.pgRoot(c));
     }
 
     public long free() {
@@ -123,11 +123,11 @@ public final class Store {
     }
 
     public File pgRoot() {
-        return mk(new File(c.getCacheDir(), "pg"));
+        return Paths.pgRoot(c);
     }
 
     public void clearCache(String pkg) {
-        wipe(mk(new File(pgRoot(), pkg)));
+        wipe(Paths.cacheOf(c, pkg));
     }
 
     public void clearCacheAll() {
@@ -152,9 +152,21 @@ public final class Store {
                 }
             }
         }
+        File[] cs = Paths.camera(c).listFiles();
+        if (cs != null) {
+            for (File f : cs) {
+                if (f.lastModified() < edge) {
+                    wipe(f);
+                    n++;
+                }
+            }
+        }
         File[] ts = tmpDir().listFiles();
         if (ts != null) {
             for (File f : ts) {
+                if (f.getName().startsWith("restore-")) {
+                    continue;
+                }
                 if (f.lastModified() < edge) {
                     wipe(f);
                     n++;
@@ -170,7 +182,7 @@ public final class Store {
         for (Spec s : db.apps()) {
             live.add(s.id);
         }
-        File data = new File(c.getFilesDir(), "data");
+        File data = Paths.dataRootPath(c);
         File[] ds = data.listFiles();
         if (ds != null) {
             for (File f : ds) {
@@ -179,7 +191,7 @@ public final class Store {
                 }
             }
         }
-        File[] bs = new File(c.getFilesDir(), "kqp").listFiles();
+        File[] bs = Paths.kqpPath(c).listFiles();
         if (bs != null) {
             for (File f : bs) {
                 if (f.isDirectory() && !live.contains(f.getName())) {

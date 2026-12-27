@@ -31,7 +31,7 @@ public class Parser {
             throw new Exception("spec 字段必须是 kqp/1 形式，当前为 " + s.spec);
         }
         s.id = o.optString("id", "").trim();
-        if (!s.id.matches("[a-zA-Z][a-zA-Z0-9_.]{3,63}")) {
+        if (!idOk(s.id)) {
             throw new Exception("id 非法：需字母开头，4-64 位，仅字母数字下划线与点");
         }
         s.name = o.optString("name", "").trim();
@@ -103,6 +103,10 @@ public class Parser {
         }
         r.spec = s;
         return r;
+    }
+
+    public static boolean idOk(String id) {
+        return id != null && id.matches("[a-zA-Z][a-zA-Z0-9_.]{3,63}");
     }
 
     public static String template() {

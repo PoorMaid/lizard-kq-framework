@@ -318,7 +318,7 @@ public class Api {
             public void run() {
                 Uri target = null;
                 try {
-                    File dir = new File(c.getCacheDir(), "camera");
+                    File dir = com.tyxy.kuai.data.Paths.camera(c);
                     if (!dir.exists()) {
                         dir.mkdirs();
                     }
@@ -545,7 +545,7 @@ public class Api {
 
     public File appDir() {
         com.tyxy.kuai.data.Spec s = KqApp.app.db.get(pkg);
-        return s != null && s.dir != null ? new File(s.dir) : new File(c.getFilesDir(), "kqp/" + pkg);
+        return s != null && s.dir != null ? new File(s.dir) : com.tyxy.kuai.data.Paths.programDir(c, pkg);
     }
 
     private void notify(JSONObject a) throws Exception {

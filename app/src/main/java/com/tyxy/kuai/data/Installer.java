@@ -35,19 +35,11 @@ public class Installer {
     }
 
     public File root() {
-        File f = new File(c.getFilesDir(), "kqp");
-        if (!f.exists()) {
-            f.mkdirs();
-        }
-        return f;
+        return Paths.kqp(c);
     }
 
     public File dataDir(String pkg) {
-        File f = new File(c.getFilesDir(), "data/" + pkg);
-        if (!f.exists()) {
-            f.mkdirs();
-        }
-        return f;
+        return Paths.dataOf(c, pkg);
     }
 
     public Result install(File zip) throws Exception {
@@ -203,7 +195,7 @@ public class Installer {
     }
 
     public File stageUri(Uri uri) throws Exception {
-        File tmp = new File(c.getCacheDir(), "import_" + System.currentTimeMillis() + ".kqpg");
+        File tmp = new File(Paths.tmp(c), "import_" + System.currentTimeMillis() + ".kqpg");
         InputStream in = c.getContentResolver().openInputStream(uri);
         if (in == null) {
             throw new Exception("无法读取文件");
@@ -223,7 +215,7 @@ public class Installer {
         if (!url.startsWith("https://") && !url.startsWith("http://")) {
             throw new Exception("只支持 http/https 链接");
         }
-        File tmp = new File(c.getCacheDir(), "dl-" + System.currentTimeMillis() + ".kqpg");
+        File tmp = new File(Paths.tmp(c), "dl-" + System.currentTimeMillis() + ".kqpg");
         java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
         h.setConnectTimeout(15000);
         h.setReadTimeout(30000);
@@ -297,7 +289,7 @@ public class Installer {
     }
 
     public Result installUri(Uri uri) throws Exception {
-        File tmp = new File(c.getCacheDir(), "import_" + System.currentTimeMillis() + ".kqpg");
+        File tmp = new File(Paths.tmp(c), "import_" + System.currentTimeMillis() + ".kqpg");
         InputStream in = c.getContentResolver().openInputStream(uri);
         if (in == null) {
             throw new Exception("无法读取文件");
@@ -321,7 +313,7 @@ public class Installer {
         if (!url.startsWith("https://") && !url.startsWith("http://")) {
             throw new Exception("只支持 http/https 链接");
         }
-        File tmp = new File(c.getCacheDir(), "dl-" + System.currentTimeMillis() + ".kqpg");
+        File tmp = new File(Paths.tmp(c), "dl-" + System.currentTimeMillis() + ".kqpg");
         java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
         h.setConnectTimeout(15000);
         h.setReadTimeout(30000);
@@ -384,7 +376,7 @@ public class Installer {
     }
 
     public Result installAsset(String name) throws Exception {
-        File tmp = new File(c.getCacheDir(), "asset_" + System.currentTimeMillis() + ".kqpg");
+        File tmp = new File(Paths.tmp(c), "asset_" + System.currentTimeMillis() + ".kqpg");
         InputStream in = c.getAssets().open(name);
         FileOutputStream os = new FileOutputStream(tmp);
         byte[] b = new byte[32768];
@@ -407,7 +399,7 @@ public class Installer {
             rm(new File(s.dir));
         }
         db.remove(pkg);
-        rm(new File(c.getFilesDir(), "data/" + pkg));
+        rm(Paths.dataPath(c, pkg));
     }
 
     public long dataSize(String pkg) {

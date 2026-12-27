@@ -33,6 +33,10 @@ public class PermApi {
         NAME.put("overlay", "悬浮窗");
         NAME.put("write_settings", "修改系统设置");
         NAME.put("usage", "使用情况访问");
+        NAME.put("battery", "忽略电池优化");
+        NAME.put("alarm", "精确闹钟");
+        NAME.put("accessibility", "无障碍服务");
+        NAME.put("device_admin", "设备管理");
     }
 
     public static int minApi(String special) {

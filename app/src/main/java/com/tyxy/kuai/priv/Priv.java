@@ -450,22 +450,18 @@ public class Priv {
         final R r = new R();
         final StringBuilder out = new StringBuilder();
         final StringBuilder err = new StringBuilder();
-        Thread to = new Thread(new Runnable() {
+        Thread to = com.tyxy.kuai.core.Task.daemon("kq-pipe-out", new Runnable() {
             @Override
             public void run() {
                 read(p.getInputStream(), out);
             }
-        }, "kq-pipe-out");
-        to.setDaemon(true);
-        Thread te = new Thread(new Runnable() {
+        });
+        Thread te = com.tyxy.kuai.core.Task.daemon("kq-pipe-err", new Runnable() {
             @Override
             public void run() {
                 read(p.getErrorStream(), err);
             }
-        }, "kq-pipe-err");
-        te.setDaemon(true);
-        to.start();
-        te.start();
+        });
         try {
             boolean done = waitFor(p, timeoutMs);
             if (!done) {
