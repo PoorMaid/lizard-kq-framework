@@ -18,11 +18,12 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "1.12.0";
+    public static final String VERSION = "1.14.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
     public Installer installer;
+    public com.tyxy.kuai.data.Store store;
 
     @Override
     public void onCreate() {
@@ -42,6 +43,7 @@ public class KqApp extends Application {
         db = new Db(this);
         gate = new Gate(this, db);
         installer = new Installer(this, db);
+        store = new com.tyxy.kuai.data.Store(this, installer, db);
         Priv.init(this);
         final Thread.UncaughtExceptionHandler def = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
@@ -97,15 +99,8 @@ public class KqApp extends Application {
         } catch (Throwable ignored) {
         }
         try {
-            File cache = getCacheDir();
-            File[] fs = cache.listFiles();
-            if (fs != null) {
-                long edge = System.currentTimeMillis() - 24L * 3600 * 1000;
-                for (File f : fs) {
-                    if (f.isFile() && f.getName().startsWith("import_") && f.lastModified() < edge) {
-                        f.delete();
-                    }
-                }
+            if (store != null) {
+                store.clearTmp(24L * 3600 * 1000);
             }
         } catch (Throwable ignored) {
         }

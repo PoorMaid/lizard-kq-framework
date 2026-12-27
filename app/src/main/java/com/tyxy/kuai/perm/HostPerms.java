@@ -274,12 +274,38 @@ public class HostPerms {
             cb.done(false, "该系统版本不支持此开关");
             return;
         }
+        if (key.equals("storage_all")) {
+            jumpAllFiles(a, cb);
+            return;
+        }
         try {
             a.startActivity(i);
             cb.done(false, "请在系统页面中开启后返回");
         } catch (Throwable t) {
             cb.done(false, "打不开系统页面：" + t.getMessage());
         }
+    }
+
+    private static void jumpAllFiles(Activity a, Cb cb) {
+        if (Build.VERSION.SDK_INT < 30) {
+            cb.done(true, "Android 10 及以下没有这个开关，用运行时存储权限即可");
+            return;
+        }
+        Intent app = new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", Uri.parse("package:" + a.getPackageName()));
+        Intent all = new Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION");
+        Intent det = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()));
+        Intent[] list = new Intent[]{app, all, det, new Intent(Settings.ACTION_SETTINGS)};
+        String[] why = new String[]{"", "本机没有按应用粒度的页面，已打开总开关页", "本机没有全文件访问页面，已打开应用详情，请手动进「权限」开启", "已打开系统设置，请手动找到存储/全文件访问"};
+        for (int k = 0; k < list.length; k++) {
+            try {
+                list[k].addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                a.startActivity(list[k]);
+                cb.done(false, why[k].length() == 0 ? "请在系统页面中开启后返回" : why[k]);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+        cb.done(false, "这台设备没有可打开的全文件访问页面，改用「权限授予」里的自动降级授权，走 Root / Shizuku / Dhizuku 直接授予");
     }
 
     public static String hint(PermDef d) {

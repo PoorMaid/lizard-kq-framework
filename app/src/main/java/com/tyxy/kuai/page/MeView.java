@@ -410,7 +410,12 @@ public class MeView extends P {
                 selfTest();
             }
         }));
-        v.addView(row("存储占用", n + " 个快程序 · " + (size / 1024) + " KB", null));
+        v.addView(row("存储占用", n + " 个快程序 · " + (size / 1024) + " KB · 缓存与备份在这里管", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.StorageActivity.class));
+            }
+        }));
         v.addView(T.hline(act, 0));
         v.addView(capRow());
         v.addView(T.hline(act, 0));

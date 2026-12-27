@@ -84,3 +84,14 @@ d8 --release --min-api 24 --lib android.jar --output dex $(find out -name "*.cla
 相机、读屏是异步接口：调用后框架会拉起系统界面，用户在系统里确认（或取消）后才 resolve / reject，不要在调用后立刻假设成功。
 
 读屏截图保存到框架私有缓存 `cache/screen/shot-*.png`；Web 快程序可以调 `kq.screen(true)` 直接拿到 PNG 的 base64，用来在页面里预览。
+
+## 数据放哪
+
+| 位置 | 路径 | 说明 |
+| --- | --- | --- |
+| 私有数据 | `files/data/<包名>` | 正式数据，卸载快程序一起删 |
+| 缓存 | `cache/pg/<包名>` | 缩略图、下载中间态，随时可被清 |
+| 公共交换区 | `files/shared` | 多个快程序交换文件，避免绕外部存储权限 |
+| 外部公共 | `shared` scope | 需要 `sys.storage`，用户可见 |
+
+写文件时 `scope` 传对位置，别把临时文件塞进 `app`；`store.usage` 可以查自己占了多少。用户能在「我的 → 存储占用」里看到每个快程序的数据与缓存，并单独清理。

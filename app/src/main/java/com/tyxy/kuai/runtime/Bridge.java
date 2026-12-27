@@ -186,11 +186,11 @@ public class Bridge {
     }
 
     public static final String SHIM =
-            "(function(){if(window.kq&&window.kq.__v===3)return;var i=0,cb={};" +
+            "(function(){if(window.kq&&window.kq.__v===4)return;var i=0,cb={};" +
                     "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
                     "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
                     "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
-                    "var api=function(m,p){return call(m,p)};api.__v=3;" +
+                    "var api=function(m,p){return call(m,p)};api.__v=4;" +
                     "api.toast=function(t){return call('ui.toast',{text:String(t)})};" +
                     "api.notify=function(t,x){return call('ui.notify',{title:String(t||''),text:String(x||'')})};" +
                     "api.vibrate=function(ms){return call('ui.vibrate',{ms:ms||30})};" +
@@ -200,6 +200,9 @@ public class Bridge {
                     "api.setting=function(t){return call('sys.open',{target:t})};" +
                     "api.list=function(p,s){return call('file.list',{path:p||'',scope:s||'app'})};" +
                     "api.read=function(p,s){return call('file.read',{path:p,scope:s||'app'})};" +
+                    "api.apis=function(){return call('sys.apis')};" +
+                    "api.size=function(p,s){return call('file.read',{path:p,scope:s||'app',meta:true})};" +
+                    "api.chunk=function(p,o,l,s){return call('file.read',{path:p,scope:s||'app',offset:o||0,length:l||0})};" +
                     "api.write=function(p,d,s){return call('file.write',{path:p,data:d,scope:s||'app'})};" +
                     "api.rm=function(p,s){return call('file.delete',{path:p,scope:s||'app'})};" +
                     "api.http=function(u,o){o=o||{};o.url=u;return call('net.http',o)};" +

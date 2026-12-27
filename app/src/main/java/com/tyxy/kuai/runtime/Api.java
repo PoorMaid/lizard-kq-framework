@@ -76,6 +76,10 @@ public class Api {
     }
 
     public Object call(String api, JSONObject a, Bridge bridge, String cbId) throws Exception {
+        if (api == null || api.length() == 0 || api.equals("undefined") || api.equals("null")) {
+            throw new KqError("接口名是空的（收到 " + api + "）：页面里多半调了不存在的 kq 方法，或这个程序的版本比框架旧，重新导入该程序即可");
+        }
+        api = api.trim();
         if (api.startsWith("dev.")) {
             Object r = DevApi.on(this, api.substring(4), a, c, pkg);
             if (r != DevApi.MISS) {
@@ -195,6 +199,21 @@ public class Api {
             expand();
             return ret();
         }
+        if (api.equals("store.usage")) {
+            need("cap.file_app");
+            com.tyxy.kuai.data.Store st = com.tyxy.kuai.KqApp.app.store;
+            return new JSONObject()
+                    .put("data", com.tyxy.kuai.data.Store.size(st.dataDir(pkg)))
+                    .put("cache", com.tyxy.kuai.data.Store.size(new java.io.File(new java.io.File(c.getCacheDir(), "pg"), pkg)))
+                    .put("free", st.free());
+        }
+        if (api.equals("sys.apis")) {
+            JSONArray arr = new JSONArray();
+            for (String n : com.tyxy.kuai.runtime.Apis.ALL) {
+                arr.put(n);
+            }
+            return new JSONObject().put("apis", arr).put("count", arr.length());
+        }
         if (api.equals("sys.info")) {
             return sysInfo();
         }
@@ -271,7 +290,8 @@ public class Api {
         if (api.equals("vpn.status")) {
             return TunnelService.status();
         }
-        throw new KqError("未知接口 " + api);
+        String near = com.tyxy.kuai.runtime.Apis.suggest(api);
+        throw new KqError("未知接口 " + api + (near.length() == 0 ? "" : "，你可能想用 " + near) + "（完整清单：kq.apis()）");
     }
 
     private Object cameraCapture(final Bridge b, final String cbId) throws Exception {
@@ -634,13 +654,20 @@ public class Api {
 
     public File resolve(JSONObject a) throws Exception {
         String s = a.optString("path", "");
+        String sc = scope(a);
         File base;
-        if (scope(a).equals("shared")) {
+        if (sc.equals("shared")) {
             need("sys.storage");
             base = Environment.getExternalStorageDirectory();
         } else {
             need("cap.file_app");
-            base = inst.dataDir(pkg);
+            if (sc.equals("cache")) {
+                base = com.tyxy.kuai.KqApp.app.store.cacheDir(pkg);
+            } else if (sc.equals("store")) {
+                base = com.tyxy.kuai.KqApp.app.store.shareDir();
+            } else {
+                base = inst.dataDir(pkg);
+            }
         }
         File f = s.startsWith("/") ? new File(s) : new File(base, s);
         String cp = f.getCanonicalPath();

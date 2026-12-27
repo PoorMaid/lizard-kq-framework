@@ -176,20 +176,6 @@ public class Installer {
         return tmp;
     }
 
-    public File stageAsset(String name) throws Exception {
-        File tmp = new File(c.getCacheDir(), "asset_" + System.currentTimeMillis() + ".kqpg");
-        InputStream in = c.getAssets().open(name);
-        FileOutputStream os = new FileOutputStream(tmp);
-        byte[] b = new byte[32768];
-        int n;
-        while ((n = in.read(b)) > 0) {
-            os.write(b, 0, n);
-        }
-        os.close();
-        in.close();
-        return tmp;
-    }
-
     public File stageUrl(String url) throws Exception {
         if (!url.startsWith("https://") && !url.startsWith("http://")) {
             throw new Exception("只支持 http/https 链接");

@@ -21,21 +21,11 @@ import com.tyxy.kuai.ui.U;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
-import java.util.List;
 
 public class StoreView extends P {
 
     public static final int REQ_IMPORT = 4101;
     public static final int REQ_TREE = 4102;
-    private static final String[] SAMPLES = {"sys.kqpg", "term.kqpg", "files.kqpg", "apps.kqpg", "notes.kqpg", "browser.kqpg"};
-    private static final String[][] META = {
-            {"系统管理台", "Dhizuku 设备所有者：改设置、管应用、授权限", "system"},
-            {"终端", "Root / Shizuku / 应用身份执行命令", "cap.shell"},
-            {"文件管家", "浏览与读写私有目录、共享存储", "cap.file"},
-            {"应用管理", "列出应用、强制停止与卸载", "cap.app"},
-            {"便签", "纯本地便签，演示存储与界面", "cap.file"},
-            {"浏览器", "原生快程序，自带多标签 WebView", "native"},
-    };
 
     public StoreView(KqAct a) {
         super(a);
@@ -46,11 +36,9 @@ public class StoreView extends P {
     protected void render() {
         col.removeAllViews();
         col.addView(importCard());
-        col.addView(U.section(act, "内置示例"));
-        for (int i = 0; i < SAMPLES.length; i++) {
-            col.addView(sample(SAMPLES[i], META[i][0], META[i][1], META[i][2]));
-            col.addView(T.space(act, 9));
-        }
+        col.addView(U.section(act, "示例程序"));
+        col.addView(exampleCard());
+        col.addView(T.space(act, 9));
         col.addView(U.section(act, "开发者"));
         col.addView(devCard());
     }
@@ -363,78 +351,24 @@ public class StoreView extends P {
     }
 
 
-    private View sample(final String asset, String name, String desc, String tag) {
-        Card c = new Card(act, 20, 12);
-        LinearLayout h = new LinearLayout(act);
-        h.setGravity(Gravity.CENTER_VERTICAL);
-        h.addView(U.letterTile(act, name.substring(0, 1), tag.equals("native") ? T.ACCENT2 : tag.equals("system") ? T.WARN : T.ACCENT, 38));
-        LinearLayout mid = new LinearLayout(act);
-        mid.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        mlp.leftMargin = T.dp(act, 10);
-        LinearLayout l1 = new LinearLayout(act);
-        l1.setGravity(Gravity.CENTER_VERTICAL);
-        l1.addView(T.text(act, name, 14, T.TEXT, true));
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
-        clp.leftMargin = T.dp(act, 6);
-        l1.addView(U.chip(act, tag.equals("native") ? "原生" : tag.equals("system") ? "Dhizuku" : "Web", tag.equals("native") ? T.ACCENT2 : tag.equals("system") ? T.WARN : T.ACCENT), clp);
-        mid.addView(l1);
-        TextView s = T.text(act, desc, 10.5f, T.DIM, false);
-        s.setPadding(0, T.dp(act, 3), 0, 0);
-        mid.addView(s);
-        h.addView(mid, mlp);
-        TextView b = T.text(act, "安装", 12, 0xFF04120F, true);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(T.dp(act, 14), T.dp(act, 7), T.dp(act, 14), T.dp(act, 7));
-        GlassBg bg = GlassBg.solid(T.alpha(T.ACCENT, 235), 0xFF3BE3C2);
-        bg.radius = T.dp(act, 13);
-        b.setBackground(bg);
-        b.setOnClickListener(new View.OnClickListener() {
+    private View exampleCard() {
+        Card c = new Card(act, 22, 16);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, "六个示例 · 不进 APK", 15, T.TEXT, true));
+        TextView s = T.text(act, "sys / term / files / apps / notes / browser 六个示例和整套教程都在交付包里：示例程序/ 目录下有六个 .kqpg，还有 应用集-六个示例.zip 可以一次勾选批量装。装过一次就留在本机，升级框架不用重装。", 11.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
+        v.addView(s);
+        v.addView(U.button(act, "选择 kqpg 或示例集 zip", false, T.ACCENT, new View.OnClickListener() {
             @Override
-            public void onClick(View v) {
-                installAsset(asset);
+            public void onClick(View x) {
+                pick();
             }
-        });
-        h.addView(b);
-        c.addView(h);
+        }));
+        c.addView(v);
         return c;
     }
-
-    private void installAsset(final String asset) {
-        final ProgressDialog pd = new ProgressDialog(act);
-        pd.setMessage("正在读取内置示例…");
-        pd.setCancelable(false);
-        pd.show();
-        Task.io(new Runnable() {
-            @Override
-            public void run() {
-                final File f;
-                final com.tyxy.kuai.data.Installer.Preview pv;
-                try {
-                    f = KqApp.app.installer.stageAsset("samples/" + asset);
-                    pv = KqApp.app.installer.preview(f);
-                } catch (Throwable t) {
-                    final String m = "读取失败：" + t.getMessage();
-                    Task.ui(new Runnable() {
-                        @Override
-                        public void run() {
-                            pd.dismiss();
-                            act.toast(m);
-                        }
-                    });
-                    return;
-                }
-                Task.ui(new Runnable() {
-                    @Override
-                    public void run() {
-                        pd.dismiss();
-                        showPreview(f, pv);
-                    }
-                });
-            }
-        });
-    }
-
 
     private View devCard() {
         Card c = new Card(act, 22, 6);
@@ -502,11 +436,4 @@ public class StoreView extends P {
         }
     }
 
-    public static List<String> samples() {
-        List<String> l = new ArrayList<>();
-        for (String s : SAMPLES) {
-            l.add(s);
-        }
-        return l;
-    }
 }
