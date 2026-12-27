@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "1.9.0";
+    public static final String VERSION = "1.10.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
@@ -63,6 +63,52 @@ public class KqApp extends Application {
                 Priv.rootReady();
             }
         });
+        Task.serial(new Runnable() {
+            @Override
+            public void run() {
+                sweep();
+            }
+        });
+    }
+
+    private void sweep() {
+        try {
+            File bundle = new File(getCacheDir(), "bundle");
+            File[] fs = bundle.listFiles();
+            if (fs != null) {
+                long edge = System.currentTimeMillis() - 6L * 3600 * 1000;
+                for (File f : fs) {
+                    if (f.isFile() && f.lastModified() < edge) {
+                        f.delete();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            File crash = new File(getFilesDir(), "crash.txt");
+            if (crash.isFile() && crash.length() > 512 * 1024) {
+                File old = new File(getFilesDir(), "crash.old.txt");
+                if (old.exists()) {
+                    old.delete();
+                }
+                crash.renameTo(old);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            File cache = getCacheDir();
+            File[] fs = cache.listFiles();
+            if (fs != null) {
+                long edge = System.currentTimeMillis() - 24L * 3600 * 1000;
+                for (File f : fs) {
+                    if (f.isFile() && f.getName().startsWith("import_") && f.lastModified() < edge) {
+                        f.delete();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override

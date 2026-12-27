@@ -30,6 +30,10 @@ public class PermView extends P {
     private int cursor;
     private final List<PermDef> queue = new ArrayList<>();
     private final HashSet<String> open = new HashSet<>();
+    private String q = "";
+    private boolean onlyOff = false;
+    private android.widget.EditText field;
+    private TextView hitView;
 
     public PermView(KqAct a) {
         super(a);
@@ -57,8 +61,13 @@ public class PermView extends P {
         col.addView(privEntry());
         col.addView(T.space(act, 10));
         col.addView(matrixEntry());
+        col.addView(T.space(act, 10));
+        col.addView(filterCard());
         for (String g : Catalog.groups()) {
-            col.addView(groupCard(g));
+            View c = groupCard(g);
+            if (c != null) {
+                col.addView(c);
+            }
         }
         TextView s = U.section(act, "按快程序授权");
         col.addView(s);
@@ -127,9 +136,13 @@ public class PermView extends P {
     }
 
     private void batch() {
+        batch(Catalog.all());
+    }
+
+    private void batch(List<PermDef> src) {
         queue.clear();
         cursor = 0;
-        for (PermDef d : Catalog.all()) {
+        for (PermDef d : src) {
             if (d.android != null && d.special == null && d.priv == null && !HostPerms.granted(act, d)) {
                 queue.add(d);
             }
@@ -270,23 +283,127 @@ public class PermView extends P {
         return c;
     }
 
+    private View filterCard() {
+        Card c = new Card(act, 22, 12);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        final String now = q;
+        field = U.field(act, "搜索权限：名称、key、说明");
+        field.setText(now);
+        if (now.length() > 0) {
+            field.setSelection(now.length());
+            field.requestFocus();
+        }
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int d) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int d) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                String n = e == null ? "" : e.toString().trim();
+                if (n.equals(q)) {
+                    return;
+                }
+                q = n;
+                if (q.length() > 0) {
+                    open.addAll(Catalog.groups());
+                }
+                refresh();
+            }
+        });
+        h.addView(U.searchBox(act, field), new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView off = T.text(act, onlyOff ? "仅未授权 ✓" : "仅未授权", 11, onlyOff ? T.WARN : T.DIM, true);
+        off.setPadding(T.dp(act, 12), T.dp(act, 8), T.dp(act, 12), T.dp(act, 8));
+        off.setClickable(true);
+        GlassBg g = GlassBg.accent(T.WARN);
+        g.radius = T.dp(act, 12);
+        off.setBackground(g);
+        off.setAlpha(onlyOff ? 1f : 0.4f);
+        off.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                onlyOff = !onlyOff;
+                refresh();
+            }
+        });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-2, -2);
+        olp.leftMargin = T.dp(act, 8);
+        h.addView(off, olp);
+        v.addView(h);
+        hitView = T.text(act, hitText(), 10.5f, T.FAINT, false);
+        hitView.setPadding(0, T.dp(act, 6), 0, 0);
+        v.addView(hitView);
+        c.addView(v);
+        return c;
+    }
+
+    private String hitText() {
+        if (q.length() == 0 && !onlyOff) {
+            return "共 " + Catalog.count() + " 项，点分组展开逐项授权";
+        }
+        return "筛选后剩 " + filter(Catalog.all()).size() + " 项";
+    }
+
+    private List<PermDef> filter(List<PermDef> src) {
+        List<PermDef> out = new ArrayList<>();
+        String k = q.toLowerCase();
+        for (PermDef d : src) {
+            if (onlyOff && HostPerms.granted(act, d)) {
+                continue;
+            }
+            if (k.length() > 0) {
+                String hay = (d.name + " " + d.key + " " + (d.desc == null ? "" : d.desc) + " " + d.group).toLowerCase();
+                if (!hay.contains(k)) {
+                    continue;
+                }
+            }
+            out.add(d);
+        }
+        return out;
+    }
+
     private View groupCard(final String g) {
         Card c = new Card(act, 24, 6);
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        List<PermDef> list = Catalog.group(g);
+        List<PermDef> list = filter(Catalog.group(g));
+        if (list.isEmpty()) {
+            return null;
+        }
         int on = 0;
         for (PermDef d : list) {
             if (HostPerms.granted(act, d)) {
                 on++;
             }
         }
-        boolean expanded = open.contains(g);
+        boolean expanded = open.contains(g) || q.length() > 0;
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(T.dp(act, 12), T.dp(act, 12), T.dp(act, 12), T.dp(6));
         head.addView(T.text(act, (expanded ? "▾ " : "▸ ") + g, 13.5f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        if (expanded && on < list.size()) {
+            TextView all = T.text(act, "全开本组", 10.5f, T.ACCENT, true);
+            all.setPadding(T.dp(act, 8), T.dp(act, 4), T.dp(act, 8), T.dp(act, 4));
+            all.setClickable(true);
+            all.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    batch(filter(Catalog.group(g)));
+                }
+            });
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
+            alp.rightMargin = T.dp(act, 8);
+            head.addView(all, alp);
+        }
         head.addView(U.chip(act, "宿主 " + on + "/" + list.size(), on > 0 ? T.ACCENT : T.FAINT));
         head.setClickable(true);
         head.setOnClickListener(new View.OnClickListener() {

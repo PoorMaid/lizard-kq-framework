@@ -358,6 +358,50 @@ public class HomeView extends P {
         return c;
     }
 
+    private void menu(final Spec s) {
+        String[] items = {"打开", "详情与权限", s.enabled ? "停用" : "启用", "卸载"};
+        new android.app.AlertDialog.Builder(act)
+                .setTitle(s.name)
+                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        if (w == 0) {
+                            try {
+                                act.startActivity(new Intent(act, s.type.equals("native") ? NativeProgramActivity.class : WebProgramActivity.class).putExtra("pkg", s.id));
+                            } catch (Throwable t) {
+                                act.toast("打不开：" + t.getMessage());
+                            }
+                            return;
+                        }
+                        if (w == 1) {
+                            act.startActivity(new Intent(act, DetailActivity.class).putExtra("pkg", s.id));
+                            return;
+                        }
+                        if (w == 2) {
+                            KqApp.app.db.setEnabled(s.id, !s.enabled);
+                            KqApp.app.installer.list();
+                            refresh();
+                            act.toast(s.enabled ? "已停用" : "已启用");
+                            return;
+                        }
+                        new android.app.AlertDialog.Builder(act)
+                                .setTitle("卸载 " + s.name)
+                                .setMessage("会删除程序文件与全部授权记录，数据目录一并清除。")
+                                .setPositiveButton("卸载", new android.content.DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(android.content.DialogInterface dd, int ww) {
+                                        KqApp.app.installer.uninstall(s.id);
+                                        refresh();
+                                        act.toast("已卸载");
+                                    }
+                                })
+                                .setNegativeButton("取消", null)
+                                .show();
+                    }
+                })
+                .show();
+    }
+
     private View appRow(final Spec s) {
         Card c = new Card(act, 22, 13);
         c.setClickable(true);
@@ -365,6 +409,13 @@ public class HomeView extends P {
             @Override
             public void onClick(View v) {
                 act.startActivity(new Intent(act, DetailActivity.class).putExtra("pkg", s.id));
+            }
+        });
+        c.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                menu(s);
+                return true;
             }
         });
         LinearLayout h = new LinearLayout(act);
