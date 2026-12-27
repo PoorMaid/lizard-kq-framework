@@ -5,7 +5,7 @@ names = set(re.findall(r'api\.equals\("([^"]+)"\)', src))
 dev = open('app/src/main/java/com/tyxy/kuai/runtime/DevApi.java', encoding='utf-8').read()
 for n in set(re.findall(r'name\.equals\("([^"]+)"\)', dev)):
     names.add('dev.' + n)
-names = sorted(names)
+names = sorted(n for n in names if n not in ("null", "undefined"))
 
 head = '''package com.tyxy.kuai.runtime;
 

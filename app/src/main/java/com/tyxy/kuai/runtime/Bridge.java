@@ -121,6 +121,29 @@ public class Bridge {
                 || n.startsWith("dev.logcat") || n.startsWith("app.install") || n.startsWith("app.uninstall");
     }
 
+    public void showError(final String msg) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                if (web == null) {
+                    return;
+                }
+                String js = "(function(){var d=document.getElementById('__kqErr');"
+                        + "if(!d){d=document.createElement('div');d.id='__kqErr';"
+                        + "d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;"
+                        + "background:rgba(214,55,55,.95);color:#fff;font:12px/1.55 -apple-system,sans-serif;"
+                        + "padding:10px 12px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.35)';"
+                        + "d.onclick=function(){d.remove()};document.body.appendChild(d)}"
+                        + "d.textContent=" + JSONObject.quote(msg) + ";"
+                        + "clearTimeout(d.__t);d.__t=setTimeout(function(){d.remove()},8000)})()";
+                try {
+                    web.evaluateJavascript(js, null);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
     public void deliver(final String cbId, final boolean ok, final String data) {
         main.post(new Runnable() {
             @Override
@@ -186,11 +209,13 @@ public class Bridge {
     }
 
     public static final String SHIM =
-            "(function(){if(window.kq&&window.kq.__v===4)return;var i=0,cb={};" +
+            "(function(){if(window.kq&&window.kq.__v===5)return;var i=0,cb={};" +
                     "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
                     "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
                     "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
-                    "var api=function(m,p){return call(m,p)};api.__v=4;" +
+                    "var api=function(m,p){return call(m,p)};api.__v=5;" +
+                    "api.call=function(m,p){return call(String(m),p||{})};" +
+                    "api.storage=function(){return call('store.usage')};" +
                     "api.toast=function(t){return call('ui.toast',{text:String(t)})};" +
                     "api.notify=function(t,x){return call('ui.notify',{title:String(t||''),text:String(x||'')})};" +
                     "api.vibrate=function(ms){return call('ui.vibrate',{ms:ms||30})};" +

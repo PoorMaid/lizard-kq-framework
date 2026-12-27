@@ -204,7 +204,7 @@ public class Api {
             com.tyxy.kuai.data.Store st = com.tyxy.kuai.KqApp.app.store;
             return new JSONObject()
                     .put("data", com.tyxy.kuai.data.Store.size(st.dataDir(pkg)))
-                    .put("cache", com.tyxy.kuai.data.Store.size(new java.io.File(new java.io.File(c.getCacheDir(), "pg"), pkg)))
+                    .put("cache", com.tyxy.kuai.data.Store.size(st.cacheDir(pkg)))
                     .put("free", st.free());
         }
         if (api.equals("sys.apis")) {
@@ -213,6 +213,17 @@ public class Api {
                 arr.put(n);
             }
             return new JSONObject().put("apis", arr).put("count", arr.length());
+        }
+        if (api.equals("sys.erreport")) {
+            String m = a.optString("msg", "");
+            if (m.length() > 0) {
+                String cut = m.length() > 300 ? m.substring(0, 300) : m;
+                gate.audit(pkg, "web", "error", cut);
+                if (bridge != null) {
+                    bridge.showError("脚本错误 · " + cut);
+                }
+            }
+            return new JSONObject().put("ok", true);
         }
         if (api.equals("sys.info")) {
             return sysInfo();
