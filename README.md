@@ -25,6 +25,10 @@ scripts/build.sh                     手工构建：aapt2 + javac + d8 + zipalig
 scripts/make-samples.sh              打包示例快程序
 ```
 
+## 下载
+
+最新安装包、示例快程序与示例合集都在 [Releases](https://github.com/PoorMaid/lizard-kq-framework/releases)，每次版本都会先发 Release 再交付。
+
 ## 构建
 
 需要 JDK 17、Android SDK（build-tools 34、platform android-34）。
