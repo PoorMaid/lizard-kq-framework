@@ -70,7 +70,7 @@ public class StoreView extends P {
         v.setOrientation(LinearLayout.VERTICAL);
         TextView t = T.text(act, "导入快程序包", 16, T.TEXT, true);
         v.addView(t);
-        TextView s = T.text(act, "支持 .kqpg / .zip，内部根目录放 manifest.json 与入口文件。导入后在这里统一管理权限。", 11.5f, T.DIM, false);
+        TextView s = T.text(act, "单个 .kqpg 装一个；zip 里放多个 .kqpg 会当成应用集，可以勾选批量安装并批量配权限。", 11.5f, T.DIM, false);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
         v.addView(U.button(act, "选择安装包", true, T.ACCENT, new View.OnClickListener() {
@@ -88,6 +88,14 @@ public class StoreView extends P {
         }));
         c.addView(v);
         return c;
+    }
+
+    private void setPane(File set) {
+        try {
+            act.startActivity(new Intent(act, com.tyxy.kuai.BundleActivity.class).putExtra("path", set.getAbsolutePath()));
+        } catch (Throwable t) {
+            act.toast("打开应用集失败：" + t.getMessage());
+        }
     }
 
     private void pickTree() {
@@ -236,6 +244,17 @@ public class StoreView extends P {
                 final File f;
                 try {
                     f = KqApp.app.installer.stageUri(u);
+                    if (com.tyxy.kuai.data.AppSet.isSet(f)) {
+                        final File set = f;
+                        Task.ui(new Runnable() {
+                            @Override
+                            public void run() {
+                                pd.dismiss();
+                                setPane(set);
+                            }
+                        });
+                        return;
+                    }
                     if (!KqApp.app.installer.isKqpg(f)) {
                         f.delete();
                         throw new Exception("这个文件不是快程序安装包，里面没有 manifest.json");
