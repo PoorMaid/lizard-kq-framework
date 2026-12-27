@@ -24,6 +24,9 @@ public class StorageActivity extends KqAct {
 
     private static final int REQ_TREE = 0x51;
     private static final int REQ_PICK = 0x52;
+    private static final int REQ_TREE_APP = 0x53;
+
+    private String pending = null;
 
     private LinearLayout col;
     private LinearLayout list;
@@ -195,6 +198,7 @@ public class StorageActivity extends KqAct {
     }
 
     private void pickTree() {
+        pending = null;
         try {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -202,6 +206,69 @@ public class StorageActivity extends KqAct {
         } catch (Throwable t) {
             toast("无法打开目录选择器：" + t.getMessage());
         }
+    }
+
+    private void exportOne(String pkg) {
+        com.tyxy.kuai.data.Spec s = KqApp.app.db.get(pkg);
+        if (s == null) {
+            toast("这个程序已经不在了");
+            return;
+        }
+        pending = pkg;
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(i, REQ_TREE_APP);
+        } catch (Throwable t) {
+            pending = null;
+            toast("无法打开目录选择器：" + t.getMessage());
+        }
+    }
+
+    private void runBackup(final Uri tree, final String pkg) {
+        final com.tyxy.kuai.data.Spec s = pkg == null ? null : KqApp.app.db.get(pkg);
+        if (pkg != null && s == null) {
+            toast("这个程序已经不在了");
+            return;
+        }
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setMessage("正在备份数据…");
+        pd.setCancelable(false);
+        pd.show();
+        final String name = s == null ? "kq-data-" + System.currentTimeMillis() + ".zip" : "kq-data-" + s.id + "-" + System.currentTimeMillis() + ".zip";
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                String msg;
+                try {
+                    msg = store.backup(tree, name, s, new Store.Cb() {
+                        @Override
+                        public void at(final String what, final int done) {
+                            Task.ui(new Runnable() {
+                                @Override
+                                public void run() {
+                                    pd.setMessage("正在备份 " + what + " … " + done + "%");
+                                }
+                            });
+                        }
+                    });
+                } catch (Throwable t) {
+                    msg = "备份失败：" + (t.getMessage() == null ? t.toString() : t.getMessage());
+                }
+                final String m = msg;
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        new AlertDialog.Builder(StorageActivity.this)
+                                .setTitle(s == null ? "数据备份" : s.name + " 的数据")
+                                .setMessage(m + "\n\n包里有 data/<包名> 的全部文件、cache/<包名> 和 backup.json（记录版本、权限声明和开关状态）。\n这个包能直接用「从备份恢复数据」还原；只含一个程序的包也照此还原。")
+                                .setPositiveButton("知道了", null)
+                                .show();
+                    }
+                });
+            }
+        });
     }
 
     private void pickZip() {
@@ -271,6 +338,9 @@ public class StorageActivity extends KqAct {
         if (bi.created.length() > 0) {
             sb.append("备份时间：").append(bi.created).append('\n');
         }
+        if (!"lizard-kq-framework".equals(bi.host)) {
+            sb.append("注意：这份包不是本框架导出的（host=\"").append(bi.host).append("\"），字段可能对不上，恢复前最好确认来源。\n");
+        }
         sb.append("备份体积：").append(mb(bi.bytes)).append(" · 记录 ").append(bi.items.size()).append(" 个程序，其中本机已装 ").append(bi.installed()).append(" 个\n");
         int shown = 0;
         for (Store.Restore r : bi.items) {
@@ -334,7 +404,17 @@ public class StorageActivity extends KqAct {
             public void run() {
                 String msg;
                 try {
-                    msg = store.restore(zip, bi, perms);
+                    msg = store.restore(zip, bi, perms, new Store.Cb() {
+                        @Override
+                        public void at(final String what, final int done) {
+                            Task.ui(new Runnable() {
+                                @Override
+                                public void run() {
+                                    pd.setMessage("正在恢复 " + what + " … 已写 " + done + " 个文件");
+                                }
+                            });
+                        }
+                    });
                 } catch (Throwable t) {
                     msg = "恢复失败：" + (t.getMessage() == null ? t.toString() : t.getMessage());
                 }
@@ -369,37 +449,17 @@ public class StorageActivity extends KqAct {
             }
             return;
         }
-        if (req != REQ_TREE || res != RESULT_OK || d == null || d.getData() == null) {
-            return;
-        }
-        final Uri tree = d.getData();
-        final ProgressDialog pd = new ProgressDialog(this);
-        pd.setMessage("正在备份数据…");
-        pd.setCancelable(false);
-        pd.show();
-        Task.io(new Runnable() {
-            @Override
-            public void run() {
-                String msg;
-                try {
-                    msg = store.backup(tree, "kq-data-" + System.currentTimeMillis() + ".zip");
-                } catch (Throwable t) {
-                    msg = "备份失败：" + t.getMessage();
-                }
-                final String m = msg;
-                Task.ui(new Runnable() {
-                    @Override
-                    public void run() {
-                        pd.dismiss();
-                        new AlertDialog.Builder(StorageActivity.this)
-                                .setTitle("数据备份")
-                                .setMessage(m + "\n\n包里有 data/<包名> 的全部文件、cache/<包名> 和 backup.json（记录了每个快程序的版本与权限声明）。")
-                                .setPositiveButton("知道了", null)
-                                .show();
-                    }
-                });
+        if (req == REQ_TREE || req == REQ_TREE_APP) {
+            if (res != RESULT_OK || d == null || d.getData() == null) {
+                pending = null;
+                return;
             }
-        });
+        }
+        if ((req == REQ_TREE || req == REQ_TREE_APP) && res == RESULT_OK && d != null && d.getData() != null) {
+            String p = req == REQ_TREE_APP ? pending : null;
+            pending = null;
+            runBackup(d.getData(), p);
+        }
     }
 
     private void load() {
@@ -453,17 +513,19 @@ public class StorageActivity extends KqAct {
     private void ask(final Store.Row r) {
         new AlertDialog.Builder(this)
                 .setTitle(r.name)
-                .setItems(new String[]{"只清缓存（" + mb(r.cache) + "）", "清空数据（" + mb(r.data) + "）"}, new android.content.DialogInterface.OnClickListener() {
+                .setItems(new String[]{"只清缓存（" + mb(r.cache) + "）", "清空数据（" + mb(r.data) + "）", "导出这个程序的数据"}, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int i) {
                         if (i == 0) {
                             store.clearCache(r.pkg);
                             toast("已清缓存");
                             build();
-                        } else {
+                        } else if (i == 1) {
                             store.clearData(r.pkg);
                             toast("已清空数据");
                             build();
+                        } else {
+                            exportOne(r.pkg);
                         }
                     }
                 })

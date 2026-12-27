@@ -122,12 +122,16 @@ public final class Store {
         return c.getFilesDir().getUsableSpace();
     }
 
+    public File pgRoot() {
+        return mk(new File(c.getCacheDir(), "pg"));
+    }
+
     public void clearCache(String pkg) {
-        wipe(mk(new File(new File(c.getCacheDir(), "pg"), pkg)));
+        wipe(mk(new File(pgRoot(), pkg)));
     }
 
     public void clearCacheAll() {
-        wipe(mk(new File(c.getCacheDir(), "pg")));
+        wipe(pgRoot());
     }
 
     public void clearData(String pkg) {
@@ -142,13 +146,21 @@ public final class Store {
             return 0;
         }
         for (File f : fs) {
-            if (f.isFile() && f.lastModified() < edge) {
+            if (f.isFile() && !f.getName().startsWith("restore-") && f.lastModified() < edge) {
                 if (f.delete()) {
                     n++;
                 }
             }
         }
-        wipe(mk(new File(c.getCacheDir(), "tmp")));
+        File[] ts = tmpDir().listFiles();
+        if (ts != null) {
+            for (File f : ts) {
+                if (f.lastModified() < edge) {
+                    wipe(f);
+                    n++;
+                }
+            }
+        }
         return n;
     }
 
@@ -167,8 +179,15 @@ public final class Store {
                 }
             }
         }
-        File pg = new File(c.getCacheDir(), "pg");
-        File[] cs = pg.listFiles();
+        File[] bs = new File(c.getFilesDir(), "kqp").listFiles();
+        if (bs != null) {
+            for (File f : bs) {
+                if (f.isDirectory() && !live.contains(f.getName())) {
+                    l.add(f);
+                }
+            }
+        }
+        File[] cs = pgRoot().listFiles();
         if (cs != null) {
             for (File f : cs) {
                 if (f.isDirectory() && !live.contains(f.getName())) {
@@ -189,7 +208,15 @@ public final class Store {
         return n;
     }
 
+    public interface Cb {
+        void at(String what, int done);
+    }
+
     public String backup(Uri tree, String name) throws Exception {
+        return backup(tree, name, null, null);
+    }
+
+    public String backup(Uri tree, String name, Spec only, Cb cb) throws Exception {
         String treeDoc = DocumentsContract.getTreeDocumentId(tree);
         Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, treeDoc);
         Uri doc = DocumentsContract.createDocument(c.getContentResolver(), dir, "application/zip", name);
@@ -204,14 +231,24 @@ public final class Store {
         zo.setLevel(6);
         JSONArrayLike meta = new JSONArrayLike();
         int n = 0;
-        for (Spec s : db.apps()) {
+        List<Spec> all = only == null ? db.apps() : java.util.Collections.singletonList(only);
+        int total = all.size();
+        int idx = 0;
+        for (Spec s : all) {
+            idx++;
+            if (cb != null) {
+                cb.at(s.name, (idx - 1) * 100 / Math.max(1, total));
+            }
             meta.add(s);
             File d = dataDir(s.id);
             n += zip(d, "data/" + s.id, zo);
-            File cd = new File(new File(c.getCacheDir(), "pg"), s.id);
+            File cd = cacheDir(s.id);
             if (cd.exists()) {
                 n += zip(cd, "cache/" + s.id, zo);
             }
+        }
+        if (cb != null) {
+            cb.at("收尾", 100);
         }
         ZipEntry e = new ZipEntry("backup.json");
         e.setTime(0);
@@ -327,6 +364,10 @@ public final class Store {
     }
 
     public String restore(File zip, BackupInfo info, boolean permsToo) throws Exception {
+        return restore(zip, info, permsToo, null);
+    }
+
+    public String restore(File zip, BackupInfo info, boolean permsToo, Cb cb) throws Exception {
         if (info == null) {
             throw new Exception("先读取备份清单");
         }
@@ -339,6 +380,7 @@ public final class Store {
         try {
             java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zf.entries();
             byte[] buf = new byte[32768];
+            int tick = 0;
             while (en.hasMoreElements()) {
                 java.util.zip.ZipEntry e = en.nextElement();
                 if (e.isDirectory()) {
@@ -384,6 +426,9 @@ public final class Store {
                 os.close();
                 in.close();
                 files++;
+                if (cb != null && (++tick % 16) == 0) {
+                    cb.at(rel.toString(), files);
+                }
             }
         } finally {
             zf.close();
