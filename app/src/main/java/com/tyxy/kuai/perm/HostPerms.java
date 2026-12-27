@@ -309,6 +309,26 @@ public class HostPerms {
         return null;
     }
 
+    public static String open(Activity a, String key) {
+        if (key == null || key.length() == 0) {
+            return "没有对应的设置页面";
+        }
+        if (key.equals("storage_all") && Build.VERSION.SDK_INT < 30) {
+            try {
+                a.requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE",
+                        "android.permission.WRITE_EXTERNAL_STORAGE"}, 7421);
+                return null;
+            } catch (Throwable t) {
+                return "无法弹出授权：" + t.getClass().getSimpleName();
+            }
+        }
+        Intent[] list = pages(a, key);
+        if (list == null) {
+            return "这个开关在当前安卓版本上没有独立的设置页面";
+        }
+        return Launcher.open(a, list);
+    }
+
     private static void jump(final Activity a, final PermDef d, final Cb cb) {
         final String key = d.special;
         if (key.equals("storage_all") && Build.VERSION.SDK_INT < 30) {

@@ -90,6 +90,34 @@ public class Prefs {
         put("glass", Math.max(0, Math.min(2, v)));
     }
 
+    public static boolean debug() {
+        return b("debug", false);
+    }
+
+    public static void debug(boolean v) {
+        put("debug", v);
+    }
+
+    public static String debugPkg() {
+        try {
+            return p() == null ? "" : p().getString("debug_pkg", "");
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    public static void debugPkg(String v) {
+        put("debug_pkg", v == null ? "" : v);
+    }
+
+    public static int logLevel() {
+        return i("log_level", 0);
+    }
+
+    public static void logLevel(int v) {
+        put("log_level", Math.max(0, Math.min(3, v)));
+    }
+
     public static boolean bootOkFlag() {
         try {
             return p() == null || p().getBoolean("boot_ok", true);

@@ -40,6 +40,7 @@ public class LogActivity extends KqAct {
     private String pkg;
     private boolean allPrograms;
     private int minLevel = Logs.INFO;
+    private int mode = 2;
     private String q = "";
     private android.widget.EditText search;
 
@@ -225,6 +226,7 @@ public class LogActivity extends KqAct {
                 @Override
                 public void onClick(View v) {
                     minLevel = LEVEL_VALUES[idx];
+                    mode = idx;
                     for (int j = 0; j < chips.length; j++) {
                         if (chips[j] != null) {
                             paintChipIndex(j, j == idx);
@@ -267,7 +269,15 @@ public class LogActivity extends KqAct {
         Task.serial(new Runnable() {
             @Override
             public void run() {
-                final List<Logs.Row> rows = Logs.tail(300, lv, fPkg, kw);
+                List<Logs.Row> got = Logs.tail(300, lv, fPkg, kw);
+                final List<Logs.Row> rows = new java.util.ArrayList<>();
+                boolean onlyDebug = lv == Logs.DEBUG && mode == 1;
+                for (Logs.Row r : got) {
+                    if (onlyDebug && r.level > Logs.DEBUG) {
+                        continue;
+                    }
+                    rows.add(r);
+                }
                 int n = -1;
                 try {
                     n = Logs.count();
@@ -296,7 +306,7 @@ public class LogActivity extends KqAct {
         if (sum != null) {
             long data = 0;
             try {
-                data = Store.size(new java.io.File(getFilesDir(), "kq.db"));
+                data = Store.size(com.tyxy.kuai.data.Paths.dbFile(this));
             } catch (Throwable ignored) {
             }
             sum.setText("显示 " + rows.size() + " 条 · 库里共 " + total + " 条 · 上限 2000 条 · 库文件 " + kb(data));

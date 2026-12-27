@@ -261,6 +261,9 @@ public class Api {
             openSetting(a.optString("target", ""));
             return ret();
         }
+        if (api.equals("sys.env")) {
+            return com.tyxy.kuai.data.Env.json(c);
+        }
         if (api.equals("file.list")) {
             return list(a);
         }

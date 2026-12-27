@@ -616,6 +616,40 @@ public class DetailActivity extends KqAct {
             }
         }
         v.addView(T.space(this, 8));
+        final boolean g = com.tyxy.kuai.core.Set.debug();
+        final String only = com.tyxy.kuai.core.Prefs.debugPkg();
+        final boolean mine = g && (only.length() == 0 || only.equals(spec.id));
+        String mode;
+        if (!g) {
+            mode = "关 · 点这里只给本程序开";
+        } else if (only.length() == 0) {
+            mode = "全开 · 每个程序都有「调」按钮，点这里收窄到本程序";
+        } else if (only.equals(spec.id)) {
+            mode = "仅本程序 · 点这里改为全开";
+        } else {
+            mode = "在别的程序上 · 点这里改到本程序";
+        }
+        TextView dbg = T.text(this, "调试面板：" + mode, 10.5f, mine ? T.ACCENT : T.DIM, false);
+        dbg.setPadding(T.dp(this, 4), T.dp(this, 8), T.dp(this, 4), T.dp(this, 8));
+        dbg.setClickable(true);
+        dbg.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                if (!g) {
+                    com.tyxy.kuai.core.Set.debug(true);
+                    com.tyxy.kuai.core.Prefs.debugPkg(spec.id);
+                } else if (only.length() == 0) {
+                    com.tyxy.kuai.core.Prefs.debugPkg(spec.id);
+                } else if (only.equals(spec.id)) {
+                    com.tyxy.kuai.core.Prefs.debugPkg("");
+                } else {
+                    com.tyxy.kuai.core.Prefs.debugPkg(spec.id);
+                }
+                toast("已保存，重进程序生效");
+                build();
+            }
+        });
+        v.addView(dbg);
         v.addView(U.button(this, "查看这个程序的全部日志", false, T.ACCENT2, new View.OnClickListener() {
             @Override
             public void onClick(View x) {

@@ -52,7 +52,7 @@ public class Logs {
         if (v.equals("debug") || v.equals("d") || v.equals("0") || v.equals("调试")) {
             return DEBUG;
         }
-        if (v.equals("warn") || v.equals("w") || v.equals("2") || v.equals("警告")) {
+        if (v.equals("warn") || v.equals("warning") || v.equals("w") || v.equals("2") || v.equals("警告")) {
             return WARN;
         }
         if (v.equals("error") || v.equals("e") || v.equals("3") || v.equals("错误")) {
@@ -117,6 +117,9 @@ public class Logs {
     }
 
     public static synchronized void write(int level, String source, String pkg, String text) {
+        if (level < com.tyxy.kuai.core.Set.logLevel() && level < ERROR) {
+            return;
+        }
         if (text == null) {
             return;
         }

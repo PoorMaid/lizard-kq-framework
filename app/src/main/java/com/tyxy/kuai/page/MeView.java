@@ -199,6 +199,39 @@ public class MeView extends P {
         }
         v.addView(T.space(act, 10));
         v.addView(r2);
+        LinearLayout r3 = new LinearLayout(act);
+        r3.setPadding(0, T.dp(act, 10), 0, 0);
+        r3.addView(U.button(act, com.tyxy.kuai.core.Set.debug() ? "调试面板：开" : "调试面板：关",
+                com.tyxy.kuai.core.Set.debug(), T.ACCENT, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View x) {
+                        com.tyxy.kuai.core.Set.debug(!com.tyxy.kuai.core.Set.debug());
+                        act.toast(com.tyxy.kuai.core.Set.debug() ? "已开：网页程序右下角会出现「调」按钮" : "已关：所有程序都不显示调试按钮");
+                        refresh();
+                    }
+                }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(r3);
+        v.addView(T.text(act, "调试面板：网页型程序右下角的「调」按钮，展开看这个程序的实时日志、当前地址，还能直接敲 JS 执行。也可以在程序详情里只给某一个开。", 10, T.FAINT, false));
+        v.addView(T.space(act, 10));
+        v.addView(T.text(act, "日志入库级别 · 当前 " + com.tyxy.kuai.core.Set.logLevelName(), 11.5f, T.TEXT, true));
+        v.addView(T.text(act, com.tyxy.kuai.core.Set.logLevelHint(), 10, T.DIM, false));
+        LinearLayout r4 = new LinearLayout(act);
+        r4.setPadding(0, T.dp(act, 8), 0, 0);
+        String[] lv = {"调试", "信息", "警告", "错误"};
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            if (i > 0) {
+                r4.addView(T.space(act, 6));
+            }
+            r4.addView(U.button(act, lv[i], com.tyxy.kuai.core.Set.logLevel() == i, T.ACCENT2, new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    com.tyxy.kuai.core.Set.logLevel(k);
+                    refresh();
+                }
+            }), new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        v.addView(r4);
         c.addView(v);
         return c;
     }
@@ -404,6 +437,12 @@ public class MeView extends P {
             }
         }));
         v.addView(T.hline(act, 0));
+        v.addView(row("环境自检", "健康度 " + com.tyxy.kuai.data.Env.scoreCached(act) + "/100 · 安卓版本/内核/存储/权限逐项判定，可复制报告", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.EnvActivity.class));
+            }
+        }));
         v.addView(row("运行框架自检", "逐页构建检查，定位打不开的页面", new View.OnClickListener() {
             @Override
             public void onClick(View x) {

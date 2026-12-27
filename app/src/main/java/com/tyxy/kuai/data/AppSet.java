@@ -223,10 +223,7 @@ public class AppSet {
         if (i >= 0) {
             base = base.substring(i + 1);
         }
-        File dir = new File(com.tyxy.kuai.KqApp.app.getCacheDir(), "bundle");
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
+        File dir = com.tyxy.kuai.data.Paths.bundle(com.tyxy.kuai.KqApp.app);
         File out = new File(dir, System.currentTimeMillis() + "_" + base);
         InputStream in = zf.getInputStream(e);
         FileOutputStream fo = new FileOutputStream(out);

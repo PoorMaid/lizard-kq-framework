@@ -209,11 +209,11 @@ public class Bridge {
     }
 
     public static final String SHIM =
-            "(function(){if(window.kq&&window.kq.__v===6)return;var i=0,cb={};" +
+            "(function(){if(window.kq&&window.kq.__v===7)return;var i=0,cb={};" +
                     "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
                     "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
                     "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
-                    "var api=function(m,p){return call(m,p)};api.__v=6;" +
+                    "var api=function(m,p){return call(m,p)};api.__v=7;" +
                     "api.call=function(m,p){return call(String(m),p||{})};" +
                     "api.storage=function(){return call('store.usage')};" +
                     "api.log=function(l,t){return call('log.write',{level:String(l||'info'),text:String(t)})};" +
@@ -224,6 +224,7 @@ public class Bridge {
                     "api.clip=function(t){return t===undefined?call('ui.clip.get'):call('ui.clip.set',{text:String(t)})};" +
                     "api.info=function(){return call('app.info')};" +
                     "api.sys=function(){return call('sys.info')};" +
+                    "api.env=function(){return call('sys.env')};" +
                     "api.setting=function(t){return call('sys.open',{target:t})};" +
                     "api.list=function(p,s){return call('file.list',{path:p||'',scope:s||'app'})};" +
                     "api.read=function(p,s){return call('file.read',{path:p,scope:s||'app'})};" +
@@ -280,10 +281,7 @@ public class Bridge {
                     "api.__err=function(m){return call('sys.erreport',{msg:String(m||'')})};" +
                     "window.addEventListener('error',function(e){try{api.__err('脚本错误 · '+(e.message||'')+' @'+(String(e.filename||'').replace('https://kq.local/',''))+':'+(e.lineno||0))}catch(x){}});" +
                     "window.addEventListener('unhandledrejection',function(e){var r=e.reason;try{api.__err('未处理的异步异常 · '+((r&&r.message)||r||''))}catch(x){}});" +
-                    "var __clk=0,__cln=0;function __clv(m){return m==='warn'?'warn':(m==='error'?'error':(m==='debug'?'debug':'info'))}" +
-                    "function __cls(m,args){try{var now=Date.now();if(now-__clk>1000){__clk=now;__cln=0}if(++__cln>60)return;var s='';for(var k=0;k<args.length;k++){var v=args[k];try{s+=(k?' ':'')+(typeof v==='string'?v:JSON.stringify(v))}catch(e){s+=' '+String(v)}}call('log.write',{level:__clv(m),text:s})}catch(e){}}" +
-                    "var __co={};['debug','log','info','warn'].forEach(function(m){var f=console[m];if(!f)return;__co[m]=f;console[m]=function(){__cls(m,arguments);return f.apply(console,arguments)}});" +
-                    "var __ce=console.error;console.error=function(){try{__cls('error',arguments);api.__err('console.error \u00b7 '+[].slice.call(arguments).join(' '))}catch(x){}return __ce.apply(console,arguments)};" +
+                    "var __ce=console.error;console.error=function(){try{api.__err('console.error \u00b7 '+[].slice.call(arguments).join(' '))}catch(x){}return __ce.apply(console,arguments)};" +
                     "window.kq=api;" +
                     "window.Kq=api;" +
                     "})();";

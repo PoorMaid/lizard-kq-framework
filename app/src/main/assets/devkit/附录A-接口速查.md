@@ -2,7 +2,7 @@
 
 一页看完所有接口：接口名、需要的权限、参数、返回。完整说明见 `03-接口大全.md`。
 
-`—` 表示不需要权限。当前框架共 66 个接口。
+`—` 表示不需要权限。当前框架共 67 个接口。
 
 | 接口 | 权限 | 参数 | 返回 |
 |---|---|---|---|
@@ -33,6 +33,7 @@
 | `app.stop` | `cap.app_stop` | `pkg` | `{code,out,err,via}` |
 | `sys.open` | `cap.settings` | `target`：`wifi`/`bluetooth`/`app`/`display`/`sound`/`storage`/`battery`/`dev`/`home`，其它值开设置首页 | `{}` |
 | `store.usage` | `cap.file_app` | — | `{data,cache,free}` 字节 |
+| `sys.env` | — | — | `{android,sdk,abi,brand,model,webview,webviewVersion,webviewMajor,storage,allFiles,notif,overlay,install,battery,alarm,a11y,channel,freeMb,selinux,dark,admin,score,need[],warn[]}` |
 | `log.write` | `cap.file_app` | `level` debug/info/warn/error、`text` | `{ok:true}` |
 | `log.tail` | `cap.file_app` | `limit` 默认 100、`level` 最低级别、`q` 关键字 | `{rows:[{ts,time,level,source,pkg,text}],count}` |
 | `log.clear` | `cap.file_app` | — | `{ok:true}`（只清本程序的） |
@@ -99,6 +100,7 @@
 | `kq.dev(m,p)` | 兜底：`dev.` + m，参数原样传 |
 | `kq.call(名,参数)` | 通用兜底：直接按接口名调用，任何接口都行 |
 | `kq.storage()` | `store.usage`（自己的数据/缓存/剩余空间） |
+| `kq.env()` | `sys.env`（系统版本/内核/权限状态/健康度） |
 
 ## 通用入口
 

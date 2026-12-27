@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "1.22.0";
+    public static final String VERSION = "1.23.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
@@ -76,7 +76,7 @@ public class KqApp extends Application {
 
     private void sweep() {
         try {
-            File bundle = new File(getCacheDir(), "bundle");
+            File bundle = com.tyxy.kuai.data.Paths.bundle(this);
             File[] fs = bundle.listFiles();
             if (fs != null) {
                 long edge = System.currentTimeMillis() - 6L * 3600 * 1000;
@@ -89,9 +89,9 @@ public class KqApp extends Application {
         } catch (Throwable ignored) {
         }
         try {
-            File crash = new File(getFilesDir(), "crash.txt");
+            File crash = com.tyxy.kuai.data.Paths.crashFile(this);
             if (crash.isFile() && crash.length() > 512 * 1024) {
-                File old = new File(getFilesDir(), "crash.old.txt");
+                File old = com.tyxy.kuai.data.Paths.crashOld(this);
                 if (old.exists()) {
                     old.delete();
                 }
@@ -136,7 +136,7 @@ public class KqApp extends Application {
             if (app == null) {
                 return;
             }
-            File f = new File(app.getFilesDir(), "crash.txt");
+            File f = com.tyxy.kuai.data.Paths.crashFile(app);
             FileOutputStream os = new FileOutputStream(f, false);
             String s = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(new Date())
                     + "  " + (where == null ? "" : where) + "\n" + MainActivity.trace(e);
@@ -148,7 +148,7 @@ public class KqApp extends Application {
 
     public static String lastCrash() {
         try {
-            File f = new File(app.getFilesDir(), "crash.txt");
+            File f = com.tyxy.kuai.data.Paths.crashFile(app);
             if (!f.exists()) {
                 return "";
             }
@@ -171,7 +171,7 @@ public class KqApp extends Application {
 
     public static void clearCrash() {
         try {
-            File f = new File(app.getFilesDir(), "crash.txt");
+            File f = com.tyxy.kuai.data.Paths.crashFile(app);
             if (f.exists()) {
                 f.delete();
             }

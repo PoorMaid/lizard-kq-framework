@@ -22,6 +22,7 @@ import android.widget.TextView;
 
 import com.tyxy.kuai.DetailActivity;
 import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.data.Logs;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.ui.GlassBg;
 import com.tyxy.kuai.ui.KqAct;
@@ -42,6 +43,7 @@ public class WebProgramActivity extends KqAct {
     private Runnable errHide;
     private Bridge bridge;
     private ProgressBar bar;
+    private DevPanel dev;
 
     @Override
     public void onBackPressed() {
@@ -153,9 +155,23 @@ public class WebProgramActivity extends KqAct {
 
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
-                if (KqApp.app != null) {
-                    KqApp.app.gate.audit(spec.id, "console", String.valueOf(m.messageLevel()), m.message());
+                if (m == null) {
+                    return true;
                 }
+                int lv = Logs.INFO;
+                if (m.messageLevel() == ConsoleMessage.MessageLevel.DEBUG || m.messageLevel() == ConsoleMessage.MessageLevel.TIP) {
+                    lv = Logs.DEBUG;
+                } else if (m.messageLevel() == ConsoleMessage.MessageLevel.WARNING) {
+                    lv = Logs.WARN;
+                } else if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    lv = Logs.ERROR;
+                }
+                String where = "";
+                if (m.sourceId() != null && m.sourceId().length() > 0) {
+                    String f = m.sourceId().replace("https://kq.local/", "");
+                    where = "  (" + f + ":" + m.lineNumber() + ")";
+                }
+                Logs.write(lv, Logs.S_CONSOLE, spec.id, m.message() + where);
                 return true;
             }
         });
@@ -184,6 +200,7 @@ public class WebProgramActivity extends KqAct {
             }
         });
         box.addView(errBar, elp);
+        dev = DevPanel.maybeAttach(this, box, web, spec.id);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-1, T.dp(this, 2));
@@ -379,6 +396,9 @@ public class WebProgramActivity extends KqAct {
 
     @Override
     protected void onDestroy() {
+        if (dev != null) {
+            dev.destroy();
+        }
         if (web != null) {
             try {
                 web.destroy();

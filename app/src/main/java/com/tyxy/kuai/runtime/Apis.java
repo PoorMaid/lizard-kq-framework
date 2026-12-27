@@ -60,6 +60,7 @@ public final class Apis {
         "shortcut.add",
         "store.usage",
         "sys.apis",
+        "sys.env",
         "sys.erreport",
         "sys.info",
         "sys.open",
