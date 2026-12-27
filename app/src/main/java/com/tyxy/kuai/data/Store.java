@@ -31,11 +31,16 @@ public final class Store {
     private final Context c;
     private final Installer inst;
     private final Db db;
+    private com.tyxy.kuai.perm.Gate gate;
 
     public Store(Context c, Installer inst, Db db) {
         this.c = c.getApplicationContext();
         this.inst = inst;
         this.db = db;
+    }
+
+    public void gate(com.tyxy.kuai.perm.Gate g) {
+        this.gate = g;
     }
 
     private File mk(File f) {
@@ -219,8 +224,213 @@ public final class Store {
         return "已备份 " + n + " 个文件到所选目录：" + name;
     }
 
-    private static class JSONArrayLike {
-        private final StringBuilder sb = new StringBuilder("{\"host\":\"lizard-kq-framework\",\"items\":[");
+    public static class Restore {
+        public String pkg = "";
+        public String name = "";
+        public String version = "";
+        public int vcode;
+        public long bytes;
+        public int files;
+        public boolean installed;
+        public boolean trusted;
+        public java.util.List<String> declared = new ArrayList<>();
+        public java.util.List<String> granted = new ArrayList<>();
+    }
+
+    public static class BackupInfo {
+        public String host = "";
+        public String created = "";
+        public long bytes;
+        public final List<Restore> items = new ArrayList<>();
+
+        public int installed() {
+            int n = 0;
+            for (Restore r : items) {
+                if (r.installed) {
+                    n++;
+                }
+            }
+            return n;
+        }
+    }
+
+    public BackupInfo readBackup(File zip) throws Exception {
+        java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zip);
+        BackupInfo info = new BackupInfo();
+        java.util.LinkedHashMap<String, Restore> map = new java.util.LinkedHashMap<>();
+        try {
+            java.util.zip.ZipEntry je = zf.getEntry("backup.json");
+            if (je == null) {
+                throw new Exception("这不是框架导出的数据备份（缺 backup.json）");
+            }
+            org.json.JSONObject root = new org.json.JSONObject(readAll(zf.getInputStream(je)));
+            info.host = root.optString("host", "");
+            info.created = root.optString("created", "");
+            org.json.JSONArray arr = root.optJSONArray("items");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject o = arr.optJSONObject(i);
+                    if (o == null) {
+                        continue;
+                    }
+                    Restore r = new Restore();
+                    r.pkg = o.optString("pkg", "");
+                    r.name = o.optString("name", r.pkg);
+                    r.version = o.optString("version", "");
+                    r.vcode = o.optInt("vcode", 0);
+                    r.trusted = o.optBoolean("trusted", false);
+                    org.json.JSONArray ps = o.optJSONArray("perms");
+                    if (ps != null) {
+                        for (int k = 0; k < ps.length(); k++) {
+                            r.declared.add(ps.optString(k, ""));
+                        }
+                    }
+                    org.json.JSONArray gs = o.optJSONArray("granted");
+                    if (gs != null) {
+                        for (int k = 0; k < gs.length(); k++) {
+                            r.granted.add(gs.optString(k, ""));
+                        }
+                    }
+                    if (r.pkg.length() == 0) {
+                        continue;
+                    }
+                    r.installed = db.get(r.pkg) != null;
+                    map.put(r.pkg, r);
+                }
+            }
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zf.entries();
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                if (e.isDirectory()) {
+                    continue;
+                }
+                String n = e.getName();
+                if (!n.startsWith("data/") && !n.startsWith("cache/")) {
+                    continue;
+                }
+                String[] seg = n.split("/");
+                if (seg.length < 3) {
+                    continue;
+                }
+                Restore r = map.get(seg[1]);
+                info.bytes += e.getSize() > 0 ? e.getSize() : 0;
+                if (r != null) {
+                    r.bytes += e.getSize() > 0 ? e.getSize() : 0;
+                    r.files++;
+                }
+            }
+        } finally {
+            zf.close();
+        }
+        info.items.addAll(map.values());
+        return info;
+    }
+
+    public String restore(File zip, BackupInfo info, boolean permsToo) throws Exception {
+        if (info == null) {
+            throw new Exception("先读取备份清单");
+        }
+        long bytes = 0;
+        int files = 0;
+        int done = 0;
+        int skip = 0;
+        int perms = 0;
+        java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zip);
+        try {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zf.entries();
+            byte[] buf = new byte[32768];
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                if (e.isDirectory()) {
+                    continue;
+                }
+                String n = e.getName();
+                if (n.contains("..") || n.startsWith("/")) {
+                    continue;
+                }
+                boolean data = n.startsWith("data/");
+                if (!data && !n.startsWith("cache/")) {
+                    continue;
+                }
+                String[] seg = n.split("/");
+                if (seg.length < 3) {
+                    continue;
+                }
+                String pkg = seg[1];
+                if (db.get(pkg) == null) {
+                    skip++;
+                    continue;
+                }
+                File dir = data ? dataDir(pkg) : cacheDir(pkg);
+                StringBuilder rel = new StringBuilder();
+                for (int i = 2; i < seg.length; i++) {
+                    if (i > 2) {
+                        rel.append('/');
+                    }
+                    rel.append(seg[i]);
+                }
+                File out = new File(dir, rel.toString());
+                File p = out.getParentFile();
+                if (p != null && !p.exists()) {
+                    p.mkdirs();
+                }
+                java.io.InputStream in = zf.getInputStream(e);
+                java.io.FileOutputStream os = new java.io.FileOutputStream(out);
+                int r;
+                while ((r = in.read(buf)) > 0) {
+                    os.write(buf, 0, r);
+                    bytes += r;
+                }
+                os.close();
+                in.close();
+                files++;
+            }
+        } finally {
+            zf.close();
+        }
+        for (Restore r : info.items) {
+            if (!r.installed) {
+                continue;
+            }
+            done++;
+            if (!permsToo || gate == null) {
+                continue;
+            }
+            Spec sp = db.get(r.pkg);
+            if (r.trusted) {
+                gate.setTrust(r.pkg, true);
+            }
+            for (String k : r.granted) {
+                if (sp == null || !sp.perms.contains(k)) {
+                    continue;
+                }
+                gate.set(r.pkg, k, true);
+                perms++;
+            }
+        }
+        String msg = "恢复完成：写了 " + files + " 个文件、" + (bytes / 1024) + " KB，涉及 " + done + " 个已装程序";
+        if (permsToo) {
+            msg += "，重放 " + perms + " 项权限开关";
+        }
+        if (skip > 0) {
+            msg += "；跳过 " + skip + " 个未安装程序的条目";
+        }
+        return msg;
+    }
+
+    private static String readAll(java.io.InputStream in) throws Exception {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        int n;
+        while ((n = in.read(b)) > 0) {
+            bo.write(b, 0, n);
+        }
+        in.close();
+        return new String(bo.toByteArray(), "UTF-8");
+    }
+
+    private class JSONArrayLike {
+        private final StringBuilder sb = new StringBuilder("{\"host\":\"lizard-kq-framework\",\"created\":\"" + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(new java.util.Date()) + "\",\"items\":[");
 
         void add(Spec s) {
             if (sb.charAt(sb.length() - 1) != '[') {
@@ -233,14 +443,29 @@ public final class Store {
                 }
                 sb.append('"').append(k(s.perms.get(i))).append('"');
             }
-            sb.append("]}");
+            sb.append("],\"granted\":[");
+            java.util.Map<String, Boolean> gm = gate == null ? null : gate.map(s.id);
+            boolean first = true;
+            if (gm != null) {
+                for (java.util.Map.Entry<String, Boolean> e : gm.entrySet()) {
+                    if (e.getValue() == null || !e.getValue()) {
+                        continue;
+                    }
+                    if (!first) {
+                        sb.append(',');
+                    }
+                    first = false;
+                    sb.append('"').append(k(e.getKey())).append('"');
+                }
+            }
+            sb.append("],\"trusted\":").append(gate != null && gate.trusted(s.id));
         }
 
         String json() {
             return sb.toString() + "]}";
         }
 
-        private static String k(String v) {
+        private String k(String v) {
             if (v == null) {
                 return "";
             }

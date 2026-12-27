@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "1.16.0";
+    public static final String VERSION = "1.17.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
@@ -44,6 +44,7 @@ public class KqApp extends Application {
         gate = new Gate(this, db);
         installer = new Installer(this, db);
         store = new com.tyxy.kuai.data.Store(this, installer, db);
+        store.gate(gate);
         Priv.init(this);
         final Thread.UncaughtExceptionHandler def = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {

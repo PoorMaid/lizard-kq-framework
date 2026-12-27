@@ -23,6 +23,7 @@ import java.util.List;
 public class StorageActivity extends KqAct {
 
     private static final int REQ_TREE = 0x51;
+    private static final int REQ_PICK = 0x52;
 
     private LinearLayout col;
     private LinearLayout list;
@@ -123,6 +124,13 @@ public class StorageActivity extends KqAct {
                 pickTree();
             }
         }));
+        v.addView(T.space(this, 8));
+        v.addView(U.button(this, "从备份恢复数据", false, T.OK, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                pickZip();
+            }
+        }));
         return v;
     }
 
@@ -196,9 +204,171 @@ public class StorageActivity extends KqAct {
         }
     }
 
+    private void pickZip() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            startActivityForResult(i, REQ_PICK);
+        } catch (Throwable t) {
+            toast("无法打开文件选择器：" + t.getMessage());
+        }
+    }
+
+    private void restoreFlow(Uri uri) {
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setMessage("正在读取备份…");
+        pd.setCancelable(false);
+        pd.show();
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final StringBuilder err = new StringBuilder();
+                final java.io.File local;
+                Store.BackupInfo info = null;
+                java.io.File tmp = store.tmpDir();
+                if (!tmp.exists()) {
+                    tmp.mkdirs();
+                }
+                local = new java.io.File(tmp, "restore-" + System.currentTimeMillis() + ".zip");
+                try {
+                    java.io.InputStream in = getContentResolver().openInputStream(uri);
+                    java.io.FileOutputStream os = new java.io.FileOutputStream(local);
+                    byte[] buf = new byte[32768];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        os.write(buf, 0, n);
+                    }
+                    os.close();
+                    in.close();
+                    info = store.readBackup(local);
+                } catch (Throwable t) {
+                    err.append(t.getMessage() == null ? t.toString() : t.getMessage());
+                }
+                final Store.BackupInfo bi = info;
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        if (bi == null) {
+                            local.delete();
+                            new AlertDialog.Builder(StorageActivity.this)
+                                    .setTitle("读不了这个备份")
+                                    .setMessage(err.length() == 0 ? "备份文件损坏或不是框架导出的 zip" : err.toString())
+                                    .setPositiveButton("知道了", null)
+                                    .show();
+                            return;
+                        }
+                        askRestore(local, bi);
+                    }
+                });
+            }
+        });
+    }
+
+    private void askRestore(final java.io.File zip, final Store.BackupInfo bi) {
+        StringBuilder sb = new StringBuilder();
+        if (bi.created.length() > 0) {
+            sb.append("备份时间：").append(bi.created).append('\n');
+        }
+        sb.append("备份体积：").append(mb(bi.bytes)).append(" · 记录 ").append(bi.items.size()).append(" 个程序，其中本机已装 ").append(bi.installed()).append(" 个\n");
+        int shown = 0;
+        for (Store.Restore r : bi.items) {
+            if (shown >= 8) {
+                break;
+            }
+            sb.append("· ").append(r.name).append(' ').append(r.version).append(r.installed ? " · 已装" : " · 未装（跳过）").append('\n');
+            shown++;
+        }
+        if (bi.items.size() > shown) {
+            sb.append("… 还有 ").append(bi.items.size() - shown).append(" 个\n");
+        }
+        int newer = 0;
+        for (Store.Restore r : bi.items) {
+            if (!r.installed) {
+                continue;
+            }
+            com.tyxy.kuai.data.Spec sp = KqApp.app.db.get(r.pkg);
+            if (sp != null && r.vcode > sp.vcode) {
+                newer++;
+            }
+        }
+        if (newer > 0) {
+            sb.append("\n注意：").append(newer).append(" 个程序的备份版本高于本机安装版本，数据格式可能不兼容，建议先把程序升级到同版本再恢复。");
+        }
+        if (bi.bytes > store.free()) {
+            sb.append("\n注意：备份体积大于本机剩余空间，写入可能中途失败。");
+        }
+        sb.append("\n只写回已安装程序的数据目录，同名文件按备份覆盖，不会删除备份里没有的现有文件。");
+        new AlertDialog.Builder(this)
+                .setTitle("恢复这份备份？")
+                .setMessage(sb.toString())
+                .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        zip.delete();
+                    }
+                })
+                .setNeutralButton("只恢复数据", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        runRestore(zip, bi, false);
+                    }
+                })
+                .setPositiveButton("恢复并重放权限", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        runRestore(zip, bi, true);
+                    }
+                })
+                .show();
+    }
+
+    private void runRestore(final java.io.File zip, final Store.BackupInfo bi, final boolean perms) {
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setMessage("正在恢复…");
+        pd.setCancelable(false);
+        pd.show();
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                String msg;
+                try {
+                    msg = store.restore(zip, bi, perms);
+                } catch (Throwable t) {
+                    msg = "恢复失败：" + (t.getMessage() == null ? t.toString() : t.getMessage());
+                }
+                zip.delete();
+                final String m = msg;
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        new AlertDialog.Builder(StorageActivity.this)
+                                .setTitle("恢复结果")
+                                .setMessage(m + (perms ? "\n\n权限只对程序声明过的项生效，系统级授权仍需手动给一次。" : ""))
+                                .setPositiveButton("知道了", new android.content.DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(android.content.DialogInterface d, int w) {
+                                        build();
+                                    }
+                                })
+                                .show();
+                    }
+                });
+            }
+        });
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent d) {
         super.onActivityResult(req, res, d);
+        if (req == REQ_PICK) {
+            if (res == RESULT_OK && d != null && d.getData() != null) {
+                restoreFlow(d.getData());
+            }
+            return;
+        }
         if (req != REQ_TREE || res != RESULT_OK || d == null || d.getData() == null) {
             return;
         }
