@@ -278,7 +278,7 @@ public class DevApi {
                     public void onProviderDisabled(String p) {
                     }
                 };
-                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                com.tyxy.kuai.core.Task.ui(new Runnable() {
                     @Override
                     public void run() {
                         try {
@@ -713,7 +713,7 @@ public class DevApi {
         final JSONObject out = new JSONObject();
         if (act.equals("close")) {
             final CountDownLatch latch = new CountDownLatch(1);
-            new Handler(Looper.getMainLooper()).post(new Runnable() {
+            com.tyxy.kuai.core.Task.ui(new Runnable() {
                 @Override
                 public void run() {
                     android.view.View v = OVERLAYS.remove(id);
@@ -735,7 +735,7 @@ public class DevApi {
         }
         final CountDownLatch latch = new CountDownLatch(1);
         final String[] err = new String[1];
-        new Handler(Looper.getMainLooper()).post(new Runnable() {
+        com.tyxy.kuai.core.Task.ui(new Runnable() {
             @Override
             public void run() {
                 try {

@@ -175,6 +175,17 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
+    public List<String> logsLike(int limit, String act) {
+        List<String> out = new ArrayList<>();
+        String where = act == null || act.length() == 0 ? "" : " WHERE act='" + act.replace("'", "") + "'";
+        Cursor c = getReadableDatabase().rawQuery("SELECT ts,pkg,key,act,detail FROM log" + where + " ORDER BY id DESC LIMIT " + limit, null);
+        while (c.moveToNext()) {
+            out.add(c.getLong(0) + "|" + c.getString(1) + "|" + c.getString(2) + "|" + c.getString(3) + "|" + c.getString(4));
+        }
+        c.close();
+        return out;
+    }
+
     public String kv(String k, String def) {
         Cursor c = getReadableDatabase().rawQuery("SELECT v FROM kv WHERE k=?", new String[]{k});
         String v = def;

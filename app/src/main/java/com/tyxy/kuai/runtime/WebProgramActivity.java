@@ -38,6 +38,8 @@ public class WebProgramActivity extends KqAct {
 
     private Spec spec;
     private WebView web;
+    private TextView errBar;
+    private Runnable errHide;
     private Bridge bridge;
     private ProgressBar bar;
 
@@ -94,6 +96,12 @@ public class WebProgramActivity extends KqAct {
             bridge = new Bridge(this, spec.id);
         }
         bridge.bind(web);
+        bridge.hook(new Bridge.Hook() {
+            @Override
+            public void err(String m) {
+                showErr(m);
+            }
+        });
         web.addJavascriptInterface(bridge, Bridge.NAME);
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -156,6 +164,26 @@ public class WebProgramActivity extends KqAct {
         web.loadUrl(target);
         box.setPadding(0, 0, 0, navH);
         box.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams elp = new FrameLayout.LayoutParams(-2, -2);
+        elp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        elp.topMargin = T.dp(this, 8);
+        elp.leftMargin = T.dp(this, 14);
+        elp.rightMargin = T.dp(this, 14);
+        errBar = T.text(this, "", 10.5f, 0xFFFFE7EC, true);
+        errBar.setSingleLine(true);
+        errBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        errBar.setPadding(T.dp(this, 12), T.dp(this, 7), T.dp(this, 12), T.dp(this, 7));
+        GlassBg eg = GlassBg.accent(0xFFFF5D7E);
+        eg.radius = T.dp(this, 12);
+        errBar.setBackground(eg);
+        errBar.setVisibility(View.GONE);
+        errBar.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                detail();
+            }
+        });
+        box.addView(errBar, elp);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-1, T.dp(this, 2));
@@ -163,6 +191,44 @@ public class WebProgramActivity extends KqAct {
         box.addView(bar, blp);
         col.addView(box, new LinearLayout.LayoutParams(-1, 0, 1f));
         page(col, false);
+    }
+
+    private void showErr(String m) {
+        if (errBar == null || m == null) {
+            return;
+        }
+        errBar.setText("脚本异常 · " + m);
+        errBar.setTag(m);
+        errBar.setVisibility(View.VISIBLE);
+        if (errHide != null) {
+            errBar.removeCallbacks(errHide);
+        }
+        errHide = new Runnable() {
+            @Override
+            public void run() {
+                if (errBar != null) {
+                    errBar.setVisibility(View.GONE);
+                }
+            }
+        };
+        errBar.postDelayed(errHide, 6000);
+    }
+
+    private void detail() {
+        if (errBar == null) {
+            return;
+        }
+        Object t = errBar.getTag();
+        String m = t == null ? errBar.getText().toString() : String.valueOf(t);
+        try {
+            android.app.AlertDialog d = new android.app.AlertDialog.Builder(this)
+                    .setTitle("脚本异常详情")
+                    .setMessage(m)
+                    .setPositiveButton("知道了", null)
+                    .create();
+            d.show();
+        } catch (Throwable ignored) {
+        }
     }
 
     private View bar() {

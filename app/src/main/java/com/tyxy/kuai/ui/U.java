@@ -165,4 +165,27 @@ public class U {
         t.setTextIsSelectable(true);
         return t;
     }
+
+    public static android.widget.EditText field(Context c, String hint) {
+        android.widget.EditText e = new android.widget.EditText(c);
+        e.setHint(hint);
+        e.setSingleLine(true);
+        e.setTextSize(13);
+        e.setTextColor(T.TEXT);
+        e.setHintTextColor(T.FAINT);
+        e.setBackground(null);
+        e.setPadding(T.dp(c, 14), T.dp(c, 11), T.dp(c, 14), T.dp(c, 11));
+        return e;
+    }
+
+    public static LinearLayout searchBox(Context c, android.widget.EditText e) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        GlassBg g = GlassBg.accent(0xFF7C7BFF);
+        g.radius = T.dp(c, 14);
+        box.setBackground(g);
+        box.addView(e, new LinearLayout.LayoutParams(0, -2, 1f));
+        return box;
+    }
 }

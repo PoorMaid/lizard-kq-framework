@@ -145,12 +145,12 @@ public class Priv {
     public static boolean rootReady() {
         if (!rootChecked && !rootBusy) {
             rootBusy = true;
-            new Thread(new Runnable() {
+            com.tyxy.kuai.core.Task.exec(new Runnable() {
                 @Override
                 public void run() {
                     probeRoot(6000);
                 }
-            }).start();
+            });
         }
         return rootReady;
     }
@@ -183,7 +183,7 @@ public class Priv {
     }
 
     public static void requestRoot(final Cb cb) {
-        new Thread(new Runnable() {
+        com.tyxy.kuai.core.Task.exec(new Runnable() {
             @Override
             public void run() {
                 R r = runRoot("id", 30000);
@@ -199,7 +199,7 @@ public class Priv {
                     }
                 });
             }
-        }).start();
+        });
     }
 
     public static boolean dzInstalled() {
@@ -219,14 +219,14 @@ public class Priv {
     }
 
     public static void dzInitLater() {
-        new Thread(new Runnable() {
+        com.tyxy.kuai.core.Task.exec(new Runnable() {
             @Override
             public void run() {
                 if (app != null) {
                     Dz.init(app);
                 }
             }
-        }, "kq-dzinit").start();
+        });
     }
 
     public static void requestDhizuku(Activity a, final Cb cb) {
@@ -455,13 +455,15 @@ public class Priv {
             public void run() {
                 read(p.getInputStream(), out);
             }
-        });
+        }, "kq-pipe-out");
+        to.setDaemon(true);
         Thread te = new Thread(new Runnable() {
             @Override
             public void run() {
                 read(p.getErrorStream(), err);
             }
-        });
+        }, "kq-pipe-err");
+        te.setDaemon(true);
         to.start();
         te.start();
         try {

@@ -35,13 +35,60 @@ public class Bridge {
         this.api = new Api(act, pkg);
     }
 
+    public interface Hook {
+        void err(String m);
+    }
+
+    private Hook hook;
+
+    public void hook(Hook h) {
+        hook = h;
+    }
+
     public void bind(WebView w) {
         web = w;
     }
 
+    private void jsErr(String m) {
+        if (m == null) {
+            return;
+        }
+        String t = m.trim();
+        if (t.length() == 0) {
+            return;
+        }
+        if (t.length() > 400) {
+            t = t.substring(0, 400) + "…";
+        }
+        try {
+            com.tyxy.kuai.KqApp.app.gate.audit(pkg, "js", "error", t);
+        } catch (Throwable ignored) {
+        }
+        final String msg = t;
+        if (hook != null) {
+            com.tyxy.kuai.core.Task.ui(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        hook.err(msg);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        }
+    }
+
     @JavascriptInterface
     public String invoke(final String name, final String args, final String cbId) {
-        com.tyxy.kuai.core.Task.io(new Runnable() {
+        if (name != null && (name.equals("__err") || name.equals("sys.erreport"))) {
+            try {
+                jsErr(new JSONObject(args == null || args.length() == 0 ? "{}" : args).optString("msg", ""));
+            } catch (Throwable ignored) {
+            }
+            deliver(cbId, true, "{\"ok\":true}");
+            return "1";
+        }
+        Runnable job = new Runnable() {
             @Override
             public void run() {
                 Object r;
@@ -57,8 +104,21 @@ public class Bridge {
                 }
                 deliver(cbId, true, r instanceof String ? (String) r : r.toString());
             }
-        });
+        };
+        if (heavy(name)) {
+            com.tyxy.kuai.core.Task.exec(job);
+        } else {
+            com.tyxy.kuai.core.Task.io(job);
+        }
         return "1";
+    }
+
+    private static boolean heavy(String n) {
+        if (n == null) {
+            return false;
+        }
+        return n.startsWith("shell.") || n.startsWith("vpn.") || n.startsWith("screen.capture")
+                || n.startsWith("dev.logcat") || n.startsWith("app.install") || n.startsWith("app.uninstall");
     }
 
     public void deliver(final String cbId, final boolean ok, final String data) {
@@ -187,6 +247,10 @@ public class Bridge {
                     "api.open=function(id,arg){return call('program.open',{id:id,arg:arg===undefined?'':String(arg)})};" +
                     "api.programs=function(){return call('program.list')};" +
                     "api.launchArg=function(){return window.__kqArg||''};" +
+                    "api.__err=function(m){return call('sys.erreport',{msg:String(m||'')})};" +
+                    "window.addEventListener('error',function(e){try{api.__err('脚本错误 · '+(e.message||'')+' @'+(String(e.filename||'').replace('https://kq.local/',''))+':'+(e.lineno||0))}catch(x){}});" +
+                    "window.addEventListener('unhandledrejection',function(e){var r=e.reason;try{api.__err('未处理的异步异常 · '+((r&&r.message)||r||''))}catch(x){}});" +
+                    "var __ce=console.error;console.error=function(){try{api.__err('console.error · '+[].slice.call(arguments).join(' '))}catch(x){};return __ce.apply(console,arguments)};" +
                     "window.kq=api;" +
                     "window.Kq=api;" +
                     "})();";

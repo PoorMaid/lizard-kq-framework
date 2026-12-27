@@ -214,7 +214,17 @@ public class StoreView extends P {
         if (code != REQ_IMPORT || res != android.app.Activity.RESULT_OK || data == null || data.getData() == null) {
             return;
         }
-        final Uri u = data.getData();
+        takeUri(data.getData());
+    }
+
+    public void incoming(Uri u) {
+        takeUri(u);
+    }
+
+    private void takeUri(final Uri u) {
+        if (u == null) {
+            return;
+        }
         final ProgressDialog pd = new ProgressDialog(act);
         pd.setMessage("正在读取安装包…");
         pd.setCancelable(false);
@@ -226,9 +236,13 @@ public class StoreView extends P {
                 final File f;
                 try {
                     f = KqApp.app.installer.stageUri(u);
+                    if (!KqApp.app.installer.isKqpg(f)) {
+                        f.delete();
+                        throw new Exception("这个文件不是快程序安装包，里面没有 manifest.json");
+                    }
                     pv = KqApp.app.installer.preview(f);
                 } catch (Throwable t) {
-                    final String m = "读取失败：" + t.getMessage();
+                    final String m = "读取失败：" + (t.getMessage() == null ? "未知原因" : t.getMessage());
                     Task.ui(new Runnable() {
                         @Override
                         public void run() {

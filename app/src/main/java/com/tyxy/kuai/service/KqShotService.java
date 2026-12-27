@@ -82,12 +82,12 @@ public class KqShotService extends Service {
             }
         } catch (Throwable ignored) {
         }
-        new Thread(new Runnable() {
+        com.tyxy.kuai.core.Task.io(new Runnable() {
             @Override
             public void run() {
                 grab();
             }
-        }, "kq-shot").start();
+        });
         return START_NOT_STICKY;
     }
 

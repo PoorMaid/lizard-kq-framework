@@ -25,6 +25,11 @@ import java.util.List;
 
 public class HomeView extends P {
 
+    private android.widget.EditText search;
+    private LinearLayout listBox;
+    private TextView countView;
+    private String q = "";
+
     public HomeView(KqAct a) {
         super(a);
         refresh();
@@ -56,17 +61,88 @@ public class HomeView extends P {
             col.addView(T.space(act, 12));
             col.addView(tip(missing));
         }
-        col.addView(U.section(act, "已安装快程序"));
+        LinearLayout head = new LinearLayout(act);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView sec = U.section(act, "已安装快程序");
+        head.addView(sec, new LinearLayout.LayoutParams(0, -2, 1f));
+        countView = T.text(act, apps.size() + " 个", 11, T.FAINT, false);
+        head.addView(countView);
+        col.addView(head);
         if (apps.isEmpty()) {
             col.addView(empty(), new LinearLayout.LayoutParams(-1, -2));
             return;
         }
+        search = U.field(act, "搜索名称、包名、作者");
+        search.setText(q);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                q = e == null ? "" : e.toString().trim();
+                fill();
+            }
+        });
+        col.addView(U.searchBox(act, search), new LinearLayout.LayoutParams(-1, -2));
+        col.addView(T.space(act, 10));
+        listBox = new LinearLayout(act);
+        listBox.setOrientation(LinearLayout.VERTICAL);
+        col.addView(listBox, new LinearLayout.LayoutParams(-1, -2));
+        fill();
+    }
+
+    private void fill() {
+        if (listBox == null) {
+            return;
+        }
+        listBox.removeAllViews();
+        List<Spec> all = KqApp.app.installer.list();
+        java.util.ArrayList<Spec> hit = new java.util.ArrayList<>();
+        String k = q == null ? "" : q.toLowerCase();
+        for (Spec s : all) {
+            if (k.length() == 0) {
+                hit.add(s);
+                continue;
+            }
+            String hay = ((s.name == null ? "" : s.name) + " " + (s.id == null ? "" : s.id) + " "
+                    + (s.author == null ? "" : s.author) + " " + (s.category == null ? "" : s.category)).toLowerCase();
+            if (hay.contains(k)) {
+                hit.add(s);
+            }
+        }
+        java.util.Collections.sort(hit, new java.util.Comparator<Spec>() {
+            @Override
+            public int compare(Spec a, Spec b) {
+                if (a.lastRun != b.lastRun) {
+                    return a.lastRun > b.lastRun ? -1 : 1;
+                }
+                String x = a.name == null ? "" : a.name;
+                String y = b.name == null ? "" : b.name;
+                return x.compareToIgnoreCase(y);
+            }
+        });
+        if (countView != null) {
+            countView.setText(k.length() == 0 ? all.size() + " 个" : hit.size() + " / " + all.size());
+        }
+        if (hit.isEmpty()) {
+            TextView t = T.text(act, "没有匹配「" + q + "」的快程序", 12, T.FAINT, false);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, T.dp(act, 22), 0, T.dp(act, 22));
+            listBox.addView(t, new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
         int i = 0;
-        for (Spec s : apps) {
-            col.addView(appRow(s), new LinearLayout.LayoutParams(-1, -2));
-            col.addView(T.space(act, 10));
+        for (Spec s : hit) {
+            listBox.addView(appRow(s), new LinearLayout.LayoutParams(-1, -2));
+            listBox.addView(T.space(act, 10));
             i++;
-            if (i >= 40) {
+            if (i >= 60) {
                 break;
             }
         }

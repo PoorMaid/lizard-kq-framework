@@ -114,7 +114,7 @@ public class Dz {
     }
 
     public static void request(final Activity a, final Priv.Cb cb) {
-        new Thread(new Runnable() {
+        com.tyxy.kuai.core.Task.exec(new Runnable() {
             @Override
             public void run() {
                 boolean ok = false;
@@ -174,14 +174,14 @@ public class Dz {
                 }
                 final boolean fok = ok;
                 final String fm = msg;
-                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                com.tyxy.kuai.core.Task.ui(new Runnable() {
                     @Override
                     public void run() {
                         cb.done(fok, fm);
                     }
                 });
             }
-        }, "kq-dz").start();
+        });
     }
 
     public static Process process(String cmd) throws Exception {

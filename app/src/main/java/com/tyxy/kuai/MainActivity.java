@@ -1,6 +1,7 @@
 package com.tyxy.kuai;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -57,6 +58,53 @@ public class MainActivity extends KqAct {
         col.addView(navBox, new LinearLayout.LayoutParams(-1, T.dp(this, 76) + navH));
         host.addView(col, new FrameLayout.LayoutParams(-1, -1));
         show(0, false);
+        shareIn(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        shareIn(i);
+    }
+
+    private void shareIn(Intent i) {
+        Uri u = pickUri(i);
+        if (u == null) {
+            return;
+        }
+        try {
+            show(2, true);
+            ((StoreView) pages[2]).incoming(u);
+        } catch (Throwable t) {
+            toast("读取分享的文件失败：" + t.getMessage());
+        }
+    }
+
+    private Uri pickUri(Intent i) {
+        if (i == null) {
+            return null;
+        }
+        String act = i.getAction();
+        if (act == null) {
+            return null;
+        }
+        if (act.equals(Intent.ACTION_SEND)) {
+            Object o = i.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (o instanceof Uri) {
+                return (Uri) o;
+            }
+        }
+        if (act.equals(Intent.ACTION_SEND_MULTIPLE)) {
+            java.util.ArrayList<Uri> list = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (list != null && !list.isEmpty()) {
+                return list.get(0);
+            }
+        }
+        if (act.equals(Intent.ACTION_VIEW)) {
+            return i.getData();
+        }
+        return null;
     }
 
     private View safeBar() {

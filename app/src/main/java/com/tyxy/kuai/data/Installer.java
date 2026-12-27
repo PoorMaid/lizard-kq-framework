@@ -452,6 +452,26 @@ public class Installer {
         return db.apps();
     }
 
+    public boolean isKqpg(File f) {
+        if (f == null || !f.isFile() || f.length() < 64) {
+            return false;
+        }
+        ZipFile zf = null;
+        try {
+            zf = new ZipFile(f);
+            return findManifest(zf) != null;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (zf != null) {
+                try {
+                    zf.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
     private String findManifest(ZipFile zf) {
         if (zf.getEntry("manifest.json") != null) {
             return "manifest.json";
