@@ -3,6 +3,9 @@ package com.tyxy.kuai.data;
 import android.content.Context;
 import android.net.Uri;
 
+import com.tyxy.kuai.perm.Catalog;
+import com.tyxy.kuai.perm.PermDef;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -147,6 +150,117 @@ public class Installer {
         r.warn = pr.warn;
         r.update = update;
         return r;
+    }
+
+    public static class Preview {
+        public Spec spec;
+        public boolean update;
+        public long size;
+        public int high;
+    }
+
+    public File stageUri(Uri uri) throws Exception {
+        File tmp = new File(c.getCacheDir(), "import_" + System.currentTimeMillis() + ".kqpg");
+        InputStream in = c.getContentResolver().openInputStream(uri);
+        if (in == null) {
+            throw new Exception("无法读取文件");
+        }
+        FileOutputStream os = new FileOutputStream(tmp);
+        byte[] b = new byte[32768];
+        int n;
+        while ((n = in.read(b)) > 0) {
+            os.write(b, 0, n);
+        }
+        os.close();
+        in.close();
+        return tmp;
+    }
+
+    public File stageAsset(String name) throws Exception {
+        File tmp = new File(c.getCacheDir(), "asset_" + System.currentTimeMillis() + ".kqpg");
+        InputStream in = c.getAssets().open(name);
+        FileOutputStream os = new FileOutputStream(tmp);
+        byte[] b = new byte[32768];
+        int n;
+        while ((n = in.read(b)) > 0) {
+            os.write(b, 0, n);
+        }
+        os.close();
+        in.close();
+        return tmp;
+    }
+
+    public File stageUrl(String url) throws Exception {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            throw new Exception("只支持 http/https 链接");
+        }
+        File tmp = new File(c.getCacheDir(), "dl-" + System.currentTimeMillis() + ".kqpg");
+        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        h.setConnectTimeout(15000);
+        h.setReadTimeout(30000);
+        h.setInstanceFollowRedirects(true);
+        int code = h.getResponseCode();
+        if (code != 200) {
+            h.disconnect();
+            throw new Exception("下载失败 HTTP " + code);
+        }
+        long len = h.getContentLength();
+        if (len > 256L * 1024 * 1024) {
+            h.disconnect();
+            throw new Exception("文件超过 256MB");
+        }
+        java.io.InputStream in = h.getInputStream();
+        java.io.OutputStream os = new java.io.FileOutputStream(tmp);
+        byte[] buf = new byte[32768];
+        long total = 0;
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            os.write(buf, 0, n);
+            total += n;
+            if (total > 256L * 1024 * 1024) {
+                os.close();
+                in.close();
+                h.disconnect();
+                tmp.delete();
+                throw new Exception("下载超过 256MB");
+            }
+        }
+        os.close();
+        in.close();
+        h.disconnect();
+        return tmp;
+    }
+
+    public Preview preview(File zip) throws Exception {
+        if (zip == null || !zip.exists()) {
+            throw new Exception("安装包不存在");
+        }
+        ZipFile zf = new ZipFile(zip);
+        try {
+            String manName = findManifest(zf);
+            if (manName == null) {
+                throw new Exception("包内缺少 manifest.json（必须放在压缩包根目录）");
+            }
+            ZipEntry me = zf.getEntry(manName);
+            if (me.getSize() > 256 * 1024) {
+                throw new Exception("manifest.json 过大");
+            }
+            String json = readAll(zf.getInputStream(me));
+            Parser.Result pr = Parser.parse(json);
+            Preview pv = new Preview();
+            pv.spec = pr.spec;
+            pv.size = zip.length();
+            pv.update = db.get(pr.spec.id) != null;
+            for (String k : pr.spec.perms) {
+                PermDef d = Catalog.byKey(k);
+                if (d != null && d.level >= 2) {
+                    pv.high++;
+                }
+            }
+            return pv;
+        } finally {
+            zf.close();
+        }
     }
 
     public Result installUri(Uri uri) throws Exception {

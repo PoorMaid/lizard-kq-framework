@@ -127,7 +127,11 @@ public class WebProgramActivity extends KqAct {
 
             @Override
             public void onPageFinished(WebView v, String url) {
-                v.evaluateJavascript(Bridge.SHIM, null);
+                try {
+                    v.evaluateJavascript(Bridge.SHIM, null);
+                    v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(com.tyxy.kuai.runtime.KqArg.get()) + ";", null);
+                } catch (Throwable ignored) {
+                }
             }
         });
         web.setWebChromeClient(new WebChromeClient() {

@@ -33,8 +33,11 @@ public class ProgramRouterActivity extends Activity {
                 return;
             }
             KqApp.app.db.touch(s.id, System.currentTimeMillis());
+            String arg = getIntent().getStringExtra("arg");
+            com.tyxy.kuai.runtime.KqArg.set(arg);
             Intent i = new Intent(this, s.type.equals("native") ? NativeProgramActivity.class : WebProgramActivity.class);
             i.putExtra("pkg", s.id);
+            i.putExtra("arg", arg == null ? "" : arg);
             startActivity(i);
         } catch (Throwable ignored) {
         }

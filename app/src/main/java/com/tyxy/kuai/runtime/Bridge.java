@@ -41,7 +41,7 @@ public class Bridge {
 
     @JavascriptInterface
     public String invoke(final String name, final String args, final String cbId) {
-        new Thread(new Runnable() {
+        com.tyxy.kuai.core.Task.io(new Runnable() {
             @Override
             public void run() {
                 Object r;
@@ -57,7 +57,7 @@ public class Bridge {
                 }
                 deliver(cbId, true, r instanceof String ? (String) r : r.toString());
             }
-        }).start();
+        });
         return "1";
     }
 
@@ -160,6 +160,32 @@ public class Bridge {
                     "api.click=function(t){return call('a11y.click',{text:String(t||'')})};" +
                     "api.input=function(t){return call('a11y.input',{text:String(t||'')})};" +
                     "api.ui=function(){return call('a11y.dump')};" +
+                    "api.dev=function(m,p){return call('dev.'+m,p||{})};" +
+                    "api.netState=function(){return call('dev.net_state')};" +
+                    "api.wifi=function(o){return call('dev.wifi',o||{})};" +
+                    "api.bt=function(){return call('dev.bt')};" +
+                    "api.loc=function(){return call('dev.loc')};" +
+                    "api.sensor=function(o){return call('dev.sensor',o||{})};" +
+                    "api.accounts=function(){return call('dev.accounts')};" +
+                    "api.calendar=function(o){return call('dev.calendar',o||{})};" +
+                    "api.contacts=function(q){return call('dev.contacts',{q:q||''})};" +
+                    "api.sms=function(o){return call('dev.sms',o||{})};" +
+                    "api.dial=function(n,d){return call('dev.call',{to:String(n),direct:d!==false})};" +
+                    "api.callLog=function(){return call('dev.calllog')};" +
+                    "api.usage=function(ms){return call('dev.usage',{ms:ms||86400000})};" +
+                    "api.wallpaper=function(p){return call('dev.wallpaper',{path:p,scope:'app'})};" +
+                    "api.keepAwake=function(ms){return call('dev.awake',{ms:ms||600000})};" +
+                    "api.alarm=function(at,text){return call('dev.alarm',{at:at,text:String(text||'')})};" +
+                    "api.logcat=function(n){return call('dev.logcat',{lines:n||200})};" +
+                    "api.putSetting=function(k,v){return call('dev.settings',{key:k,value:String(v)})};" +
+                    "api.nfc=function(){return call('dev.nfc')};" +
+                    "api.float=function(text,id){return call('dev.overlay',{action:'show',text:String(text||''),id:id||'default'})};" +
+                    "api.floatClose=function(id){return call('dev.overlay',{action:'close',id:id||'default'})};" +
+                    "api.lock=function(){return call('dev.lock')};" +
+                    "api.screenInfo=function(){return call('dev.screen')};" +
+                    "api.open=function(id,arg){return call('program.open',{id:id,arg:arg===undefined?'':String(arg)})};" +
+                    "api.programs=function(){return call('program.list')};" +
+                    "api.launchArg=function(){return window.__kqArg||''};" +
                     "window.kq=api;" +
                     "window.Kq=api;" +
                     "})();";

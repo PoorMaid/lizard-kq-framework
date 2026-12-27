@@ -76,6 +76,19 @@ public class Api {
     }
 
     public Object call(String api, JSONObject a, Bridge bridge, String cbId) throws Exception {
+        if (api.startsWith("dev.")) {
+            Object r = DevApi.on(this, api.substring(4), a, c, pkg);
+            if (r != DevApi.MISS) {
+                return r;
+            }
+        }
+        if (api.equals("program.open")) {
+            need("cap.ui");
+            return programOpen(a);
+        }
+        if (api.equals("program.list")) {
+            return programList();
+        }
         if (api.equals("a11y.status")) {
             need("cap.a11y");
             return new JSONObject().put("ready", KqA11y.ready()).put("service", KqA11y.ready() ? "已连接" : "未开启");
@@ -437,11 +450,48 @@ public class Api {
         return gate.granted(pkg, key);
     }
 
-    private void need(String key) throws KqError {
+    void need(String key) throws KqError {
         gate.need(pkg, key);
     }
 
-    private JSONObject ret() {
+    private JSONObject programOpen(JSONObject a) throws Exception {
+        String id = a.optString("id", "");
+        if (id.length() == 0) {
+            throw new Exception("缺少快程序 id");
+        }
+        Spec s = KqApp.app.db.get(id);
+        if (s == null) {
+            throw new Exception("没有安装这个快程序：" + id);
+        }
+        if (!s.enabled) {
+            throw new Exception("该快程序已被停用：" + id);
+        }
+        com.tyxy.kuai.runtime.KqArg.set(a.optString("arg", ""));
+        Intent i = new Intent(c, com.tyxy.kuai.ProgramRouterActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        i.putExtra("pkg", id);
+        i.putExtra("arg", a.optString("arg", ""));
+        c.startActivity(i);
+        return new JSONObject().put("ok", true);
+    }
+
+    private JSONObject programList() throws Exception {
+        JSONArray arr = new JSONArray();
+        java.util.List<Spec> ls = inst.list();
+        for (Spec s : ls) {
+            JSONObject o = new JSONObject();
+            o.put("id", s.id);
+            o.put("name", s.name);
+            o.put("version", s.version);
+            o.put("vcode", s.vcode);
+            o.put("type", s.type);
+            o.put("enabled", s.enabled);
+            arr.put(o);
+        }
+        return new JSONObject().put("list", arr);
+    }
+
+    JSONObject ret() {
         return new JSONObject();
     }
 
@@ -453,6 +503,7 @@ public class Api {
         o.put("dataDir", inst.dataDir(pkg).getAbsolutePath());
         o.put("sharedDir", Environment.getExternalStorageDirectory().getAbsolutePath());
         o.put("version", com.tyxy.kuai.KqApp.VERSION);
+        o.put("arg", com.tyxy.kuai.runtime.KqArg.get());
         JSONArray arr = new JSONArray();
         for (PermDef d : Catalog.all()) {
             arr.put(new JSONObject().put("key", d.key).put("name", d.name).put("granted", gate.granted(pkg, d.key)));
