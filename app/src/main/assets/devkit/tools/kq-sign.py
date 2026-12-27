@@ -3,6 +3,7 @@
 # 用法：
 #   python3 kq-sign.py build  <源码目录> <输出.kqpg>
 #   python3 kq-sign.py verify <包.kqpg>
+#   python3 kq-sign.py set    <放kqpg的目录> <输出集.zip>
 #   python3 kq-sign.py key    <新密钥>        # 打印改框架时需要替换的两处值
 import hashlib
 import hmac
@@ -81,6 +82,47 @@ def build(src, out):
     print("  files " + str(len(items)))
 
 
+def build_set(folder, out):
+    names = sorted(n for n in os.listdir(folder) if n.lower().endswith(".kqpg"))
+    if not names:
+        sys.exit("目录里没有 .kqpg：" + folder)
+    lines = ["%s|%s" % (n, sha256_file(os.path.join(folder, n))) for n in names]
+    lines.sort()
+    msg = ("kqp-set/1\ncount=%d\n" % len(lines)) + "".join(l + "\n" for l in lines)
+    h = hmac.new(KEY.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
+    man = {"v": 1, "key": KEY_NAME, "count": len(lines), "h": h}
+    if os.path.exists(out):
+        os.remove(out)
+    zf = zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9)
+    zf.writestr("kq-set.json", json.dumps(man, ensure_ascii=False, indent=2))
+    for n in names:
+        zf.write(os.path.join(folder, n), n)
+    zf.close()
+    print("已签字的应用集：" + out)
+    print("  count " + str(len(lines)))
+    print("  h     " + h)
+
+
+def verify_set(zip_path):
+    zf = zipfile.ZipFile(zip_path)
+    names = [n for n in zf.namelist() if n.lower().endswith(".kqpg") and not n.endswith("/")]
+    if "kq-set.json" not in zf.namelist():
+        print("集合未签名（成员各自按自己的签名走）")
+        return
+    man = json.loads(zf.read("kq-set.json").decode("utf-8"))
+    lines = sorted("%s|%s" % (n, hashlib.sha256(zf.read(n)).hexdigest()) for n in names)
+    msg = ("kqp-set/1\ncount=%d\n" % len(lines)) + "".join(l + "\n" for l in lines)
+    got = hmac.new(KEY.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
+    if int(man.get("count", -1)) != len(lines):
+        print("集合签名异常：清单 %s 个，实际 %d 个" % (man.get("count"), len(lines)))
+    elif got.lower() == man.get("h", "").lower():
+        print("集合签名有效 · %s · %s · %d 个包" % (man.get("key"), got[:16], len(lines)))
+    else:
+        print("集合签名无效：成员包被替换过")
+        print("  声明 " + man.get("h", ""))
+        print("  实际 " + got)
+
+
 def verify(zip_path):
     zf = zipfile.ZipFile(zip_path)
     names = [n for n in zf.namelist() if not n.endswith("/")]
@@ -143,6 +185,10 @@ if __name__ == "__main__":
         build(sys.argv[2], sys.argv[3])
     elif cmd == "verify":
         verify(sys.argv[2])
+    elif cmd == "set":
+        build_set(sys.argv[2], sys.argv[3])
+    elif cmd == "vset":
+        verify_set(sys.argv[2])
     elif cmd == "key":
         new_key(sys.argv[2])
     else:

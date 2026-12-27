@@ -32,6 +32,8 @@ public class BundleActivity extends KqAct {
     private final List<AppSet.Item> items = new ArrayList<>();
     private LinearLayout col;
     private LinearLayout listBox;
+    private TextView setSig;
+    private AppSet.Sig bundleSig;
     private TextView count;
     private String filePath;
     private String loadError = "";
@@ -76,6 +78,9 @@ public class BundleActivity extends KqAct {
         TextView s = T.text(this, "一个 zip 里放多个 .kqpg，勾选要装的，装完按策略自动配权限。", 11, T.DIM, false);
         s.setPadding(0, T.dp(this, 6), 0, 0);
         hv.addView(s);
+        setSig = T.text(this, "", 11, T.DIM, false);
+        setSig.setPadding(0, T.dp(this, 6), 0, 0);
+        hv.addView(setSig);
         head.addView(hv);
         col.addView(head);
         col.addView(T.space(this, 12));
@@ -102,19 +107,24 @@ public class BundleActivity extends KqAct {
             public void run() {
                 List<AppSet.Item> got;
                 String e = "";
+                AppSet.Sig sg = null;
                 try {
+                    sg = AppSet.verify(f);
                     got = AppSet.scan(f, KqApp.app.installer);
                 } catch (Throwable t) {
                     got = new java.util.ArrayList<>();
                     e = t.getMessage() == null ? "读取失败" : t.getMessage();
                 }
                 final List<AppSet.Item> r = got;
+                final AppSet.Sig fsg = sg;
                 final String err = e;
                 Task.ui(new Runnable() {
                     @Override
                     public void run() {
                         items.clear();
                         items.addAll(r);
+                        bundleSig = fsg;
+                        paintSig();
                         if (err.length() > 0) {
                             loadError = err;
                         } else {
@@ -125,6 +135,32 @@ public class BundleActivity extends KqAct {
                 });
             }
         });
+    }
+
+    private void paintSig() {
+        if (setSig == null) {
+            return;
+        }
+        AppSet.Sig g = bundleSig;
+        if (g == null) {
+            setSig.setText("");
+            return;
+        }
+        int signed = 0;
+        int bad = 0;
+        for (AppSet.Item it : items) {
+            if (it.pv == null || it.pv.sig == null) {
+                continue;
+            }
+            if (it.pv.sig.present && it.pv.sig.valid) {
+                signed++;
+            } else if (it.pv.sig.present) {
+                bad++;
+            }
+        }
+        String tail = " · 成员 " + signed + " 已签 / " + (items.size() - signed - bad) + " 未签" + (bad > 0 ? " / " + bad + " 异常" : "");
+        setSig.setText(g.label() + tail + (g.valid || !g.present ? "" : "\n" + g.reason));
+        setSig.setTextColor(g.present && !g.valid ? T.DANGER : g.valid ? T.OK : T.DIM);
     }
 
     private void renderList() {
@@ -276,6 +312,24 @@ public class BundleActivity extends KqAct {
             toast("先勾选要装的包");
             return;
         }
+        if (bundleSig != null && bundleSig.present && !bundleSig.valid) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("这份应用集签名异常")
+                    .setMessage(bundleSig.reason + "\n\n继续装的话，成员包会各自按自己的签名走：签名对不上的会被拒，换签名的会单独弹确认。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("继续", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            run(picked);
+                        }
+                    })
+                    .show();
+            return;
+        }
+        run(picked);
+    }
+
+    private void run(final List<AppSet.Item> picked) {
         final ProgressDialog pd = new ProgressDialog(this);
         pd.setMessage("正在安装 0/" + picked.size());
         pd.setCancelable(false);

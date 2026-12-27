@@ -242,6 +242,14 @@ public final class Sign {
         return hex(m.doFinal(msg.getBytes("UTF-8")));
     }
 
+    public static String hmacHex(String msg, String key) {
+        try {
+            return hmac(msg, key);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     private static String sha256(byte[] b) {
         try {
             return hex(MessageDigest.getInstance("SHA-256").digest(b));

@@ -168,6 +168,15 @@ public class Installer {
         if (old != null && old.dir != null && !old.dir.equals(s.dir)) {
             rm(new File(old.dir));
         }
+        File fam = new File(root(), s.id);
+        File[] vs = fam.listFiles();
+        if (vs != null) {
+            for (File v : vs) {
+                if (v.isDirectory() && !v.getAbsolutePath().equals(s.dir)) {
+                    rm(v);
+                }
+            }
+        }
         Result r = new Result();
         r.spec = s;
         r.warn = pr.warn;

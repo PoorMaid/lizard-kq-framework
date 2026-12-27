@@ -11,7 +11,7 @@
 ├── 04-常见问题.md        ← 报错对照表：白屏、越权、闪退、权限被拒
 ├── 05-签名与发布.md      ← 签名原理、一步签名、更新策略、密钥替换与边界
 ├── tools/
-│   └── kq-sign.py        ← 自研签名工具：build / verify / key 三条命令
+│   └── kq-sign.py        ← 自研签名工具：build / verify / key / set / vset
 ├── templates/
 │   ├── web/              ← 网页型最小工程（改完直接打包就能跑）
 │   └── native/           ← 原生型最小工程（Java + classes.dex）
