@@ -83,6 +83,8 @@ public class DetailActivity extends KqAct {
         col.addView(T.space(this, 12));
         col.addView(actions());
         col.addView(T.space(this, 10));
+        col.addView(privCard());
+        col.addView(T.space(this, 10));
         col.addView(dataCard());
         col.addView(U.section(this, "已声明的权限"));
         col.addView(declared());
@@ -120,6 +122,11 @@ public class DetailActivity extends KqAct {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
         clp.leftMargin = T.dp(this, 6);
         tags.addView(U.chip(this, KqApp.app.gate.count(spec.id) + " 项已开", T.OK), clp);
+        if (KqApp.app.gate.trusted(spec.id)) {
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+            tlp.leftMargin = T.dp(this, 6);
+            tags.addView(U.chip(this, "信任中", T.WARN), tlp);
+        }
         v.addView(tags);
         h.addView(v, vlp);
         TextView desc = T.text(this, spec.desc.length() == 0 ? "（作者没有填写简介）" : spec.desc, 11.5f, T.DIM, false);
@@ -165,7 +172,7 @@ public class DetailActivity extends KqAct {
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.addView(h);
         wrap.addView(T.space(this, 10));
-        wrap.addView(U.button(this, "一键授权（按声明全部开启）", true, T.ACCENT2, new View.OnClickListener() {
+        wrap.addView(U.button(this, "信任此应用 · 全部权限一键给", true, T.ACCENT2, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 oneTap();
@@ -180,6 +187,113 @@ public class DetailActivity extends KqAct {
             }
         }));
         return wrap;
+    }
+
+    private View privCard() {
+        Card c = new Card(this, 22, 14);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(this, "本程序的提权通道", 13.5f, T.TEXT, true));
+        TextView note = T.text(this, "Root / Shizuku / Dhizuku 由框架本体申请，本体通了以后在这里把通道能力授给「" + spec.name + "」。",
+                10.5f, T.DIM, false);
+        note.setPadding(0, T.dp(this, 4), 0, T.dp(this, 8));
+        v.addView(note);
+        chan(v, "Root", "cap.shell_root", com.tyxy.kuai.priv.Priv.rootReady(), com.tyxy.kuai.priv.Priv.rootText());
+        chan(v, "Shizuku", "cap.shell_shell", com.tyxy.kuai.priv.Priv.szGranted(),
+                com.tyxy.kuai.priv.Priv.szGranted() ? "已连通 Shell 身份" : "未连接 Shizuku");
+        chan(v, "Dhizuku", "cap.pkg_priv", com.tyxy.kuai.priv.Priv.dzGranted(), com.tyxy.kuai.priv.Priv.dzText());
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setPadding(0, T.dp(this, 10), 0, 0);
+        r.addView(U.button(this, "一键开通本程序提权", true, T.WARN, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                privAll();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        r.addView(T.space(this, 10));
+        r.addView(U.button(this, "去特权通道", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                startActivity(new Intent(DetailActivity.this, PrivActivity.class));
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(r);
+        c.addView(v);
+        return c;
+    }
+
+    private void chan(LinearLayout v, String name, String key, boolean hostOk, String note) {
+        PermDef d = Catalog.byKey(key);
+        LinearLayout h = new LinearLayout(this);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(0, T.dp(this, 7), 0, T.dp(this, 7));
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.addView(T.text(this, name, 13, T.TEXT, true));
+        TextView sub = T.text(this, (hostOk ? "框架已获得 · " : "框架未获得 · ") + note, 10, hostOk ? T.OK : T.WARN, false);
+        sub.setPadding(0, T.dp(this, 2), 0, 0);
+        mid.addView(sub);
+        h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (d == null) {
+            h.addView(T.text(this, "未知", 11, T.FAINT, false));
+            v.addView(h);
+            return;
+        }
+        final Switch sw = new Switch(this);
+        boolean on = KqApp.app.gate.app(spec.id, key);
+        sw.on(on && hostOk);
+        sw.usable(true);
+        sw.listen(new Switch.OnCheck() {
+            @Override
+            public void onCheck(final boolean val) {
+                if (!val) {
+                    KqApp.app.gate.set(spec.id, d.key, false);
+                    return;
+                }
+                if (!HostPerms.granted(DetailActivity.this, d)) {
+                    HostPerms.request(DetailActivity.this, d, new HostPerms.Cb() {
+                        @Override
+                        public void done(boolean ok, String msg) {
+                            if (ok) {
+                                KqApp.app.gate.set(spec.id, d.key, true);
+                                toast("已对 " + spec.name + " 开通");
+                            } else {
+                                toast(msg);
+                                sw.set(false, true, false);
+                            }
+                            build();
+                        }
+                    });
+                    return;
+                }
+                KqApp.app.gate.set(spec.id, d.key, true);
+            }
+        });
+        h.addView(sw);
+        v.addView(h);
+    }
+
+    private void privAll() {
+        String[] keys = {"cap.shell_app", "cap.shell_shell", "cap.shell_root", "cap.pkg_priv", "cap.vpn", "cap.device_admin", "cap.sysinfo", "cap.settings"};
+        int ok = 0;
+        int block = 0;
+        for (String k : keys) {
+            PermDef d = Catalog.byKey(k);
+            if (d == null) {
+                continue;
+            }
+            if (!HostPerms.granted(this, d)) {
+                block++;
+                continue;
+            }
+            KqApp.app.gate.set(spec.id, k, true);
+            ok++;
+        }
+        build();
+        toast(block == 0 ? ("已对 " + spec.name + " 开通 " + ok + " 项提权能力")
+                : ("已开通 " + ok + " 项，还有 " + block + " 项要先在「特权通道」给框架本体授权"));
     }
 
     private View dataCard() {
@@ -281,24 +395,27 @@ public class DetailActivity extends KqAct {
     }
 
     private void oneTap() {
-        final java.util.List<String> blocked = KqApp.app.gate.oneTap(spec);
-        int total = spec.perms.size();
-        int ok = total - blocked.size();
+        final java.util.List<String> blocked = KqApp.app.gate.trust(spec);
+        int ok = Catalog.all().size() - blocked.size();
         StringBuilder sb = new StringBuilder();
-        sb.append("已开启 ").append(ok).append(" / ").append(total).append(" 项。");
+        sb.append("已把「").append(spec.name).append("」设为信任应用，").append(ok).append(" 项权限直接放开，不再看它声明了什么。");
         if (!blocked.isEmpty()) {
-            sb.append("\n\n下面这些项框架本体还没拿到系统权限，先给框架授权才能放开：\n");
+            sb.append("\n\n还有 ").append(blocked.size()).append(" 项是框架本体没拿到的系统权限/特权通道，需要先给框架：\n");
+            int n = 0;
             for (String k : blocked) {
                 PermDef d = Catalog.byKey(k);
-                sb.append("· ").append(d == null ? k : d.name).append('\n');
+                if (d == null || n >= 6) {
+                    continue;
+                }
+                sb.append("· ").append(d.name).append('\n');
+                n++;
+            }
+            if (blocked.size() > 6) {
+                sb.append("…");
             }
         }
-        if (total == 0) {
-            sb.setLength(0);
-            sb.append("该程序没有声明任何权限。");
-        }
         new android.app.AlertDialog.Builder(this)
-                .setTitle("一键授权")
+                .setTitle("信任此应用")
                 .setMessage(sb.toString())
                 .setPositiveButton("去权限中心", new android.content.DialogInterface.OnClickListener() {
                     @Override

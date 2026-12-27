@@ -104,6 +104,7 @@ public class Db extends SQLiteOpenHelper {
         s.size = c.getLong(8);
         s.sha = c.getString(9);
         s.raw = c.getString(10);
+        Parser.reparse(s);
         s.installed = c.getLong(11);
         s.enabled = c.getInt(12) == 1;
         s.lastRun = c.getLong(13);

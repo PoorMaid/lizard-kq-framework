@@ -26,7 +26,32 @@ public class Gate {
     }
 
     public boolean app(String pkg, String key) {
-        return db.granted(pkg, key);
+        if (db.granted(pkg, key)) {
+            return true;
+        }
+        return trusted(pkg) && host(key);
+    }
+
+    public boolean trusted(String pkg) {
+        return "1".equals(db.kv("trust:" + pkg, "0"));
+    }
+
+    public void setTrust(String pkg, boolean on) {
+        db.put("trust:" + pkg, on ? "1" : "0");
+        audit(pkg, "trust", on ? "grant" : "revoke", on ? "信任此应用" : "取消信任");
+    }
+
+    public java.util.List<String> trust(Spec s) {
+        java.util.List<String> blocked = new java.util.ArrayList<>();
+        for (PermDef d : Catalog.all()) {
+            if (!HostPerms.granted(c, d)) {
+                blocked.add(d.key);
+                continue;
+            }
+            set(s.id, d.key, true);
+        }
+        setTrust(s.id, true);
+        return blocked;
     }
 
     public boolean granted(String pkg, String key) {
@@ -92,19 +117,7 @@ public class Gate {
     }
 
     public java.util.List<String> oneTap(Spec s) {
-        java.util.List<String> blocked = new java.util.ArrayList<>();
-        for (String k : s.perms) {
-            PermDef d = Catalog.byKey(k);
-            if (d == null) {
-                continue;
-            }
-            if (!HostPerms.granted(c, d)) {
-                blocked.add(k);
-                continue;
-            }
-            set(s.id, k, true);
-        }
-        return blocked;
+        return trust(s);
     }
 
     public void grantAll(Spec s, boolean onlyLow) {
@@ -124,6 +137,7 @@ public class Gate {
         for (String k : new ArrayList<>(db.grants(pkg).keySet())) {
             set(pkg, k, false);
         }
+        setTrust(pkg, false);
     }
 
     public List<String> denied(Spec s) {

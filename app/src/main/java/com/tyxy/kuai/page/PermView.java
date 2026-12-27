@@ -109,7 +109,7 @@ public class PermView extends P {
     private View hostBar() {
         LinearLayout h = new LinearLayout(act);
         h.setOrientation(LinearLayout.HORIZONTAL);
-        h.addView(U.button(act, "一键申请危险权限", true, T.ACCENT, new View.OnClickListener() {
+        h.addView(U.button(act, "一键申请全部系统权限", true, T.ACCENT, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 batch();
@@ -144,7 +144,7 @@ public class PermView extends P {
     private void nextPerm() {
         if (cursor >= queue.size()) {
             refresh();
-            act.toast("批量申请结束");
+            specialSheet();
             return;
         }
         final PermDef d = queue.get(cursor++);
@@ -154,6 +154,68 @@ public class PermView extends P {
                 nextPerm();
             }
         });
+    }
+
+    private void specialSheet() {
+        java.util.List<PermDef> left = new java.util.ArrayList<>();
+        for (PermDef d : Catalog.all()) {
+            if (d == null) {
+                continue;
+            }
+            boolean hostOnly = d.special != null || d.priv != null;
+            if (hostOnly && !HostPerms.granted(act, d)) {
+                left.add(d);
+            }
+        }
+        if (left.isEmpty()) {
+            act.toast("全部权限都已授予框架本体");
+            return;
+        }
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(T.dp(act, 18), T.dp(act, 6), T.dp(act, 18), 0);
+        TextView tip = T.text(act, "这些要一项一项过系统确认，点一行就去申请", 11, T.DIM, false);
+        tip.setPadding(0, 0, 0, T.dp(act, 8));
+        box.addView(tip);
+        for (final PermDef d : left) {
+            LinearLayout row = new LinearLayout(act);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, T.dp(act, 9), 0, T.dp(act, 9));
+            LinearLayout mid = new LinearLayout(act);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            mid.addView(T.text(act, d.name, 13, T.TEXT, false));
+            TextView sub = T.text(act, d.key, 9.5f, T.FAINT, false);
+            sub.setPadding(0, T.dp(act, 2), 0, 0);
+            mid.addView(sub);
+            row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(T.text(act, "去申请 ›", 11.5f, T.ACCENT2, true));
+            row.setClickable(true);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    HostPerms.request(act, d, new HostPerms.Cb() {
+                        @Override
+                        public void done(boolean ok, String msg) {
+                            act.toast(msg);
+                            refresh();
+                        }
+                    });
+                }
+            });
+            box.addView(row);
+        }
+        android.widget.ScrollView sv = new android.widget.ScrollView(act);
+        sv.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        new android.app.AlertDialog.Builder(act)
+                .setTitle("还差 " + left.size() + " 项系统授权")
+                .setView(sv)
+                .setPositiveButton("完成", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dlg, int w) {
+                        refresh();
+                    }
+                })
+                .show();
     }
 
     private View privEntry() {
@@ -225,7 +287,7 @@ public class PermView extends P {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(T.dp(act, 12), T.dp(act, 12), T.dp(act, 12), T.dp(6));
         head.addView(T.text(act, (expanded ? "▾ " : "▸ ") + g, 13.5f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        head.addView(U.chip(act, on + "/" + list.size(), on > 0 ? T.ACCENT : T.FAINT));
+        head.addView(U.chip(act, "宿主 " + on + "/" + list.size(), on > 0 ? T.ACCENT : T.FAINT));
         head.setClickable(true);
         head.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -278,16 +340,70 @@ public class PermView extends P {
         h.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (HostPerms.granted(act, d)) {
+                    appSheet(d);
+                    return;
+                }
                 HostPerms.request(act, d, new HostPerms.Cb() {
                     @Override
                     public void done(boolean ok, String msg) {
                         act.toast(msg);
                         refresh();
+                        if (ok) {
+                            appSheet(d);
+                        }
                     }
                 });
             }
         });
         return h;
+    }
+
+    private void appSheet(final PermDef d) {
+        final java.util.List<Spec> apps = KqApp.app.installer.list();
+        if (apps.isEmpty()) {
+            act.toast("还没有安装快程序");
+            return;
+        }
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(T.dp(act, 18), T.dp(act, 6), T.dp(act, 18), 0);
+        TextView tip = T.text(act, "勾选后「" + d.name + "」才对对应快程序生效", 11, T.DIM, false);
+        tip.setPadding(0, 0, 0, T.dp(act, 6));
+        box.addView(tip);
+        for (final Spec sp : apps) {
+            LinearLayout row = new LinearLayout(act);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, T.dp(act, 8), 0, T.dp(act, 8));
+            row.addView(U.appIcon(act, sp.iconPath(), sp.name, 30));
+            TextView nm = T.text(act, sp.name, 13, T.TEXT, false);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1f);
+            nlp.leftMargin = T.dp(act, 10);
+            row.addView(nm, nlp);
+            final com.tyxy.kuai.ui.Switch sw = new com.tyxy.kuai.ui.Switch(act);
+            sw.on(KqApp.app.gate.app(sp.id, d.key));
+            sw.usable(true);
+            sw.listen(new com.tyxy.kuai.ui.Switch.OnCheck() {
+                @Override
+                public void onCheck(boolean on) {
+                    KqApp.app.gate.set(sp.id, d.key, on);
+                }
+            });
+            row.addView(sw);
+            box.addView(row);
+        }
+        android.widget.ScrollView sv = new android.widget.ScrollView(act);
+        sv.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        new android.app.AlertDialog.Builder(act)
+                .setTitle(d.name)
+                .setView(sv)
+                .setPositiveButton("完成", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dlg, int w) {
+                        refresh();
+                    }
+                })
+                .show();
     }
 
     private String hint(PermDef d) {
@@ -333,7 +449,8 @@ public class PermView extends P {
             @Override
             public void onClick(View v) {
                 java.util.List<String> blocked = KqApp.app.gate.oneTap(s);
-                act.toast(blocked.isEmpty() ? "已按声明全部开启" : ("有 " + blocked.size() + " 项要先给框架本体授权"));
+                act.toast(blocked.isEmpty() ? ("已信任 " + s.name + "，全部权限放开")
+                        : ("已信任 " + s.name + "，" + blocked.size() + " 项要先把框架本体的权限补上"));
                 refresh();
             }
         }));

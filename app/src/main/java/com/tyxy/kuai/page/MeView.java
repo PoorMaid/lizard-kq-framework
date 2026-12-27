@@ -69,6 +69,40 @@ public class MeView extends P {
         v.addView(t);
         v.addView(kv("Root", Priv.rootReady() ? "可用 · uid 0" : (Priv.findSu().equals("未找到") ? "未安装 su" : "已检测，未授权"), Priv.rootReady() ? T.OK : T.WARN));
         v.addView(kv("Shizuku", Priv.szText(), Priv.szGranted() ? T.OK : T.WARN));
+        v.addView(kv("Dhizuku", Priv.dzText(), Priv.dzGranted() ? T.OK : T.WARN));
+        LinearLayout br = new LinearLayout(act);
+        br.setOrientation(LinearLayout.HORIZONTAL);
+        br.setPadding(0, T.dp(act, 10), 0, 0);
+        final boolean dz = Priv.dzGranted();
+        br.addView(U.button(act, dz ? "Dhizuku 已授权" : (Priv.dzInstalled() ? "申请 Dhizuku" : "获取 Dhizuku"), !dz, T.WARN, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                if (dz) {
+                    act.toast("Dhizuku 通道已可用");
+                    return;
+                }
+                if (!Priv.dzInstalled()) {
+                    act.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/iamr0s/Dhizuku/releases")));
+                    return;
+                }
+                act.toast("正在向 Dhizuku 申请…");
+                Priv.requestDhizuku(act, new Priv.Cb() {
+                    @Override
+                    public void done(boolean ok, String msg) {
+                        act.toast(msg);
+                        refresh();
+                    }
+                });
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        br.addView(T.space(act, 10));
+        br.addView(U.button(act, "打开特权通道", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new Intent(act, PrivActivity.class));
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(br);
         TextView note = T.text(act, "特权只影响「以 shell/root 身份执行命令」和能力更强的系统操作，普通权限仍然逐项授权。", 10.5f, T.DIM, false);
         note.setPadding(0, T.dp(act, 8), 0, 0);
         v.addView(note);

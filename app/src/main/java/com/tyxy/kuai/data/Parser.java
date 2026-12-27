@@ -129,4 +129,47 @@ public class Parser {
         }
         return b.toString();
     }
+
+    public static void reparse(Spec s) {
+        if (s == null || s.raw == null || s.raw.length() == 0) {
+            return;
+        }
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(s.raw);
+            s.desc = o.optString("desc", s.desc);
+            s.category = o.optString("category", s.category);
+            if (s.author == null || s.author.length() == 0) {
+                s.author = o.optString("author", "");
+            }
+            s.minHost = o.optInt("minHost", 1);
+            s.homepage = o.optString("homepage", s.homepage);
+            s.perms.clear();
+            s.suggest.clear();
+            org.json.JSONArray ps = o.optJSONArray("permissions");
+            if (ps != null) {
+                for (int i = 0; i < ps.length(); i++) {
+                    String k = ps.optString(i, "").trim();
+                    if (k.length() > 0 && Catalog.byKey(k) != null && !s.perms.contains(k)) {
+                        s.perms.add(k);
+                    }
+                }
+            }
+            org.json.JSONArray sg = o.optJSONArray("suggest");
+            if (sg != null) {
+                for (int i = 0; i < sg.length(); i++) {
+                    String k = sg.optString(i, "").trim();
+                    if (k.length() > 0 && Catalog.byKey(k) != null && !s.suggest.contains(k)) {
+                        s.suggest.add(k);
+                    }
+                }
+            }
+            org.json.JSONObject win = o.optJSONObject("window");
+            if (win != null) {
+                s.orientation = win.optString("orientation", s.orientation);
+                s.theme = win.optString("theme", s.theme);
+                s.immersive = win.optBoolean("immersive", s.immersive);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 }
