@@ -1,0 +1,269 @@
+package com.tyxy.kuai.page;
+
+import android.app.ProgressDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.SpecActivity;
+import com.tyxy.kuai.data.Parser;
+import com.tyxy.kuai.ui.Card;
+import com.tyxy.kuai.ui.GlassBg;
+import com.tyxy.kuai.ui.KqAct;
+import com.tyxy.kuai.ui.T;
+import com.tyxy.kuai.ui.U;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+public class StoreView extends P {
+
+    public static final int REQ_IMPORT = 4101;
+    private static final String[] SAMPLES = {"sys.kqpg", "term.kqpg", "files.kqpg", "apps.kqpg", "notes.kqpg", "browser.kqpg"};
+    private static final String[][] META = {
+            {"系统管理台", "Dhizuku 设备所有者：改设置、管应用、授权限", "system"},
+            {"终端", "Root / Shizuku / 应用身份执行命令", "cap.shell"},
+            {"文件管家", "浏览与读写私有目录、共享存储", "cap.file"},
+            {"应用管理", "列出应用、强制停止与卸载", "cap.app"},
+            {"便签", "纯本地便签，演示存储与界面", "cap.file"},
+            {"浏览器", "原生快程序，自带多标签 WebView", "native"},
+    };
+
+    public StoreView(KqAct a) {
+        super(a);
+        refresh();
+    }
+
+    @Override
+    public void refresh() {
+        col.removeAllViews();
+        col.addView(importCard());
+        col.addView(U.section(act, "内置示例"));
+        for (int i = 0; i < SAMPLES.length; i++) {
+            col.addView(sample(SAMPLES[i], META[i][0], META[i][1], META[i][2]));
+            col.addView(T.space(act, 9));
+        }
+        col.addView(U.section(act, "开发者"));
+        col.addView(devCard());
+    }
+
+    private View importCard() {
+        Card c = new Card(act, 26, 18);
+        c.noPress();
+        GlassBg g = GlassBg.card();
+        g.radius = T.dp(act, 26);
+        g.top = T.alpha(T.WARN, 42);
+        g.bottom = T.alpha(T.WARN, 10);
+        g.strokeTop = T.alpha(T.WARN, 110);
+        g.strokeBottom = T.alpha(T.WARN, 24);
+        c.setBackground(g);
+        c.bg = g;
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        TextView t = T.text(act, "导入快程序包", 16, T.TEXT, true);
+        v.addView(t);
+        TextView s = T.text(act, "支持 .kqpg / .zip，内部根目录放 manifest.json 与入口文件。导入后在这里统一管理权限。", 11.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
+        v.addView(s);
+        v.addView(U.button(act, "选择安装包", true, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                pick();
+            }
+        }));
+        c.addView(v);
+        return c;
+    }
+
+    private void pick() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            act.startActivityForResult(i, REQ_IMPORT);
+        } catch (Throwable t) {
+            act.toast("无法打开文件选择器：" + t.getMessage());
+        }
+    }
+
+    public void onResult(int code, int res, Intent data) {
+        if (code != REQ_IMPORT || res != android.app.Activity.RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        final Uri u = data.getData();
+        final ProgressDialog pd = new ProgressDialog(act);
+        pd.setMessage("正在安装…");
+        pd.setCancelable(false);
+        pd.show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String msg;
+                boolean ok = false;
+                try {
+                    com.tyxy.kuai.data.Installer.Result r = KqApp.app.installer.installUri(u);
+                    msg = (r.update ? "已更新 " : "已安装 ") + r.spec.name + "\n请到「权限中心」按需开启权限";
+                    ok = true;
+                } catch (Throwable t) {
+                    msg = "安装失败：" + t.getMessage();
+                }
+                final boolean fok = ok;
+                final String fm = msg;
+                act.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        act.toast(fm);
+                        if (fok && act instanceof com.tyxy.kuai.MainActivity) {
+                            ((com.tyxy.kuai.MainActivity) act).go(0);
+                        }
+                        refresh();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private View sample(final String asset, String name, String desc, String tag) {
+        Card c = new Card(act, 20, 12);
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(U.letterTile(act, name.substring(0, 1), tag.equals("native") ? T.ACCENT2 : tag.equals("system") ? T.WARN : T.ACCENT, 38));
+        LinearLayout mid = new LinearLayout(act);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        mlp.leftMargin = T.dp(act, 10);
+        LinearLayout l1 = new LinearLayout(act);
+        l1.setGravity(Gravity.CENTER_VERTICAL);
+        l1.addView(T.text(act, name, 14, T.TEXT, true));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+        clp.leftMargin = T.dp(act, 6);
+        l1.addView(U.chip(act, tag.equals("native") ? "原生" : tag.equals("system") ? "Dhizuku" : "Web", tag.equals("native") ? T.ACCENT2 : tag.equals("system") ? T.WARN : T.ACCENT), clp);
+        mid.addView(l1);
+        TextView s = T.text(act, desc, 10.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 3), 0, 0);
+        mid.addView(s);
+        h.addView(mid, mlp);
+        TextView b = T.text(act, "安装", 12, 0xFF04120F, true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(T.dp(act, 14), T.dp(act, 7), T.dp(act, 14), T.dp(act, 7));
+        GlassBg bg = GlassBg.solid(T.alpha(T.ACCENT, 235), 0xFF3BE3C2);
+        bg.radius = T.dp(act, 13);
+        b.setBackground(bg);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                installAsset(asset);
+            }
+        });
+        h.addView(b);
+        c.addView(h);
+        return c;
+    }
+
+    private void installAsset(final String asset) {
+        final ProgressDialog pd = new ProgressDialog(act);
+        pd.setMessage("正在安装内置示例…");
+        pd.setCancelable(false);
+        pd.show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String msg;
+                boolean ok = false;
+                try {
+                    com.tyxy.kuai.data.Installer.Result r = KqApp.app.installer.installAsset("samples/" + asset);
+                    msg = "已安装 " + r.spec.name;
+                    ok = true;
+                } catch (Throwable t) {
+                    msg = "安装失败：" + t.getMessage();
+                }
+                final boolean fok = ok;
+                final String fm = msg;
+                act.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        act.toast(fm);
+                        if (fok && act instanceof com.tyxy.kuai.MainActivity) {
+                            ((com.tyxy.kuai.MainActivity) act).go(0);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private View devCard() {
+        Card c = new Card(act, 22, 6);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(row("查看快程序规范", "manifest.json 全字段与打包要求", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new Intent(act, SpecActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        v.addView(row("导出 manifest 模板", "写入 手机/Android/data/包名/files/kq-manifest.json", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                exportTemplate();
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        v.addView(row("生成空壳工程说明", "handoff 文档含打包脚本与目录结构", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new Intent(act, SpecActivity.class).putExtra("tab", 1));
+            }
+        }));
+        c.addView(v);
+        return c;
+    }
+
+    private View row(String title, String sub, View.OnClickListener l) {
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(T.dp(act, 12), T.dp(act, 12), T.dp(act, 12), T.dp(act, 12));
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, title, 13.5f, T.TEXT, true));
+        TextView s = T.text(act, sub, 10.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 3), 0, 0);
+        v.addView(s);
+        h.addView(v, new LinearLayout.LayoutParams(0, -2, 1f));
+        h.addView(T.text(act, "›", 18, T.FAINT, false));
+        h.setClickable(true);
+        h.setOnClickListener(l);
+        return h;
+    }
+
+    private void exportTemplate() {
+        try {
+            File d = act.getExternalFilesDir(null);
+            File f = new File(d, "kq-manifest.json");
+            FileOutputStream os = new FileOutputStream(f);
+            os.write(Parser.template().getBytes("UTF-8"));
+            os.close();
+            act.toast("已写入 " + f.getAbsolutePath());
+        } catch (Throwable t) {
+            act.toast("写入失败：" + t.getMessage());
+        }
+    }
+
+    public static List<String> samples() {
+        List<String> l = new ArrayList<>();
+        for (String s : SAMPLES) {
+            l.add(s);
+        }
+        return l;
+    }
+}

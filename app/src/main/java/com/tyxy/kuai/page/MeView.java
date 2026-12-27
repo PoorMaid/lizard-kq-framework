@@ -1,0 +1,300 @@
+package com.tyxy.kuai.page;
+
+import android.content.Intent;
+import android.net.VpnService;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.PrivActivity;
+import com.tyxy.kuai.SpecActivity;
+import com.tyxy.kuai.perm.Catalog;
+import com.tyxy.kuai.priv.Priv;
+import com.tyxy.kuai.service.TunnelService;
+import com.tyxy.kuai.ui.Card;
+import com.tyxy.kuai.ui.KqAct;
+import com.tyxy.kuai.ui.T;
+import com.tyxy.kuai.ui.U;
+
+import java.util.List;
+
+public class MeView extends P {
+
+    public static final int REQ_VPN = 4201;
+
+    public MeView(KqAct a) {
+        super(a);
+        refresh();
+    }
+
+    @Override
+    public void refresh() {
+        col.removeAllViews();
+        col.addView(privCard());
+        col.addView(T.space(act, 12));
+        col.addView(vpnCard());
+        if (KqApp.lastCrash().length() > 0) {
+            col.addView(T.space(act, 12));
+            col.addView(crashCard());
+        }
+        col.addView(U.section(act, "运行日志"));
+        col.addView(logCard());
+        col.addView(U.section(act, "关于"));
+        col.addView(aboutCard());
+        col.addView(T.space(act, 14));
+        TextView v = T.text(act, "蜥蜴快程序框架 · 自研框架 " + KqApp.VERSION, 11, T.FAINT, false);
+        v.setGravity(Gravity.CENTER);
+        col.addView(v, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private View privCard() {
+        Card c = new Card(act, 24, 16);
+        c.noPress();
+        c.setClickable(true);
+        c.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.startActivity(new Intent(act, PrivActivity.class));
+            }
+        });
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        TextView t = T.text(act, "特权通道", 15, T.TEXT, true);
+        v.addView(t);
+        v.addView(kv("Root", Priv.rootReady() ? "可用 · uid 0" : (Priv.findSu().equals("未找到") ? "未安装 su" : "已检测，未授权"), Priv.rootReady() ? T.OK : T.WARN));
+        v.addView(kv("Shizuku", Priv.szText(), Priv.szGranted() ? T.OK : T.WARN));
+        TextView note = T.text(act, "特权只影响「以 shell/root 身份执行命令」和能力更强的系统操作，普通权限仍然逐项授权。", 10.5f, T.DIM, false);
+        note.setPadding(0, T.dp(act, 8), 0, 0);
+        v.addView(note);
+        c.addView(v);
+        return c;
+    }
+
+    private View kv(String k, String v, int color) {
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(0, T.dp(act, 8), 0, 0);
+        h.addView(T.text(act, k, 12.5f, T.DIM, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        h.addView(T.text(act, v, 12, color, true));
+        return h;
+    }
+
+    private View vpnCard() {
+        Card c = new Card(act, 22, 14);
+        boolean ok = TunnelService.prepared(act);
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(U.tile(act, com.tyxy.kuai.ui.Glyph.SHIELD, ok ? T.OK : T.WARN, 34));
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        vlp.leftMargin = T.dp(act, 10);
+        v.addView(T.text(act, "VPN 隧道授权", 13.5f, T.TEXT, true));
+        TextView s = T.text(act, ok ? "已允许框架创建 VPN，快程序可在授权后建立隧道" : "未授权，需要系统弹窗确认一次", 10.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 2), 0, 0);
+        v.addView(s);
+        h.addView(v, vlp);
+        h.addView(T.text(act, ok ? "已授权" : "去授权", 12, ok ? T.OK : T.ACCENT, true));
+        h.setClickable(true);
+        h.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                if (TunnelService.prepared(act)) {
+                    act.toast("已授权");
+                    return;
+                }
+                Intent i = VpnService.prepare(act);
+                if (i != null) {
+                    act.startActivityForResult(i, REQ_VPN);
+                }
+            }
+        });
+        c.addView(h);
+        return c;
+    }
+
+    private View crashCard() {
+        Card c = new Card(act, 22, 14);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, "上次崩溃记录", 13.5f, T.DANGER, true));
+        TextView t = U.mono(act, KqApp.lastCrash(), 9.5f, T.DIM);
+        t.setPadding(0, T.dp(act, 8), 0, T.dp(act, 8));
+        v.addView(t);
+        LinearLayout h = new LinearLayout(act);
+        h.addView(U.button(act, "复制", false, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) act.getSystemService(act.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("kq", KqApp.lastCrash()));
+                    act.toast("已复制");
+                }
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        h.addView(T.space(act, 10));
+        h.addView(U.button(act, "清除", false, T.DIM, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                KqApp.clearCrash();
+                refresh();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(h);
+        c.addView(v);
+        return c;
+    }
+
+    private View logCard() {
+        Card c = new Card(act, 22, 12);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        List<String> logs = KqApp.app.db.logs(null, 8);
+        if (logs.isEmpty()) {
+            v.addView(T.text(act, "暂无记录。快程序调用权限时会写在这里。", 11.5f, T.DIM, false));
+        } else {
+            for (String l : logs) {
+                v.addView(logLine(l));
+            }
+        }
+        v.addView(T.space(act, 8));
+        v.addView(U.button(act, "清空日志", false, T.DANGER, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                try {
+                    KqApp.app.db.getWritableDatabase().execSQL("DELETE FROM log");
+                    act.toast("已清空");
+                    refresh();
+                } catch (Throwable t) {
+                    act.toast("失败：" + t.getMessage());
+                }
+            }
+        }));
+        c.addView(v);
+        return c;
+    }
+
+    private View logLine(String l) {
+        String[] p = l.split("\\|", -1);
+        LinearLayout h = new LinearLayout(act);
+        h.setOrientation(LinearLayout.VERTICAL);
+        h.setPadding(0, T.dp(act, 5), 0, T.dp(act, 5));
+        String time = p.length > 0 ? p[0] : "";
+        String pkg = p.length > 1 ? p[1] : "";
+        String act2 = p.length > 3 ? p[3] : "";
+        String detail = p.length > 4 ? p[4] : "";
+        TextView t = T.text(act, act2 + "  " + shortPkg(pkg), 11.5f, T.TEXT, false);
+        h.addView(t);
+        TextView d = T.text(act, time(time) + "  " + detail, 10, T.FAINT, false);
+        d.setSingleLine(true);
+        d.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        h.addView(d);
+        return h;
+    }
+
+    private String shortPkg(String p) {
+        if (p == null) {
+            return "";
+        }
+        com.tyxy.kuai.data.Spec s = KqApp.app.db.get(p);
+        return s != null ? s.name : p;
+    }
+
+    private String time(String ts) {
+        try {
+            long t = Long.parseLong(ts);
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA);
+            return f.format(new java.util.Date(t));
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
+    private View aboutCard() {
+        Card c = new Card(act, 22, 6);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(row("快程序规范", "manifest.json 规范 kqp/1 · " + Catalog.count() + " 项权限", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new Intent(act, SpecActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        long size = 0;
+        int n = 0;
+        for (com.tyxy.kuai.data.Spec s : KqApp.app.installer.list()) {
+            size += s.size;
+            n++;
+        }
+        v.addView(T.hline(act, 0));
+        v.addView(row("运行框架自检", "逐页构建检查，定位打不开的页面", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                selfTest();
+            }
+        }));
+        v.addView(row("存储占用", n + " 个快程序 · " + (size / 1024) + " KB", null));
+        v.addView(T.hline(act, 0));
+        v.addView(row("权限项总数", Catalog.count() + " 项，全部可按快程序单独开关", null));
+        if (com.tyxy.kuai.service.KqA11y.ready()) {
+            v.addView(T.hline(act, 0));
+            v.addView(row("无障碍通道", "已连接，可在权限中心按快程序放开", new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    act.startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                }
+            }));
+        }
+        c.addView(v);
+        return c;
+    }
+
+    private void selfTest() {
+        String[] name = {"快程序", "权限", "安装", "我的"};
+        StringBuilder sb = new StringBuilder();
+        sb.append("版本 ").append(KqApp.VERSION).append("\n");
+        sb.append("权限项 ").append(Catalog.count()).append(" 条\n");
+        sb.append("已装快程序 ").append(KqApp.app.installer.list().size()).append(" 个\n\n");
+        for (int i = 0; i < 4; i++) {
+            long t0 = System.currentTimeMillis();
+            try {
+                P p;
+                if (i == 0) {
+                    p = new HomeView(act);
+                } else if (i == 1) {
+                    p = new PermView(act);
+                } else if (i == 2) {
+                    p = new StoreView(act);
+                } else {
+                    p = new MeView(act);
+                }
+                long ms = System.currentTimeMillis() - t0;
+                sb.append(name[i]).append("：正常 ").append(ms).append(" ms\n");
+            } catch (Throwable t) {
+                sb.append(name[i]).append("：失败 ").append(t.getClass().getSimpleName()).append("\n").append(t.getMessage()).append("\n");
+            }
+        }
+        new android.app.AlertDialog.Builder(act).setTitle("框架自检").setMessage(sb.toString()).setPositiveButton("好", null).show();
+    }
+
+    private View row(String title, String sub, View.OnClickListener l) {
+        LinearLayout h = new LinearLayout(act);
+        h.setOrientation(LinearLayout.VERTICAL);
+        h.setPadding(T.dp(act, 12), T.dp(act, 12), T.dp(act, 12), T.dp(act, 12));
+        h.addView(T.text(act, title, 13.5f, T.TEXT, true));
+        TextView s = T.text(act, sub, 10.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 3), 0, 0);
+        h.addView(s);
+        if (l != null) {
+            h.setClickable(true);
+            h.setOnClickListener(l);
+        }
+        return h;
+    }
+}

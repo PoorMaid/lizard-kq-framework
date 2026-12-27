@@ -1,0 +1,166 @@
+package com.tyxy.kuai.runtime;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class Bridge {
+
+    public static final String NAME = "kqNative";
+
+    public interface Waiter {
+        void on(int code, int res, Intent data);
+    }
+
+    private static final Map<Integer, Waiter> WAITERS = new HashMap<>();
+    private static int seq = 7300;
+
+    private final Activity act;
+    private final String pkg;
+    private final Api api;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private WebView web;
+
+    public Bridge(Activity act, String pkg) {
+        this.act = act;
+        this.pkg = pkg;
+        this.api = new Api(act, pkg);
+    }
+
+    public void bind(WebView w) {
+        web = w;
+    }
+
+    @JavascriptInterface
+    public String invoke(final String name, final String args, final String cbId) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Object r;
+                try {
+                    JSONObject a = args == null || args.length() == 0 ? new JSONObject() : new JSONObject(args);
+                    r = api.call(name, a, Bridge.this, cbId);
+                } catch (Throwable t) {
+                    deliver(cbId, false, err(t));
+                    return;
+                }
+                if (r == Api.ASYNC) {
+                    return;
+                }
+                deliver(cbId, true, r instanceof String ? (String) r : r.toString());
+            }
+        }).start();
+        return "1";
+    }
+
+    public void deliver(final String cbId, final boolean ok, final String data) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                if (web == null) {
+                    return;
+                }
+                String js = "__kqCb(" + JSONObject.quote(cbId) + "," + (ok ? "true" : "false") + "," + JSONObject.quote(data == null ? "" : data) + ")";
+                try {
+                    web.evaluateJavascript(js, null);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+    }
+
+    private String err(Throwable t) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("err", t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+            o.put("type", t.getClass().getSimpleName());
+            return o.toString();
+        } catch (Throwable x) {
+            return "{\"err\":\"调用失败\"}";
+        }
+    }
+
+    public Api api() {
+        return api;
+    }
+
+    public String pkg() {
+        return pkg;
+    }
+
+    public Activity act() {
+        return act;
+    }
+
+    public static int watch(Waiter w) {
+        int code = seq++;
+        if (seq > 7999) {
+            seq = 7300;
+        }
+        WAITERS.put(code, w);
+        return code;
+    }
+
+    public static void unwatch(int code) {
+        WAITERS.remove(code);
+    }
+
+    public static boolean onResult(int code, int res, Intent data) {
+        Waiter w = WAITERS.remove(code);
+        if (w == null) {
+            return false;
+        }
+        try {
+            w.on(code, res, data);
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
+    public static final String SHIM =
+            "(function(){if(window.kq&&window.kq.__v===3)return;var i=0,cb={};" +
+                    "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
+                    "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
+                    "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
+                    "var api=function(m,p){return call(m,p)};api.__v=3;" +
+                    "api.toast=function(t){return call('ui.toast',{text:String(t)})};" +
+                    "api.notify=function(t,x){return call('ui.notify',{title:String(t||''),text:String(x||'')})};" +
+                    "api.vibrate=function(ms){return call('ui.vibrate',{ms:ms||30})};" +
+                    "api.clip=function(t){return t===undefined?call('ui.clip.get'):call('ui.clip.set',{text:String(t)})};" +
+                    "api.info=function(){return call('app.info')};" +
+                    "api.sys=function(){return call('sys.info')};" +
+                    "api.setting=function(t){return call('sys.open',{target:t})};" +
+                    "api.list=function(p,s){return call('file.list',{path:p||'',scope:s||'app'})};" +
+                    "api.read=function(p,s){return call('file.read',{path:p,scope:s||'app'})};" +
+                    "api.write=function(p,d,s){return call('file.write',{path:p,data:d,scope:s||'app'})};" +
+                    "api.rm=function(p,s){return call('file.delete',{path:p,scope:s||'app'})};" +
+                    "api.http=function(u,o){o=o||{};o.url=u;return call('net.http',o)};" +
+                    "api.socket=function(h,p,d){return call('net.socket',{host:h,port:p,data:d||''})};" +
+                    "api.apps=function(f){return call('app.list',{filter:f||''})};" +
+                    "api.exec=function(cmd,v){return call('shell.exec',{cmd:cmd,via:v||'auto'})};" +
+                    "api.sha256=function(t){return call('hash.sha256',{text:t})};" +
+                    "api.vpn=function(c){return call('vpn.open',c||{})};" +
+                    "api.vpnClose=function(){return call('vpn.close',{})};" +
+                    "api.shortcut=function(){return call('shortcut.add')};" +
+                    "api.camera=function(){return call('camera.capture')};" +
+                    "api.screen=function(b64){return call('screen.capture',{b64:!!b64})};" +
+                    "api.a11y=function(){return call('a11y.status')};" +
+                    "api.back=function(){return call('a11y.action',{what:'back'})};" +
+                    "api.home=function(){return call('a11y.action',{what:'home'})};" +
+                    "api.recents=function(){return call('a11y.action',{what:'recents'})};" +
+                    "api.panel=function(){return call('a11y.action',{what:'notifications'})};" +
+                    "api.click=function(t){return call('a11y.click',{text:String(t||'')})};" +
+                    "api.input=function(t){return call('a11y.input',{text:String(t||'')})};" +
+                    "api.ui=function(){return call('a11y.dump')};" +
+                    "window.kq=api;" +
+                    "window.Kq=api;" +
+                    "})();";
+}

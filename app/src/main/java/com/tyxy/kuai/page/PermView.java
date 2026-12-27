@@ -1,0 +1,265 @@
+package com.tyxy.kuai.page;
+
+import android.content.Intent;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.tyxy.kuai.DetailActivity;
+import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.data.Spec;
+import com.tyxy.kuai.perm.Catalog;
+import com.tyxy.kuai.perm.HostPerms;
+import com.tyxy.kuai.perm.PermDef;
+import com.tyxy.kuai.ui.Card;
+import com.tyxy.kuai.ui.GlassBg;
+import com.tyxy.kuai.ui.KqAct;
+import com.tyxy.kuai.ui.T;
+import com.tyxy.kuai.ui.U;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class PermView extends P {
+
+    private int cursor;
+    private final List<PermDef> queue = new ArrayList<>();
+
+    public PermView(KqAct a) {
+        super(a);
+        refresh();
+    }
+
+    @Override
+    public void refresh() {
+        col.removeAllViews();
+        int total = Catalog.count();
+        int on = 0;
+        for (PermDef d : Catalog.all()) {
+            if (HostPerms.granted(act, d)) {
+                on++;
+            }
+        }
+        col.addView(summary(on, total));
+        col.addView(T.space(act, 12));
+        col.addView(hostBar());
+        col.addView(T.space(act, 10));
+        col.addView(matrixEntry());
+        for (String g : Catalog.groups()) {
+            col.addView(groupCard(g));
+        }
+        TextView s = U.section(act, "按快程序授权");
+        col.addView(s);
+        List<Spec> apps = KqApp.app.installer.list();
+        if (apps.isEmpty()) {
+            Card c = new Card(act, 22, 16);
+            c.noPress();
+            c.addView(T.text(act, "安装快程序后，这里会显示每个程序单独的授权入口", 12, T.DIM, false));
+            col.addView(c);
+        } else {
+            for (Spec sp : apps) {
+                col.addView(appGrant(sp), new LinearLayout.LayoutParams(-1, -2));
+                col.addView(T.space(act, 8));
+            }
+        }
+    }
+
+    private View summary(int on, int total) {
+        Card c = new Card(act, 26, 18);
+        c.noPress();
+        GlassBg g = GlassBg.card();
+        g.radius = T.dp(act, 26);
+        g.top = T.alpha(T.ACCENT2, 48);
+        g.bottom = T.alpha(T.ACCENT, 14);
+        g.strokeTop = T.alpha(T.ACCENT2, 120);
+        g.strokeBottom = T.alpha(T.ACCENT, 30);
+        c.setBackground(g);
+        c.bg = g;
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        TextView t = T.text(act, "宿主权限", 12, T.alpha(0xFFFFFFFF, 170), true);
+        v.addView(t);
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.BOTTOM);
+        h.setPadding(0, T.dp(act, 8), 0, 0);
+        TextView big = T.text(act, String.valueOf(on), 40, 0xFFFFFFFF, true);
+        h.addView(big);
+        TextView rest = T.text(act, " / " + total + " 项已授予框架本体", 12, T.alpha(0xFFFFFFFF, 180), false);
+        h.addView(rest);
+        v.addView(h);
+        TextView note = T.text(act, "框架先向系统申请，再按「每个快程序」单独放行；两者都开启，快程序才真正可用。", 11.5f, T.alpha(0xFFFFFFFF, 165), false);
+        note.setPadding(0, T.dp(act, 8), 0, 0);
+        v.addView(note);
+        c.addView(v);
+        return c;
+    }
+
+    private View hostBar() {
+        LinearLayout h = new LinearLayout(act);
+        h.setOrientation(LinearLayout.HORIZONTAL);
+        h.addView(U.button(act, "一键申请危险权限", true, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                batch();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        h.addView(T.space(act, 10));
+        h.addView(U.button(act, "刷新状态", false, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                refresh();
+                act.toast("已刷新");
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        return h;
+    }
+
+    private void batch() {
+        queue.clear();
+        cursor = 0;
+        for (PermDef d : Catalog.all()) {
+            if (d.android != null && d.special == null && d.priv == null && !HostPerms.granted(act, d)) {
+                queue.add(d);
+            }
+        }
+        if (queue.isEmpty()) {
+            act.toast("系统权限都已授予");
+            return;
+        }
+        nextPerm();
+    }
+
+    private void nextPerm() {
+        if (cursor >= queue.size()) {
+            refresh();
+            act.toast("批量申请结束");
+            return;
+        }
+        final PermDef d = queue.get(cursor++);
+        HostPerms.request(act, d, new HostPerms.Cb() {
+            @Override
+            public void done(boolean ok, String msg) {
+                nextPerm();
+            }
+        });
+    }
+
+    private View matrixEntry() {
+        Card c = new Card(act, 20, 14);
+        c.setClickable(true);
+        c.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.startActivity(new Intent(act, com.tyxy.kuai.PermActivity.class));
+            }
+        });
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(U.tile(act, com.tyxy.kuai.ui.Glyph.GRID, T.ACCENT2, 32));
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        vlp.leftMargin = T.dp(act, 10);
+        v.addView(T.text(act, "权限矩阵", 13.5f, T.TEXT, true));
+        TextView s = T.text(act, "按权限查看：这一项权限给了哪些快程序", 10.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 2), 0, 0);
+        v.addView(s);
+        h.addView(v, vlp);
+        h.addView(T.text(act, "›", 18, T.FAINT, false));
+        c.addView(h);
+        return c;
+    }
+
+    private View groupCard(String g) {
+        Card c = new Card(act, 24, 6);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        List<PermDef> list = Catalog.group(g);
+        int on = 0;
+        for (PermDef d : list) {
+            if (HostPerms.granted(act, d)) {
+                on++;
+            }
+        }
+        LinearLayout head = new LinearLayout(act);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(T.dp(act, 12), T.dp(act, 12), T.dp(act, 12), T.dp(act, 6));
+        TextView t = T.text(act, g, 13.5f, T.TEXT, true);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(U.chip(act, on + "/" + list.size(), on > 0 ? T.ACCENT : T.FAINT));
+        v.addView(head);
+        for (final PermDef d : list) {
+            v.addView(permRow(d));
+        }
+        c.addView(v);
+        return c;
+    }
+
+    private View permRow(final PermDef d) {
+        boolean on = HostPerms.granted(act, d);
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(T.dp(act, 12), T.dp(act, 9), T.dp(act, 12), T.dp(act, 9));
+        LinearLayout mid = new LinearLayout(act);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout l1 = new LinearLayout(act);
+        l1.setGravity(Gravity.CENTER_VERTICAL);
+        l1.addView(T.text(act, d.name, 13.5f, T.TEXT, false));
+        int lv = d.level;
+        TextView chip = U.chip(act, d.levelName(), lv >= 3 ? T.DANGER : lv == 2 ? T.WARN : lv == 1 ? T.ACCENT2 : T.FAINT);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+        clp.leftMargin = T.dp(act, 6);
+        l1.addView(chip, clp);
+        mid.addView(l1);
+        TextView sub = T.text(act, d.desc, 10.5f, T.DIM, false);
+        sub.setPadding(0, T.dp(act, 3), 0, 0);
+        mid.addView(sub);
+        h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView st = T.text(act, on ? "已开启" : (d.priv != null ? "待授权" : "未开启"), 11.5f, on ? T.OK : T.FAINT, true);
+        h.addView(st);
+        h.setClickable(true);
+        h.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                HostPerms.request(act, d, new HostPerms.Cb() {
+                    @Override
+                    public void done(boolean ok, String msg) {
+                        act.toast(msg);
+                        refresh();
+                    }
+                });
+            }
+        });
+        return h;
+    }
+
+    private View appGrant(final Spec s) {
+        Card c = new Card(act, 20, 12);
+        c.setClickable(true);
+        c.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.startActivity(new Intent(act, DetailActivity.class).putExtra("pkg", s.id));
+            }
+        });
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(U.appIcon(act, s.iconPath(), s.name, 34));
+        LinearLayout mid = new LinearLayout(act);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        mlp.leftMargin = T.dp(act, 10);
+        mid.addView(T.text(act, s.name, 13.5f, T.TEXT, true));
+        int g = KqApp.app.gate.count(s.id);
+        int u = KqApp.app.gate.countUsable(s.id);
+        TextView sub = T.text(act, "已开 " + g + " 项 · 实际可用 " + u + " 项", 10.5f, T.DIM, false);
+        sub.setPadding(0, T.dp(act, 2), 0, 0);
+        mid.addView(sub);
+        h.addView(mid, mlp);
+        h.addView(T.text(act, "›", 18, T.FAINT, false));
+        c.addView(h);
+        return c;
+    }
+}

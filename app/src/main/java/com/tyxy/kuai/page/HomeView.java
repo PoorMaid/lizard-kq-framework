@@ -1,0 +1,293 @@
+package com.tyxy.kuai.page;
+
+import android.content.Intent;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.tyxy.kuai.DetailActivity;
+import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.data.Spec;
+import com.tyxy.kuai.perm.Catalog;
+import com.tyxy.kuai.perm.HostPerms;
+import com.tyxy.kuai.perm.PermDef;
+import com.tyxy.kuai.priv.Priv;
+import com.tyxy.kuai.runtime.NativeProgramActivity;
+import com.tyxy.kuai.runtime.WebProgramActivity;
+import com.tyxy.kuai.ui.Card;
+import com.tyxy.kuai.ui.GlassBg;
+import com.tyxy.kuai.ui.KqAct;
+import com.tyxy.kuai.ui.T;
+import com.tyxy.kuai.ui.U;
+
+import java.util.List;
+
+public class HomeView extends P {
+
+    public HomeView(KqAct a) {
+        super(a);
+        refresh();
+    }
+
+    @Override
+    public void refresh() {
+        col.removeAllViews();
+        List<Spec> apps = KqApp.app.installer.list();
+        int granted = 0;
+        for (Spec s : apps) {
+            granted += KqApp.app.gate.count(s.id);
+        }
+        col.addView(hero(apps.size(), granted));
+        col.addView(T.space(act, 14));
+        col.addView(quick());
+        int missing = 0;
+        for (PermDef d : Catalog.all()) {
+            try {
+                if (!HostPerms.granted(act, d)) {
+                    missing++;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (missing > 0) {
+            col.addView(T.space(act, 12));
+            col.addView(tip(missing));
+        }
+        col.addView(U.section(act, "已安装快程序"));
+        if (apps.isEmpty()) {
+            col.addView(empty(), new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
+        int i = 0;
+        for (Spec s : apps) {
+            col.addView(appRow(s), new LinearLayout.LayoutParams(-1, -2));
+            col.addView(T.space(act, 10));
+            i++;
+            if (i >= 40) {
+                break;
+            }
+        }
+    }
+
+    private View tip(final int missing) {
+        Card c = new Card(act, 20, 13);
+        c.setClickable(true);
+        c.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (act instanceof com.tyxy.kuai.MainActivity) {
+                    ((com.tyxy.kuai.MainActivity) act).go(1);
+                }
+            }
+        });
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        View tile = U.tile(act, com.tyxy.kuai.ui.Glyph.SHIELD, T.WARN, 28);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(T.dp(act, 28), T.dp(act, 28));
+        h.addView(tile, tlp);
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        TextView s = T.text(act, "框架本体还有 " + missing + " 项权限没给", 12.5f, T.TEXT, true);
+        v.addView(s);
+        TextView d = T.text(act, "系统权限必须先给框架，快程序才能逐项放行", 10, T.DIM, false);
+        d.setPadding(0, T.dp(act, 2), 0, 0);
+        d.setMaxLines(2);
+        v.addView(d);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        vlp.leftMargin = T.dp(act, 10);
+        vlp.rightMargin = T.dp(act, 8);
+        h.addView(v, vlp);
+        TextView go = T.text(act, "去授权", 11.5f, T.ACCENT, true);
+        go.setSingleLine(true);
+        GlassBg gb = GlassBg.accent(T.ACCENT);
+        gb.radius = T.dp(act, 12);
+        go.setPadding(T.dp(act, 11), T.dp(act, 6), T.dp(act, 11), T.dp(act, 6));
+        go.setBackground(gb);
+        h.addView(go, new LinearLayout.LayoutParams(-2, -2));
+        c.addView(h);
+        return c;
+    }
+
+    private View hero(int n, int granted) {
+        Card c = new Card(act, 28, 20);
+        GlassBg g = GlassBg.card();
+        g.radius = T.dp(act, 28);
+        g.top = T.alpha(T.ACCENT, 54);
+        g.bottom = T.alpha(T.ACCENT2, 18);
+        g.strokeTop = T.alpha(T.ACCENT, 130);
+        g.strokeBottom = T.alpha(T.ACCENT2, 40);
+        c.setBackground(g);
+        c.bg = g;
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        TextView tag = T.text(act, "QUICK  PROGRAM  FRAMEWORK", 9.5f, T.alpha(0xFFFFFFFF, 160), true);
+        tag.setLetterSpacing(0.18f);
+        v.addView(tag);
+        TextView big = T.text(act, String.valueOf(n), 46, 0xFFFFFFFF, true);
+        big.setPadding(0, T.dp(act, 10), 0, 0);
+        v.addView(big);
+        TextView lb = T.text(act, "个快程序运行在这个框架里", 12.5f, T.alpha(0xFFFFFFFF, 200), false);
+        v.addView(lb);
+        LinearLayout stats = new LinearLayout(act);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        stats.setPadding(0, T.dp(act, 16), 0, 0);
+        stats.addView(stat("已授权", granted + " 项"), new LinearLayout.LayoutParams(0, -2, 1f));
+        stats.addView(stat("权限项", Catalog.count() + " 项"), new LinearLayout.LayoutParams(0, -2, 1f));
+        stats.addView(stat("特权", Priv.rootReady() ? "ROOT" : (Priv.szGranted() ? "SHELL" : (Priv.dzGranted() ? "DEVICE" : "普通"))), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(stats);
+        c.addView(v);
+        return c;
+    }
+
+    private View stat(String k, String v) {
+        LinearLayout l = new LinearLayout(act);
+        l.setOrientation(LinearLayout.VERTICAL);
+        TextView t1 = T.text(act, v, 14, 0xFFFFFFFF, true);
+        TextView t2 = T.text(act, k, 10, T.alpha(0xFFFFFFFF, 150), false);
+        t2.setPadding(0, T.dp(act, 2), 0, 0);
+        l.addView(t1);
+        l.addView(t2);
+        return l;
+    }
+
+    private View quick() {
+        LinearLayout row = new LinearLayout(act);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.addView(quickItem("权限中心", "统一管理", 5, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (act instanceof com.tyxy.kuai.MainActivity) {
+                    ((com.tyxy.kuai.MainActivity) act).go(1);
+                }
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(T.space(act, 10));
+        row.addView(quickItem("导入程序", "安装包", 2, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (act instanceof com.tyxy.kuai.MainActivity) {
+                    ((com.tyxy.kuai.MainActivity) act).go(2);
+                }
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(T.space(act, 10));
+        row.addView(quickItem("特权通道", Priv.rootReady() ? "Root 可用" : (Priv.szGranted() ? "Shizuku" : (Priv.dzGranted() ? "Dhizuku" : "Root/Shizuku")), 4, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.startActivity(new Intent(act, com.tyxy.kuai.PrivActivity.class));
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        return row;
+    }
+
+    private View quickItem(String title, String sub, int idx, View.OnClickListener l) {
+        Card c = new Card(act, 20, 14);
+        c.setClickable(true);
+        c.setOnClickListener(l);
+        int color = idx == 5 ? T.ACCENT : idx == 4 ? T.ACCENT2 : T.WARN;
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        View tile = U.tile(act, idx == 5 ? com.tyxy.kuai.ui.Glyph.GRID : idx == 4 ? com.tyxy.kuai.ui.Glyph.SHIELD : com.tyxy.kuai.ui.Glyph.BOX, color, 30);
+        v.addView(tile);
+        TextView t = T.text(act, title, 13.5f, T.TEXT, true);
+        t.setPadding(0, T.dp(act, 10), 0, 0);
+        v.addView(t);
+        TextView s = T.text(act, sub, 10.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 2), 0, 0);
+        s.setSingleLine(true);
+        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        v.addView(s);
+        c.addView(v);
+        c.appear(idx % 3);
+        return c;
+    }
+
+    private View empty() {
+        Card c = new Card(act, 24, 22);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        View tile = U.tile(act, com.tyxy.kuai.ui.Glyph.BOX, T.ACCENT, 44);
+        v.addView(tile);
+        TextView t = T.text(act, "还没有安装快程序", 15, T.TEXT, true);
+        t.setPadding(0, T.dp(act, 12), 0, 0);
+        v.addView(t);
+        TextView s = T.text(act, "到「安装」页导入 .kqpg 包，或一键安装内置示例：终端、文件管家、应用管理、便签、浏览器。", 12, T.DIM, false);
+        s.setGravity(Gravity.CENTER);
+        s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
+        v.addView(s);
+        v.addView(U.button(act, "去安装", true, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                if (act instanceof com.tyxy.kuai.MainActivity) {
+                    ((com.tyxy.kuai.MainActivity) act).go(2);
+                }
+            }
+        }));
+        c.addView(v);
+        return c;
+    }
+
+    private View appRow(final Spec s) {
+        Card c = new Card(act, 22, 13);
+        c.setClickable(true);
+        c.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.startActivity(new Intent(act, DetailActivity.class).putExtra("pkg", s.id));
+            }
+        });
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        View icon = U.appIcon(act, s.iconPath(), s.name, 46);
+        h.addView(icon);
+        LinearLayout mid = new LinearLayout(act);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        mlp.leftMargin = T.dp(act, 12);
+        TextView name = T.text(act, s.name, 15, T.TEXT, true);
+        mid.addView(name);
+        TextView sub = T.text(act, s.author + " · v" + s.version + (s.type.equals("native") ? " · 原生" : " · Web"), 11, T.DIM, false);
+        sub.setPadding(0, T.dp(act, 3), 0, 0);
+        mid.addView(sub);
+        h.addView(mid, mlp);
+        int g = KqApp.app.gate.count(s.id);
+        TextView chip = U.chip(act, g + " 权限", g > 0 ? T.ACCENT : T.FAINT);
+        h.addView(chip);
+        final TextView run = T.text(act, "打开", 12, 0xFF04120F, true);
+        run.setGravity(Gravity.CENTER);
+        run.setPadding(T.dp(act, 14), T.dp(act, 7), T.dp(act, 14), T.dp(act, 7));
+        GlassBg rb = GlassBg.solid(T.alpha(T.ACCENT, 235), T.alpha(T.ACCENT, 255));
+        rb.radius = T.dp(act, 13);
+        run.setBackground(rb);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
+        rlp.leftMargin = T.dp(act, 8);
+        run.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launch(s);
+            }
+        });
+        h.addView(run, rlp);
+        c.addView(h);
+        return c;
+    }
+
+    private void launch(Spec s) {
+        if (!s.enabled) {
+            act.toast("该快程序已被停用");
+            return;
+        }
+        KqApp.app.db.touch(s.id, System.currentTimeMillis());
+        Intent i = new Intent(act, s.type.equals("native") ? NativeProgramActivity.class : WebProgramActivity.class);
+        i.putExtra("pkg", s.id);
+        try {
+            act.startActivity(i);
+        } catch (Throwable t) {
+            act.toast("启动失败：" + t.getMessage());
+        }
+    }
+}

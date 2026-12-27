@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>便签</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:transparent;color:#eaf2fa;font-family:-apple-system,"PingFang SC",sans-serif}
+body{display:flex;flex-direction:column;padding:10px 12px 12px;gap:10px;height:100%}
+textarea{width:100%;flex:1;min-height:120px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:18px;color:#eaf2fa;font-size:14px;line-height:1.6;padding:14px;outline:0;resize:none;font-family:inherit}
+button{border:0;border-radius:14px;padding:12px;font-size:13px;font-weight:600;color:#06231d;background:linear-gradient(135deg,#3be3c2,#35c9ff);flex:1}
+.row{display:flex;gap:8px}
+.list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.item{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px}
+.item b{font-size:12px;color:#8fa0b5;font-weight:500}
+.item p{margin:6px 0 0;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;max-height:88px;overflow:hidden}
+.meta{font-size:10px;color:#5c6a7e;margin-top:6px;display:flex;justify-content:space-between}
+.ghost{background:rgba(255,255,255,.08);color:#dbe6f2}
+.tabs{display:flex;gap:8px}
+.tab{flex:1;text-align:center;font-size:12.5px;padding:9px;border-radius:13px;background:rgba(255,255,255,.06);color:#94a3b8}
+.tab.on{background:rgba(59,227,194,.16);color:#3be3c2;font-weight:600}
+</style></head>
+<body>
+<div class="tabs"><div class="tab on" id="t1">写便签</div><div class="tab" id="t2">全部便签</div></div>
+<div id="edit" style="flex:1;display:flex;flex-direction:column;gap:10px">
+  <textarea id="txt" placeholder="记点什么…"></textarea>
+  <div class="row"><button id="save">保存便签</button><button id="clear" class="ghost" style="flex:0 0 96px">清空</button></div>
+</div>
+<div id="view" style="flex:1;display:none;flex-direction:column;gap:10px">
+  <div class="list" id="list"></div>
+</div>
+<script>
+function K(cb){ if(window.kq) return cb(window.kq); setTimeout(function(){K(cb)},60); }
+var notes=[];
+function load(){
+  K(function(k){k.read('notes.json').then(function(r){ try{notes=JSON.parse(r.text||'[]')}catch(e){notes=[]} ; paint(); })
+    .catch(function(){notes=[];paint()})});
+}
+function persist(){
+  return new Promise(function(res,rej){
+    K(function(k){k.write('notes.json',JSON.stringify(notes)).then(res).catch(rej)});
+  });
+}
+function paint(){
+  var box=document.getElementById('list');box.innerHTML='';
+  if(!notes.length){box.innerHTML='<div style="color:#5c6a7e;font-size:12px;text-align:center;padding:24px 0">还没有便签</div>';return}
+  notes.slice().reverse().forEach(function(n,i){
+    var el=document.createElement('div');el.className='item';
+    el.innerHTML='<b>'+new Date(n.t).toLocaleString()+'</b><p></p><div class="meta"><span>'+(n.v||'').slice(0,18)+'</span><span style="color:#ff8fa8">删除</span></div>';
+    el.querySelector('p').textContent=n.v;
+    el.querySelector('.meta span:last-child').onclick=function(){
+      notes=notes.filter(function(x){return x.id!==n.id});
+      persist().then(paint);};
+    box.appendChild(el);
+  });
+}
+document.getElementById('save').onclick=function(){
+  var v=document.getElementById('txt').value.trim();
+  if(!v)return;
+  notes.push({id:Date.now(),t:Date.now(),v:v});
+  persist().then(function(){
+    document.getElementById('txt').value='';
+    K(function(k){k.toast('已保存').catch(function(){})});
+    paint();
+  });
+};
+document.getElementById('clear').onclick=function(){document.getElementById('txt').value=''};
+document.getElementById('t1').onclick=function(){
+  document.getElementById('t1').classList.add('on');document.getElementById('t2').classList.remove('on');
+  document.getElementById('edit').style.display='flex';document.getElementById('view').style.display='none';};
+document.getElementById('t2').onclick=function(){
+  document.getElementById('t2').classList.add('on');document.getElementById('t1').classList.remove('on');
+  document.getElementById('edit').style.display='none';document.getElementById('view').style.display='flex';paint();};
+load();
+</script>
+</body></html>

@@ -1,0 +1,879 @@
+package com.tyxy.kuai.runtime;
+
+import android.accessibilityservice.AccessibilityService;
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.ContentValues;
+import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.os.Build;
+import android.os.Environment;
+import android.os.Vibrator;
+import android.provider.Settings;
+
+import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.data.Spec;
+import com.tyxy.kuai.data.Installer;
+import com.tyxy.kuai.perm.Catalog;
+import com.tyxy.kuai.perm.Gate;
+import com.tyxy.kuai.perm.KqError;
+import com.tyxy.kuai.perm.PermDef;
+import com.tyxy.kuai.priv.Priv;
+import com.tyxy.kuai.service.KqA11y;
+import com.tyxy.kuai.service.KqShotService;
+import com.tyxy.kuai.service.TunnelService;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.List;
+
+public class Api {
+
+    private final Context c;
+    private final String pkg;
+    private final Gate gate;
+    private final Installer inst;
+
+    public Api(Context c, String pkg) {
+        this.c = c.getApplicationContext();
+        this.pkg = pkg;
+        this.gate = KqApp.app.gate;
+        this.inst = KqApp.app.installer;
+    }
+
+    public static final Object ASYNC = new Object();
+
+    public Object call(String api, JSONObject a) throws Exception {
+        return call(api, a, null, null);
+    }
+
+    public Object call(String api, JSONObject a, Bridge bridge, String cbId) throws Exception {
+        if (api.equals("a11y.status")) {
+            need("cap.a11y");
+            return new JSONObject().put("ready", KqA11y.ready()).put("service", KqA11y.ready() ? "已连接" : "未开启");
+        }
+        if (api.equals("a11y.action")) {
+            need("cap.a11y");
+            String w = a.optString("what", "back");
+            int action = AccessibilityService.GLOBAL_ACTION_BACK;
+            if (w.equals("home")) {
+                action = AccessibilityService.GLOBAL_ACTION_HOME;
+            } else if (w.equals("recents")) {
+                action = AccessibilityService.GLOBAL_ACTION_RECENTS;
+            } else if (w.equals("notifications")) {
+                action = AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS;
+            } else if (w.equals("quicksettings")) {
+                action = AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS;
+            } else if (w.equals("power")) {
+                action = AccessibilityService.GLOBAL_ACTION_POWER_DIALOG;
+            } else if (w.equals("lock")) {
+                action = AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN;
+            }
+            boolean ok = KqA11y.global(action);
+            gate.audit(pkg, "cap.a11y", "global", w + " -> " + ok);
+            return new JSONObject().put("ok", ok);
+        }
+        if (api.equals("a11y.click")) {
+            need("cap.a11y");
+            String t = a.optString("text", "");
+            boolean ok = KqA11y.clickText(t);
+            gate.audit(pkg, "cap.a11y", "click", t + " -> " + ok);
+            return new JSONObject().put("ok", ok);
+        }
+        if (api.equals("a11y.input")) {
+            need("cap.a11y");
+            boolean ok = KqA11y.setText(a.optString("text", ""));
+            gate.audit(pkg, "cap.a11y", "input", "-> " + ok);
+            return new JSONObject().put("ok", ok);
+        }
+        if (api.equals("a11y.dump")) {
+            need("cap.a11y");
+            return new JSONObject().put("text", KqA11y.dump());
+        }
+        if (api.equals("a11y.open")) {
+            need("cap.a11y");
+            openSetting("accessibility");
+            return ret();
+        }
+        if (api.equals("camera.capture")) {
+            need("cap.camera");
+            need("sys.camera");
+            return cameraCapture(bridge, cbId);
+        }
+        if (api.equals("screen.capture")) {
+            need("cap.record");
+            return screenCapture(bridge, cbId, a.optBoolean("b64", false));
+        }
+        if (api.equals("shortcut.add")) {
+            need("cap.shortcut");
+            if (bridge == null) {
+                throw new KqError("cap.shortcut", "需要从快程序界面里创建快捷方式");
+            }
+            Spec sp = KqApp.app.db.get(pkg);
+            String name = sp == null ? "快程序" : sp.name;
+            String icon = sp == null ? "" : sp.iconPath();
+            String msg = Shortcuts.pin(bridge.act(), pkg, name, icon);
+            gate.audit(pkg, "cap.shortcut", "pin", msg);
+            return new JSONObject().put("msg", msg);
+        }
+        if (api.equals("app.info")) {
+            return info();
+        }
+        if (api.equals("ui.toast")) {
+            need("cap.ui");
+            final String text = a.optString("text", "");
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                @Override
+                public void run() {
+                    android.widget.Toast.makeText(c, text, android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+            return ret();
+        }
+        if (api.equals("ui.notify")) {
+            need("cap.ui");
+            notify(a);
+            return ret();
+        }
+        if (api.equals("ui.vibrate")) {
+            need("cap.vibrate");
+            vibrate(a.optInt("ms", 30));
+            return ret();
+        }
+        if (api.equals("ui.clip.get")) {
+            need("cap.clip_read");
+            return new JSONObject().put("text", clipGet());
+        }
+        if (api.equals("ui.clip.set")) {
+            need("cap.clip_write");
+            clipSet(a.optString("text", ""));
+            return ret();
+        }
+        if (api.equals("ui.statusbar")) {
+            need("cap.statusbar");
+            expand();
+            return ret();
+        }
+        if (api.equals("sys.info")) {
+            return sysInfo();
+        }
+        if (api.equals("sys.open")) {
+            need("cap.settings");
+            openSetting(a.optString("target", ""));
+            return ret();
+        }
+        if (api.equals("file.list")) {
+            return list(a);
+        }
+        if (api.equals("file.read")) {
+            return read(a);
+        }
+        if (api.equals("file.write")) {
+            write(a);
+            return ret();
+        }
+        if (api.equals("file.delete")) {
+            del(a);
+            return ret();
+        }
+        if (api.equals("file.exists")) {
+            return new JSONObject().put("exists", resolve(a).exists());
+        }
+        if (api.equals("file.mkdir")) {
+            need("cap.file_app");
+            resolve(a).mkdirs();
+            return ret();
+        }
+        if (api.equals("net.http")) {
+            need("cap.net");
+            return http(a);
+        }
+        if (api.equals("net.socket")) {
+            need("cap.socket");
+            return sock(a);
+        }
+        if (api.equals("app.list")) {
+            need("cap.app_list");
+            return apps(a.optString("filter", ""));
+        }
+        if (api.equals("app.install")) {
+            need("sys.install");
+            installApk(a.optString("path", ""));
+            return ret();
+        }
+        if (api.equals("app.uninstall")) {
+            need("cap.app_uninstall");
+            uninstallApk(a.optString("pkg", ""));
+            return ret();
+        }
+        if (api.equals("app.stop")) {
+            need("cap.app_stop");
+            String p = a.optString("pkg", "");
+            Priv.R r = Priv.exec("am force-stop " + p, null, 12000);
+            return new JSONObject().put("code", r.code).put("out", r.out).put("err", r.err).put("via", r.via);
+        }
+        if (api.equals("shell.exec")) {
+            return shell(a);
+        }
+        if (api.equals("hash.sha256")) {
+            return new JSONObject().put("hex", sha(a.optString("text", "")));
+        }
+        if (api.equals("vpn.open")) {
+            need("cap.vpn");
+            return TunnelService.open(c, a);
+        }
+        if (api.equals("vpn.close")) {
+            need("cap.vpn");
+            TunnelService.close();
+            return ret();
+        }
+        if (api.equals("vpn.status")) {
+            return TunnelService.status();
+        }
+        throw new KqError("未知接口 " + api);
+    }
+
+    private Object cameraCapture(final Bridge b, final String cbId) throws Exception {
+        if (b == null || !(b.act() instanceof Activity)) {
+            throw new KqError("cap.camera", "需要从快程序界面里调用相机");
+        }
+        final Activity a = b.act();
+        final CountDownLatch latch = new CountDownLatch(1);
+        final String[] okp = {null};
+        final String[] errs = {null};
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Uri target = null;
+                try {
+                    File dir = new File(c.getCacheDir(), "camera");
+                    if (!dir.exists()) {
+                        dir.mkdirs();
+                    }
+                    final File out = new File(dir, "cam-" + System.currentTimeMillis() + ".jpg");
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        ContentValues v = new ContentValues();
+                        v.put(MediaStore.Images.Media.DISPLAY_NAME, out.getName());
+                        v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        target = c.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                        if (target == null) {
+                            throw new IllegalStateException("无法创建图片记录");
+                        }
+                    } else {
+                        target = com.tyxy.kuai.service.KqFiles.uri(out);
+                    }
+                    Intent cap = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    cap.putExtra(MediaStore.EXTRA_OUTPUT, target);
+                    cap.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    final Uri uri = target;
+                    int code = Bridge.watch(new Bridge.Waiter() {
+                        @Override
+                        public void on(int c2, int res, Intent data) {
+                            try {
+                                if (res != Activity.RESULT_OK) {
+                                    errs[0] = "已取消拍照";
+                                } else {
+                                    java.io.InputStream in = c.getContentResolver().openInputStream(uri);
+                                    FileOutputStream os = new FileOutputStream(out);
+                                    byte[] buf = new byte[8192];
+                                    int n;
+                                    while (in != null && (n = in.read(buf)) > 0) {
+                                        os.write(buf, 0, n);
+                                    }
+                                    if (in != null) {
+                                        in.close();
+                                    }
+                                    os.close();
+                                    okp[0] = out.getAbsolutePath();
+                                }
+                            } catch (Throwable t) {
+                                errs[0] = "读取照片失败：" + t.getMessage();
+                            }
+                            latch.countDown();
+                        }
+                    });
+                    a.startActivityForResult(cap, code);
+                } catch (Throwable t) {
+                    errs[0] = "打不开相机：" + t.getMessage();
+                    if (target != null) {
+                        try {
+                            c.getContentResolver().delete(target, null, null);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    latch.countDown();
+                }
+            }
+        });
+        if (!latch.await(120, TimeUnit.SECONDS)) {
+            errs[0] = "等待拍照超时";
+        }
+        reply(b, cbId, okp[0], errs[0]);
+        return ASYNC;
+    }
+
+    private Object screenCapture(final Bridge b, final String cbId, final boolean b64) throws Exception {
+        if (b == null || !(b.act() instanceof Activity)) {
+            throw new KqError("cap.record", "需要从快程序界面里调用读屏");
+        }
+        final Activity a = b.act();
+        final CountDownLatch latch = new CountDownLatch(1);
+        final String[] okp = {null};
+        final String[] errs = {null};
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final MediaProjectionManager mpm = (MediaProjectionManager) c.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                    if (mpm == null) {
+                        errs[0] = "系统不支持录屏授权";
+                        latch.countDown();
+                        return;
+                    }
+                    Intent i = mpm.createScreenCaptureIntent();
+                    int code = Bridge.watch(new Bridge.Waiter() {
+                        @Override
+                        public void on(int c2, int res, Intent data) {
+                            if (res != Activity.RESULT_OK || data == null) {
+                                errs[0] = "用户拒绝了屏幕读取授权";
+                                latch.countDown();
+                                return;
+                            }
+                            KqShotService.start(a, res, data, new KqShotService.Cb() {
+                                @Override
+                                public void done(String path, String err) {
+                                    okp[0] = path;
+                                    errs[0] = err;
+                                    latch.countDown();
+                                }
+                            });
+                        }
+                    });
+                    a.startActivityForResult(i, code);
+                } catch (Throwable t) {
+                    errs[0] = "读屏失败：" + t.getMessage();
+                    latch.countDown();
+                }
+            }
+        });
+        if (!latch.await(45, TimeUnit.SECONDS)) {
+            errs[0] = "等待屏幕授权超时";
+        }
+        if (okp[0] != null) {
+            gate.audit(pkg, "cap.record", "capture", okp[0]);
+        }
+        if (okp[0] != null && b64) {
+            try {
+                File f = new File(okp[0]);
+                byte[] d = new byte[(int) f.length()];
+                FileInputStream in = new FileInputStream(f);
+                int off = 0;
+                while (off < d.length) {
+                    int n = in.read(d, off, d.length - off);
+                    if (n <= 0) {
+                        break;
+                    }
+                    off += n;
+                }
+                in.close();
+                JSONObject o = new JSONObject();
+                o.put("path", okp[0]);
+                o.put("base64", android.util.Base64.encodeToString(d, android.util.Base64.NO_WRAP));
+                b.deliver(cbId, true, o.toString());
+                return ASYNC;
+            } catch (Throwable ignored) {
+            }
+        }
+        reply(b, cbId, okp[0], errs[0]);
+        return ASYNC;
+    }
+
+    private void reply(Bridge b, String cbId, String path, String err) {
+        if (b == null || cbId == null) {
+            return;
+        }
+        try {
+            JSONObject o = new JSONObject();
+            o.put("path", path == null ? "" : path);
+            if (err != null) {
+                o.put("err", err);
+                b.deliver(cbId, false, o.toString());
+            } else {
+                b.deliver(cbId, true, o.toString());
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public boolean can(String key) {
+        return gate.granted(pkg, key);
+    }
+
+    private void need(String key) throws KqError {
+        gate.need(pkg, key);
+    }
+
+    private JSONObject ret() {
+        return new JSONObject();
+    }
+
+    private JSONObject info() throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("id", pkg);
+        o.put("name", KqApp.app.db.get(pkg) != null ? KqApp.app.db.get(pkg).name : pkg);
+        o.put("appDir", appDir().getAbsolutePath());
+        o.put("dataDir", inst.dataDir(pkg).getAbsolutePath());
+        o.put("sharedDir", Environment.getExternalStorageDirectory().getAbsolutePath());
+        o.put("version", com.tyxy.kuai.KqApp.VERSION);
+        JSONArray arr = new JSONArray();
+        for (PermDef d : Catalog.all()) {
+            arr.put(new JSONObject().put("key", d.key).put("name", d.name).put("granted", gate.granted(pkg, d.key)));
+        }
+        o.put("perms", arr);
+        return o;
+    }
+
+    public File appDir() {
+        com.tyxy.kuai.data.Spec s = KqApp.app.db.get(pkg);
+        return s != null && s.dir != null ? new File(s.dir) : new File(c.getFilesDir(), "kqp/" + pkg);
+    }
+
+    private void notify(JSONObject a) throws Exception {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        String id = "kq_" + pkg;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(id, "快程序通知", NotificationManager.IMPORTANCE_DEFAULT);
+            nm.createNotificationChannel(ch);
+        }
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            b = new Notification.Builder(c, id);
+        } else {
+            b = new Notification.Builder(c);
+        }
+        b.setSmallIcon(android.R.drawable.ic_dialog_info);
+        b.setContentTitle(a.optString("title", "快程序"));
+        b.setContentText(a.optString("text", ""));
+        b.setAutoCancel(true);
+        nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+    }
+
+    private void vibrate(int ms) {
+        Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+        if (v != null) {
+            v.vibrate(Math.max(10, Math.min(2000, ms)));
+        }
+    }
+
+    private String clipGet() {
+        ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null || !cm.hasPrimaryClip()) {
+            return "";
+        }
+        ClipData d = cm.getPrimaryClip();
+        if (d.getDescription().hasMimeType("text/plain") || d.getItemCount() > 0) {
+            CharSequence s = d.getItemAt(0).coerceToText(c);
+            return s == null ? "" : s.toString();
+        }
+        return "";
+    }
+
+    private void clipSet(String s) {
+        ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("kq", s));
+        }
+    }
+
+    private void expand() {
+        try {
+            Object sb = c.getSystemService("statusbar");
+            if (sb != null) {
+                sb.getClass().getMethod("expandNotificationsPanel").invoke(sb);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private JSONObject sysInfo() throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("brand", Build.BRAND);
+        o.put("model", Build.MODEL);
+        o.put("manufacturer", Build.MANUFACTURER);
+        o.put("android", Build.VERSION.RELEASE);
+        o.put("sdk", Build.VERSION.SDK_INT);
+        o.put("abi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "");
+        o.put("cores", Runtime.getRuntime().availableProcessors());
+        o.put("heapMb", Runtime.getRuntime().maxMemory() / 1048576);
+        android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am != null) {
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            o.put("memTotalMb", mi.totalMem / 1048576);
+            o.put("memFreeMb", mi.availMem / 1048576);
+            o.put("lowRam", am.isLowRamDevice());
+        }
+        o.put("root", Priv.rootReady());
+        o.put("shizuku", Priv.szGranted());
+        o.put("uid", android.os.Process.myUid());
+        o.put("pkg", c.getPackageName());
+        return o;
+    }
+
+    private void openSetting(String t) {
+        String act = Settings.ACTION_SETTINGS;
+        if (t.equals("wifi")) {
+            act = Settings.ACTION_WIFI_SETTINGS;
+        } else if (t.equals("bluetooth")) {
+            act = Settings.ACTION_BLUETOOTH_SETTINGS;
+        } else if (t.equals("app")) {
+            act = Settings.ACTION_APPLICATION_SETTINGS;
+        } else if (t.equals("display")) {
+            act = Settings.ACTION_DISPLAY_SETTINGS;
+        } else if (t.equals("sound")) {
+            act = Settings.ACTION_SOUND_SETTINGS;
+        } else if (t.equals("storage")) {
+            act = Settings.ACTION_INTERNAL_STORAGE_SETTINGS;
+        } else if (t.equals("battery")) {
+            act = Settings.ACTION_BATTERY_SAVER_SETTINGS;
+        } else if (t.equals("dev")) {
+            act = Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS;
+        } else if (t.equals("home")) {
+            act = Settings.ACTION_HOME_SETTINGS;
+        }
+        try {
+            Intent i = new Intent(act);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private String scope(JSONObject a) {
+        return a.optString("scope", "app");
+    }
+
+    public File resolve(JSONObject a) throws Exception {
+        String s = a.optString("path", "");
+        File base;
+        if (scope(a).equals("shared")) {
+            need("sys.storage");
+            base = Environment.getExternalStorageDirectory();
+        } else {
+            need("cap.file_app");
+            base = inst.dataDir(pkg);
+        }
+        File f = s.startsWith("/") ? new File(s) : new File(base, s);
+        String cp = f.getCanonicalPath();
+        if (!cp.startsWith(base.getCanonicalPath())) {
+            throw new KqError("路径越界：" + s);
+        }
+        return f;
+    }
+
+    private JSONObject list(JSONObject a) throws Exception {
+        File f = resolve(a);
+        JSONArray arr = new JSONArray();
+        File[] cs = f.listFiles();
+        if (cs != null) {
+            for (File x : cs) {
+                JSONObject o = new JSONObject();
+                o.put("name", x.getName());
+                o.put("dir", x.isDirectory());
+                o.put("size", x.length());
+                o.put("time", x.lastModified());
+                arr.put(o);
+            }
+        }
+        return new JSONObject().put("path", f.getAbsolutePath()).put("items", arr);
+    }
+
+    private JSONObject read(JSONObject a) throws Exception {
+        File f = resolve(a);
+        if (!f.exists()) {
+            throw new KqError("文件不存在：" + f.getName());
+        }
+        if (f.length() > 16 * 1024 * 1024) {
+            throw new KqError("文件超过 16MB，请分段读取");
+        }
+        byte[] b = new byte[(int) f.length()];
+        FileInputStream in = new FileInputStream(f);
+        int off = 0;
+        while (off < b.length) {
+            int n = in.read(b, off, b.length - off);
+            if (n <= 0) {
+                break;
+            }
+            off += n;
+        }
+        in.close();
+        JSONObject o = new JSONObject();
+        o.put("size", b.length);
+        o.put("base64", android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP));
+        o.put("text", new String(b, "UTF-8"));
+        return o;
+    }
+
+    private void write(JSONObject a) throws Exception {
+        File f = resolve(a);
+        byte[] data;
+        if (a.has("base64")) {
+            data = android.util.Base64.decode(a.optString("base64", ""), android.util.Base64.NO_WRAP);
+        } else {
+            data = a.optString("data", "").getBytes("UTF-8");
+        }
+        if (data.length > 32 * 1024 * 1024) {
+            throw new KqError("写入超过 32MB");
+        }
+        File p = f.getParentFile();
+        if (p != null && !p.exists()) {
+            p.mkdirs();
+        }
+        FileOutputStream os = new FileOutputStream(f, a.optBoolean("append", false));
+        os.write(data);
+        os.close();
+        gate.audit(pkg, "cap.file_app", "write", f.getAbsolutePath() + " " + data.length + "B");
+    }
+
+    private void del(JSONObject a) throws Exception {
+        File f = resolve(a);
+        if (scope(a).equals("shared")) {
+            need("cap.file_delete");
+        }
+        Installer.rm(f);
+        gate.audit(pkg, "cap.file_delete", "delete", f.getAbsolutePath());
+    }
+
+    private JSONObject http(JSONObject a) throws Exception {
+        String url = a.optString("url", "");
+        if (url.length() == 0) {
+            throw new KqError("缺少 url");
+        }
+        String method = a.optString("method", "GET").toUpperCase();
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setConnectTimeout(a.optInt("connectTimeout", 12000));
+        conn.setReadTimeout(a.optInt("timeout", 20000));
+        conn.setRequestMethod(method);
+        conn.setRequestProperty("User-Agent", "KqFramework/1.0");
+        JSONObject hs = a.optJSONObject("headers");
+        if (hs != null) {
+            Iterator<String> it = hs.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                conn.setRequestProperty(k, hs.optString(k));
+            }
+        }
+        if (!method.equals("GET") && !method.equals("HEAD")) {
+            conn.setDoOutput(true);
+            byte[] body;
+            if (a.has("base64")) {
+                body = android.util.Base64.decode(a.optString("base64", ""), android.util.Base64.NO_WRAP);
+            } else {
+                body = a.optString("body", "").getBytes("UTF-8");
+            }
+            OutputStream os = conn.getOutputStream();
+            os.write(body);
+            os.close();
+        }
+        int code = conn.getResponseCode();
+        InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        if (in != null) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                bo.write(buf, 0, n);
+                if (bo.size() > 8 * 1024 * 1024) {
+                    break;
+                }
+            }
+            in.close();
+        }
+        byte[] rb = bo.toByteArray();
+        JSONObject o = new JSONObject();
+        o.put("code", code);
+        o.put("size", rb.length);
+        o.put("text", new String(rb, "UTF-8"));
+        o.put("base64", android.util.Base64.encodeToString(rb, android.util.Base64.NO_WRAP));
+        JSONObject rh = new JSONObject();
+        for (java.util.Map.Entry<String, List<String>> e : conn.getHeaderFields().entrySet()) {
+            if (e.getKey() != null && e.getValue() != null && e.getValue().size() > 0) {
+                rh.put(e.getKey(), e.getValue().get(0));
+            }
+        }
+        o.put("headers", rh);
+        conn.disconnect();
+        gate.audit(pkg, "cap.net", "http", method + " " + url + " -> " + code);
+        return o;
+    }
+
+    private JSONObject sock(JSONObject a) throws Exception {
+        String host = a.optString("host", "");
+        int port = a.optInt("port", 80);
+        if (host.length() == 0) {
+            throw new KqError("缺少 host");
+        }
+        Socket s = new Socket();
+        s.connect(new InetSocketAddress(host, port), a.optInt("connectTimeout", 10000));
+        s.setSoTimeout(a.optInt("timeout", 8000));
+        if (a.has("data") || a.has("base64")) {
+            byte[] out = a.has("base64")
+                    ? android.util.Base64.decode(a.optString("base64", ""), android.util.Base64.NO_WRAP)
+                    : a.optString("data", "").getBytes("UTF-8");
+            s.getOutputStream().write(out);
+            s.getOutputStream().flush();
+        }
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        try {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = s.getInputStream().read(buf)) > 0) {
+                bo.write(buf, 0, n);
+                if (bo.size() > 2 * 1024 * 1024) {
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        s.close();
+        byte[] rb = bo.toByteArray();
+        return new JSONObject()
+                .put("size", rb.length)
+                .put("text", new String(rb, "UTF-8"))
+                .put("base64", android.util.Base64.encodeToString(rb, android.util.Base64.NO_WRAP))
+                .put("localPort", s.getLocalPort());
+    }
+
+    private JSONArray apps(String filter) throws Exception {
+        PackageManager pm = c.getPackageManager();
+        List<PackageInfo> ps = pm.getInstalledPackages(0);
+        JSONArray arr = new JSONArray();
+        String f = filter.toLowerCase();
+        for (PackageInfo p : ps) {
+            String label = String.valueOf(p.applicationInfo != null ? pm.getApplicationLabel(p.applicationInfo) : p.packageName);
+            if (f.length() > 0 && !label.toLowerCase().contains(f) && !p.packageName.toLowerCase().contains(f)) {
+                continue;
+            }
+            JSONObject o = new JSONObject();
+            o.put("pkg", p.packageName);
+            o.put("name", label);
+            o.put("version", p.versionName);
+            o.put("vcode", p.versionCode);
+            o.put("system", (p.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0);
+            o.put("enabled", p.applicationInfo.enabled);
+            o.put("uid", p.applicationInfo.uid);
+            arr.put(o);
+        }
+        return arr;
+    }
+
+    private void installApk(String path) throws Exception {
+        File f = new File(path);
+        if (!f.exists()) {
+            f = resolve(new JSONObject().put("path", path).put("scope", "shared"));
+        }
+        if (!f.exists()) {
+            throw new KqError("APK 不存在");
+        }
+        Uri u = com.tyxy.kuai.service.KqFiles.uri(f);
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(u, "application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
+    }
+
+    private void uninstallApk(String p) throws Exception {
+        Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + p));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
+    }
+
+    private JSONObject shell(JSONObject a) throws Exception {
+        String cmd = a.optString("cmd", "");
+        if (cmd.length() == 0) {
+            throw new KqError("缺少 cmd");
+        }
+        String via = a.optString("via", "auto");
+        if (via.equals("root")) {
+            need("cap.shell_root");
+        } else if (via.equals("shizuku")) {
+            need("cap.shell_shell");
+        } else if (via.equals("dhizuku")) {
+            need("cap.shell_shell");
+        } else if (via.equals("app")) {
+            need("cap.shell_app");
+        } else {
+            via = null;
+            if (!gate.granted(pkg, "cap.shell_root") && !gate.granted(pkg, "cap.shell_shell") && !gate.granted(pkg, "cap.shell_app")) {
+                throw new KqError("cap.shell_root", "未获得任何命令执行权限");
+            }
+            if (gate.granted(pkg, "cap.shell_root") && Priv.rootReady()) {
+                via = "root";
+            } else if (gate.granted(pkg, "cap.shell_shell") && Priv.szGranted()) {
+                via = "shizuku";
+            } else if (gate.granted(pkg, "cap.shell_shell") && Priv.dzGranted()) {
+                via = "dhizuku";
+            } else if (gate.granted(pkg, "cap.shell_app")) {
+                via = "app";
+            } else {
+                throw new KqError("cap.shell_root", "特权通道不可用，请在「特权通道」中授权 Root 或 Shizuku");
+            }
+        }
+        Priv.R r = Priv.exec(cmd, via, a.optInt("timeout", 20000));
+        gate.audit(pkg, "cap.shell_" + r.via, "exec", cmd + " -> " + r.code);
+        return new JSONObject().put("code", r.code).put("out", r.out).put("err", r.err).put("via", r.via);
+    }
+
+    private String sha(String s) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        byte[] b = md.digest(s.getBytes("UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) {
+            sb.append(String.format("%02x", x));
+        }
+        return sb.toString();
+    }
+
+    public static List<String> split(String s) {
+        List<String> l = new ArrayList<>();
+        BufferedReader r = new BufferedReader(new java.io.StringReader(s == null ? "" : s));
+        try {
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (line.trim().length() > 0) {
+                    l.add(line.trim());
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return l;
+    }
+}

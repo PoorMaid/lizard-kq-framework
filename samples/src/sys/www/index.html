@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>系统管理台</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:transparent;color:#eaf2fa;font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif}
+body{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.head{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,rgba(124,123,255,.55),rgba(59,227,194,.45));border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+.title{font-size:16.5px;font-weight:700;letter-spacing:.3px}
+.sub{font-size:10px;color:#5c6a7e;letter-spacing:1.4px;margin-top:2px}
+.state{margin-left:auto;font-size:11px;padding:6px 11px;border-radius:11px;background:rgba(255,180,87,.12);border:1px solid rgba(255,180,87,.3);color:#ffb457}
+.state.ok{background:rgba(75,227,142,.13);border-color:rgba(75,227,142,.32);color:#4be38e}
+.tabs{display:flex;gap:6px;padding:8px 14px 10px;overflow:auto}
+.tab{flex:0 0 auto;font-size:12.5px;padding:8px 15px;border-radius:13px;color:#94a3b8;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);transition:.18s}
+.tab.on{color:#06231d;background:linear-gradient(135deg,#3be3c2,#35c9ff);border-color:transparent;font-weight:700}
+.pane{flex:1;overflow:auto;padding:0 14px 18px;display:none}
+.pane.on{display:block}
+.card{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:13px 14px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:13px;font-weight:700;color:#eaf2fa}
+.card p{margin:0 0 10px;font-size:11px;color:#94a3b8;line-height:1.55}
+.row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.055)}
+.row:first-of-type{border-top:0}
+.row .k{font-size:12.5px;color:#eaf2fa;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v{font-size:11px;color:#5c6a7e}
+.btn{border:0;border-radius:11px;padding:8px 12px;font-size:11.5px;font-weight:600;color:#06231d;background:linear-gradient(135deg,#3be3c2,#35c9ff)}
+.btn.ghost{background:rgba(255,255,255,.07);color:#cfdcec;border:1px solid rgba(255,255,255,.1)}
+.btn.warn{background:rgba(255,93,126,.16);color:#ff8fa8;border:1px solid rgba(255,93,126,.3)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.search{display:flex;gap:8px;margin-bottom:10px}
+input{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:13px;padding:11px 13px;color:#eaf2fa;font-size:12.5px;outline:0}
+input::placeholder{color:#5c6a7e}
+.out{font-family:ui-monospace,Menlo,monospace;font-size:11px;line-height:1.55;white-space:pre-wrap;word-break:break-all;color:#a9b8c9;max-height:38vh;overflow:auto}
+.list{max-height:none}
+.empty{text-align:center;padding:26px 10px;color:#5c6a7e;font-size:12px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:rgba(10,16,24,.92);border:1px solid rgba(255,255,255,.12);color:#eaf2fa;font-size:12px;padding:10px 16px;border-radius:14px;opacity:0;transition:.22s;pointer-events:none;max-width:82vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.pill{font-size:10px;padding:3px 8px;border-radius:9px;background:rgba(59,227,194,.14);color:#3be3c2;border:1px solid rgba(59,227,194,.25)}
+.pill.off{background:rgba(255,255,255,.05);color:#5c6a7e;border-color:rgba(255,255,255,.08)}
+</style></head>
+<body>
+<div class="head">
+  <div class="logo">蜥</div>
+  <div><div class="title">系统管理台</div><div class="sub">DHIZUKU CONSOLE</div></div>
+  <div class="state" id="state">检测中</div>
+</div>
+<div class="tabs" id="tabs">
+  <div class="tab on" data-p="app">应用</div>
+  <div class="tab" data-p="set">系统设置</div>
+  <div class="tab" data-p="perm">权限授予</div>
+  <div class="tab" data-p="dev">组件与调试</div>
+  <div class="tab" data-p="info">状态信息</div>
+  <div class="tab" data-p="shell">命令</div>
+</div>
+
+<div class="pane on" id="p-app">
+  <div class="search"><input id="q" placeholder="搜索包名或应用名"><button class="btn" id="reload">刷新</button></div>
+  <div class="card" id="applist"><div class="empty">正在读取已安装应用…</div></div>
+</div>
+
+<div class="pane" id="p-set">
+  <div class="card"><h3>屏幕</h3>
+    <p>直接写入系统设置项，改完立即生效，不需要重启。</p>
+    <div class="row"><span class="k">屏幕超时</span><span class="v" id="v-timeout">-</span></div>
+    <div class="grid">
+      <button class="btn ghost" data-timeout="15000">15 秒</button>
+      <button class="btn ghost" data-timeout="30000">30 秒</button>
+      <button class="btn ghost" data-timeout="60000">1 分钟</button>
+      <button class="btn ghost" data-timeout="600000">10 分钟</button>
+    </div>
+    <div class="row"><span class="k">自动旋转</span><span class="v" id="v-rotate">-</span></div>
+    <div class="grid">
+      <button class="btn ghost" id="rot-on">开启</button>
+      <button class="btn ghost" id="rot-off">关闭</button>
+    </div>
+    <div class="row"><span class="k">亮度（0-255）</span><span class="v" id="v-bright">-</span></div>
+    <div class="grid">
+      <button class="btn ghost" data-bright="40">很暗</button>
+      <button class="btn ghost" data-bright="110">适中</button>
+      <button class="btn ghost" data-bright="180">偏亮</button>
+      <button class="btn ghost" data-bright="255">最亮</button>
+    </div>
+  </div>
+  <div class="card"><h3>动画与显示</h3>
+    <div class="row"><span class="k">窗口/过渡/动画时长</span><span class="v" id="v-anim">-</span></div>
+    <div class="grid">
+      <button class="btn ghost" data-anim="0">关闭动画</button>
+      <button class="btn ghost" data-anim="0.5">0.5x</button>
+      <button class="btn ghost" data-anim="1">恢复 1x</button>
+      <button class="btn ghost" id="night">切换深色</button>
+    </div>
+    <div class="row"><span class="k">指针位置 / 触摸反馈</span><span class="v" id="v-pointer">-</span></div>
+    <div class="grid">
+      <button class="btn ghost" id="ptr-on">显示指针</button>
+      <button class="btn ghost" id="ptr-off">关闭</button>
+      <button class="btn ghost" id="touch-on">显示触摸</button>
+      <button class="btn ghost" id="touch-off">关闭</button>
+    </div>
+  </div>
+  <div class="card"><h3>性能与后台</h3>
+    <div class="row"><span class="k">电池优化白名单</span><span class="v">输入包名后加入</span></div>
+    <div class="search"><input id="wl" placeholder="com.example.app"><button class="btn" id="wl-add">加入</button></div>
+    <div class="row"><span class="k">强制 Doze 空闲</span><span class="v">调试后台行为</span></div>
+    <div class="grid">
+      <button class="btn ghost" id="doze-on">进入空闲</button>
+      <button class="btn ghost" id="doze-off">退出空闲</button>
+    </div>
+  </div>
+</div>
+
+<div class="pane" id="p-perm">
+  <div class="card"><h3>运行时权限</h3>
+    <p>以设备所有者身份直接授予或撤销危险权限，不弹系统框。</p>
+    <div class="search"><input id="gp" placeholder="包名，例如 com.example.app"></div>
+    <div class="row"><span class="k">定位</span><span class="v">ACCESS_FINE_LOCATION</span></div>
+    <div class="grid">
+      <button class="btn ghost" data-grant="android.permission.ACCESS_FINE_LOCATION" data-mode="g">授予</button>
+      <button class="btn ghost" data-grant="android.permission.ACCESS_FINE_LOCATION" data-mode="r">撤销</button>
+    </div>
+    <div class="row"><span class="k">相机</span><span class="v">CAMERA</span></div>
+    <div class="grid">
+      <button class="btn ghost" data-grant="android.permission.CAMERA" data-mode="g">授予</button>
+      <button class="btn ghost" data-grant="android.permission.CAMERA" data-mode="r">撤销</button>
+    </div>
+    <div class="row"><span class="k">麦克风</span><span class="v">RECORD_AUDIO</span></div>
+    <div class="grid">
+      <button class="btn ghost" data-grant="android.permission.RECORD_AUDIO" data-mode="g">授予</button>
+      <button class="btn ghost" data-grant="android.permission.RECORD_AUDIO" data-mode="r">撤销</button>
+    </div>
+    <div class="row"><span class="k">后台定位</span><span class="v">ACCESS_BACKGROUND_LOCATION</span></div>
+    <div class="grid">
+      <button class="btn ghost" data-grant="android.permission.ACCESS_BACKGROUND_LOCATION" data-mode="g">授予</button>
+      <button class="btn ghost" data-grant="android.permission.ACCESS_BACKGROUND_LOCATION" data-mode="r">撤销</button>
+    </div>
+  </div>
+  <div class="card"><h3>查看某个包的权限</h3>
+    <div class="search"><input id="qp" placeholder="包名"><button class="btn" id="qrun">查询</button></div>
+    <div class="out" id="qout">等待查询</div>
+  </div>
+</div>
+
+<div class="pane" id="p-dev">
+  <div class="card"><h3>组件开关</h3>
+    <p>停用组件可以隐藏入口或屏蔽广播，操作前确认包名。</p>
+    <div class="search"><input id="cp" placeholder="包名/组件，例如 com.a/.B"><button class="btn" id="cp-off">停用</button></div>
+    <div class="grid">
+      <button class="btn ghost" id="cp-on">启用组件</button>
+      <button class="btn ghost" id="cp-reset">恢复默认</button>
+    </div>
+  </div>
+  <div class="card"><h3>开发者相关</h3>
+    <div class="grid">
+      <button class="btn ghost" id="dev-on">打开开发者选项</button>
+      <button class="btn ghost" id="dev-off">关闭开发者选项</button>
+      <button class="btn ghost" id="usb-on">允许 USB 调试</button>
+      <button class="btn ghost" id="anim-reset">重置动画</button>
+    </div>
+    <div class="row"><span class="k">显示布局边界</span><span class="v">debug.layout</span></div>
+    <div class="grid">
+      <button class="btn ghost" id="lay-on">显示</button>
+      <button class="btn ghost" id="lay-off">隐藏</button>
+    </div>
+  </div>
+  <div class="card"><h3>全局操作</h3>
+    <div class="grid">
+      <button class="btn ghost" id="lock">锁屏</button>
+      <button class="btn ghost" id="shot">截图</button>
+      <button class="btn ghost" id="reboot-ui">重启界面</button>
+      <button class="btn ghost" id="trim">清理后台</button>
+    </div>
+  </div>
+</div>
+
+<div class="pane" id="p-info">
+  <div class="card"><h3>设备</h3><div class="out" id="i-dev">读取中…</div></div>
+  <div class="card"><h3>电池</h3><div class="out" id="i-bat">读取中…</div></div>
+  <div class="card"><h3>存储</h3><div class="out" id="i-df">读取中…</div></div>
+  <div class="card"><h3>网络</h3><div class="out" id="i-net">读取中…</div></div>
+  <div class="card"><h3>Dhizuku</h3><div class="out" id="i-dz">读取中…</div></div>
+  <button class="btn" id="i-reload" style="width:100%">重新读取</button>
+</div>
+
+<div class="pane" id="p-shell">
+  <div class="card"><h3>命令直通</h3>
+    <p>命令以 Dhizuku 通道执行，身份等同 shell（uid 2000）。</p>
+    <div class="search"><input id="cmd" placeholder="pm list packages -3" autocomplete="off"><button class="btn" id="run">运行</button></div>
+    <div class="out" id="cout">就绪</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+var $=function(s){return document.querySelector(s)};
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},1900)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function fail(e){var m=(e&&e.data&&e.data.err)||(e&&e.message)||'未知错误';toast(m);return m}
+async function sh(cmd,via){return await kq.exec(cmd,via||'dhizuku')}
+async function run(cmd){var r=await sh(cmd);if(r.code!==0&&r.err)throw new Error(r.err.trim().split('\n')[0]);return r.out}
+var state={ok:false};
+async function check(){
+  try{
+    var r=await sh('id');
+    var ok=r.out.indexOf('uid=2000')>=0||r.out.indexOf('uid=0')>=0;
+    state.ok=ok;
+    var el=$('#state');
+    el.textContent=ok?'Dhizuku 通道就绪':'通道未授权';
+    el.className='state'+(ok?' ok':'');
+  }catch(e){
+    state.ok=false;
+    var el2=$('#state');el2.textContent='未授权 Dhizuku';el2.className='state';
+  }
+}
+document.getElementById('tabs').addEventListener('click',function(ev){
+  var t=ev.target.closest('.tab');if(!t)return;
+  [].forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.toggle('on',x===t)});
+  [].forEach.call(document.querySelectorAll('.pane'),function(x){x.classList.toggle('on',x.id==='p-'+t.dataset.p)});
+  if(t.dataset.p==='info')loadInfo();
+});
+var apps=[];
+async function loadApps(){
+  var box=$('#applist');
+  box.innerHTML='<div class="empty">正在读取已安装应用…</div>';
+  try{
+    var out=await run('pm list packages -3');
+    var names=out.split('\n').map(function(s){return s.replace('package:','').trim()}).filter(Boolean);
+    apps=names.sort();
+    renderApps();
+  }catch(e){
+    box.innerHTML='<div class="empty">读取失败：'+esc(fail(e))+'<br>请到「我的-特权通道」授权 Dhizuku，并在权限中心给本程序开启 cap.shell_shell 与 cap.pkg_priv</div>';
+  }
+}
+function renderApps(){
+  var q=($('#q').value||'').toLowerCase();
+  var list=apps.filter(function(p){return !q||p.toLowerCase().indexOf(q)>=0});
+  if(!list.length){$('#applist').innerHTML='<div class="empty">没有匹配的应用</div>';return}
+  var h='<h3>第三方应用 '+list.length+' 个</h3><div class="list">';
+  list.slice(0,300).forEach(function(p){
+    h+='<div class="row"><span class="k">'+esc(p)+'</span>'+
+       '<button class="btn ghost" data-act="stop" data-pkg="'+esc(p)+'">停</button>'+
+       '<button class="btn ghost" data-act="dis" data-pkg="'+esc(p)+'">禁</button>'+
+       '<button class="btn ghost" data-act="en" data-pkg="'+esc(p)+'">启</button>'+
+       '<button class="btn warn" data-act="rm" data-pkg="'+esc(p)+'">卸</button></div>';
+  });
+  h+='</div>';
+  $('#applist').innerHTML=h;
+}
+document.getElementById('applist').addEventListener('click',async function(ev){
+  var b=ev.target.closest('button[data-act]');if(!b)return;
+  var p=b.dataset.pkg,a=b.dataset.act,cmd='';
+  if(a==='stop')cmd='am force-stop '+p;
+  if(a==='dis')cmd='pm disable-user --user 0 '+p;
+  if(a==='en')cmd='pm enable '+p;
+  if(a==='rm')cmd='pm uninstall --user 0 '+p;
+  b.disabled=true;
+  try{await run(cmd);toast('已执行 '+p);if(a==='rm'||a==='dis')setTimeout(loadApps,600)}catch(e){toast(fail(e))}
+  b.disabled=false;
+});
+$('#q').addEventListener('input',renderApps);
+$('#reload').addEventListener('click',loadApps);
+async function set(kind,key,val,tip){
+  try{await run('settings put '+kind+' '+key+' '+val);toast(tip||'已设置');refreshSettings()}catch(e){toast(fail(e))}
+}
+function bind(sel,fn){[].forEach.call(document.querySelectorAll(sel),function(b){b.addEventListener('click',function(){fn(b)})})}
+bind('[data-timeout]',function(b){set('system','screen_off_timeout',b.dataset.timeout,'超时 '+Math.round(b.dataset.timeout/1000)+' 秒')});
+bind('[data-bright]',function(b){set('system','screen_brightness',b.dataset.bright,'亮度 '+b.dataset.bright)});
+bind('[data-anim]',function(b){
+  var v=b.dataset.anim;
+  (async function(){
+    try{
+      await run('settings put global window_animation_scale '+v);
+      await run('settings put global transition_animation_scale '+v);
+      await run('settings put global animator_duration_scale '+v);
+      toast('动画 '+v+'x');refreshSettings();
+    }catch(e){toast(fail(e))}
+  })();
+});
+$('#rot-on').onclick=function(){set('system','accelerometer_rotation','1','自动旋转已开启')};
+$('#rot-off').onclick=function(){set('system','accelerometer_rotation','0','自动旋转已关闭')};
+$('#night').onclick=async function(){try{var o=await run('cmd uimode night');var on=o.indexOf('yes')>=0;await run('cmd uimode night '+(on?'no':'yes'));toast('已切到'+(on?'浅色':'深色'));refreshSettings()}catch(e){toast(fail(e))}};
+$('#ptr-on').onclick=function(){set('system','pointer_location','1','已显示指针')};
+$('#ptr-off').onclick=function(){set('system','pointer_location','0','已关闭指针')};
+$('#touch-on').onclick=function(){set('system','show_touches','1','已显示触摸')};
+$('#touch-off').onclick=function(){set('system','show_touches','0','已关闭触摸')};
+$('#wl-add').onclick=async function(){var p=$('#wl').value.trim();if(!p)return toast('先填包名');try{await run('dumpsys deviceidle whitelist +'+p);toast('已加入白名单')}catch(e){toast(fail(e))}};
+$('#doze-on').onclick=async function(){try{await run('dumpsys deviceidle force-idle');toast('已进入 Doze')}catch(e){toast(fail(e))}};
+$('#doze-off').onclick=async function(){try{await run('dumpsys deviceidle unforce');toast('已退出 Doze')}catch(e){toast(fail(e))}};
+async function refreshSettings(){
+  try{
+    var r=await sh('settings get system screen_off_timeout');
+    $('#v-timeout').textContent=(parseInt(r.out)||0)+' ms';
+  }catch(e){}
+  try{
+    var a=await sh('settings get system accelerometer_rotation');
+    $('#v-rotate').textContent=a.out.trim()==='1'?'已开启':'已关闭';
+    var b=await sh('settings get system screen_brightness');
+    $('#v-bright').textContent=b.out.trim();
+    var c=await sh('settings get global window_animation_scale');
+    $('#v-anim').textContent=c.out.trim();
+    var d=await sh('settings get system pointer_location');
+    $('#v-pointer').textContent=d.out.trim()==='1'?'指针已显示':'指针已关闭';
+  }catch(e){}
+}
+bind('[data-grant]',async function(b){
+  var p=$('#gp').value.trim();
+  if(!p)return toast('先填包名');
+  var perm=b.dataset.grant;
+  var cmd=(b.dataset.mode==='g'?'pm grant ':'pm revoke ')+p+' '+perm;
+  b.disabled=true;
+  try{await run(cmd);toast((b.dataset.mode==='g'?'已授予 ':'已撤销 ')+perm.split('.').pop())}catch(e){toast(fail(e))}
+  b.disabled=false;
+});
+$('#qrun').onclick=async function(){
+  var p=$('#qp').value.trim();if(!p)return toast('先填包名');
+  $('#qout').textContent='查询中…';
+  try{
+    var o=await run('dumpsys package '+p);
+    var keep=o.split('\n').filter(function(l){return /granted=|requested permissions|installerPackageName|versionName|firstInstallTime|userId=/.test(l)});
+    $('#qout').textContent=keep.join('\n').slice(0,6000)||'没有可显示的权限行';
+  }catch(e){$('#qout').textContent=fail(e)}
+};
+$('#cp-off').onclick=async function(){
+  var c=$('#cp').value.trim();if(!c)return toast('先填组件');
+  try{await run('pm disable-user --user 0 '+c);toast('组件已停用')}catch(e){toast(fail(e))}
+};
+$('#cp-on').onclick=async function(){
+  var c=$('#cp').value.trim();if(!c)return toast('先填组件');
+  try{await run('pm enable '+c);toast('组件已启用')}catch(e){toast(fail(e))}
+};
+$('#cp-reset').onclick=async function(){
+  var c=$('#cp').value.trim();if(!c)return toast('先填组件');
+  try{await run('pm default-state '+c);toast('已恢复默认')}catch(e){toast(fail(e))}
+};
+$('#dev-on').onclick=function(){set('global','development_settings_enabled','1','开发者选项已打开')};
+$('#dev-off').onclick=function(){set('global','development_settings_enabled','0','开发者选项已关闭')};
+$('#usb-on').onclick=function(){set('global','adb_enabled','1','USB 调试已允许')};
+$('#anim-reset').onclick=function(){
+  (async function(){
+    try{
+      await run('settings put global window_animation_scale 1');
+      await run('settings put global transition_animation_scale 1');
+      await run('settings put global animator_duration_scale 1');
+      toast('动画已重置');
+    }catch(e){toast(fail(e))}
+  })();
+};
+$('#lay-on').onclick=function(){set('system','debug.layout','true','已显示布局边界')};
+$('#lay-off').onclick=function(){set('system','debug.layout','false','已隐藏布局边界')};
+$('#lock').onclick=async function(){try{await run('input keyevent 26');toast('已锁屏')}catch(e){toast(fail(e))}};
+$('#shot').onclick=async function(){
+  try{
+    var p='/sdcard/Pictures/kq-shot-'+Date.now()+'.png';
+    await run('screencap -p '+p);
+    toast('已保存到 '+p);
+  }catch(e){toast(fail(e))}
+};
+$('#reboot-ui').onclick=async function(){try{await run('pkill -f com.android.systemui');toast('界面服务已重启')}catch(e){toast(fail(e))}};
+$('#trim').onclick=async function(){try{await run('am kill-all');toast('已清理后台')}catch(e){toast(fail(e))}};
+var infoLoaded=false;
+async function loadInfo(){
+  if(infoLoaded)return;infoLoaded=true;
+  var map={'#i-dev':'getprop ro.product.brand; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk; getprop ro.product.cpu.abi','#i-bat':'dumpsys battery','#i-df':'df -h /data /storage/emulated/0','#i-net':'ip addr show wlan0; ip route','#i-dz':'pm list packages com.rosan.dhizuku; dumpsys device_policy | head -30'};
+  Object.keys(map).forEach(function(k){
+    sh(map[k]).then(function(r){$(k).textContent=((r.out||'')+(r.err||'' )||'无输出').slice(0,2500)}).catch(function(e){$(k).textContent=fail(e)});
+  });
+}
+$('#i-reload').onclick=function(){infoLoaded=false;loadInfo()};
+$('#run').onclick=async function(){
+  var c=$('#cmd').value.trim();if(!c)return;
+  $('#cout').textContent='$ '+c+'\n';
+  try{
+    var r=await sh(c);
+    $('#cout').textContent+=(r.out||'')+(r.err?('\n[stderr] '+r.err):'')+'\n[exit '+r.code+' · '+r.via+']';
+  }catch(e){$('#cout').textContent+=fail(e)}
+};
+$('#cmd').addEventListener('keydown',function(e){if(e.key==='Enter')$('#run').click()});
+(async function(){
+  await check();
+  if(state.ok){loadApps();refreshSettings()}
+  else{
+    $('#applist').innerHTML='<div class="empty">Dhizuku 通道还没授权。<br>1. 安装 Dhizuku 并把它设为设备所有者<br>2. 回到框架「我的 - 特权通道」点申请<br>3. 在「权限中心」给本程序开启 cap.shell_shell 与 cap.pkg_priv</div>';
+  }
+})();
+</script>
+</body></html>

@@ -1,0 +1,17 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.kq.sys",
+  "name": "系统管理台",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴",
+  "desc": "靠 Dhizuku 设备所有者权限管理系统应用、运行时权限与全局设置",
+  "category": "系统",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {"orientation": "portrait", "theme": "dark", "immersive": true},
+  "permissions": ["cap.shell_shell", "cap.shell_app", "cap.app_list", "cap.app_uninstall", "cap.app_stop", "cap.pkg_priv", "cap.sysinfo", "cap.settings", "sys.write_settings", "cap.ui", "cap.clip_write", "cap.clip_read"],
+  "suggest": ["cap.shell_shell", "cap.pkg_priv", "cap.app_stop", "cap.app_uninstall", "cap.ui", "cap.clip_write"],
+  "minHost": 1
+}
