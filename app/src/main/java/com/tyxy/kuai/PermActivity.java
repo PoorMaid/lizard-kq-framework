@@ -40,6 +40,21 @@ public class PermActivity extends KqAct {
     }
 
     private void build() {
+        try {
+            buildInner();
+        } catch (Throwable t) {
+            com.tyxy.kuai.KqApp.crash(t, "权限中心");
+            col.removeAllViews();
+            col.addView(com.tyxy.kuai.ui.Err.card(this, t, new Runnable() {
+                @Override
+                public void run() {
+                    build();
+                }
+            }));
+        }
+    }
+
+    private void buildInner() {
         col.removeAllViews();
         List<Spec> apps = KqApp.app.installer.list();
         Card tip = new Card(this, 20, 14);

@@ -42,7 +42,7 @@ public class StoreView extends P {
     }
 
     @Override
-    public void refresh() {
+    protected void render() {
         col.removeAllViews();
         col.addView(importCard());
         col.addView(U.section(act, "内置示例"));

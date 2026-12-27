@@ -37,6 +37,10 @@ public class MainActivity extends KqAct {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(header());
+        View safe = safeBar();
+        if (safe != null) {
+            col.addView(safe);
+        }
         box = new FrameLayout(this);
         col.addView(box, new LinearLayout.LayoutParams(-1, 0, 1f));
         FrameLayout navBox = new FrameLayout(this);
@@ -53,6 +57,32 @@ public class MainActivity extends KqAct {
         col.addView(navBox, new LinearLayout.LayoutParams(-1, T.dp(this, 76) + navH));
         host.addView(col, new FrameLayout.LayoutParams(-1, -1));
         show(0, false);
+    }
+
+    private View safeBar() {
+        if (!com.tyxy.kuai.core.Prefs.safeMode()) {
+            return null;
+        }
+        LinearLayout h = new LinearLayout(this);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(T.dp(this, 16), T.dp(this, 8), T.dp(this, 16), T.dp(this, 8));
+        TextView t = T.text(this, "稳定模式：上次启动不完整，已自动关掉动画与极光", 10.5f, T.WARN, false);
+        h.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView b = T.text(this, "恢复", 11, T.ACCENT, true);
+        b.setPadding(T.dp(this, 10), T.dp(this, 5), T.dp(this, 10), T.dp(this, 5));
+        GlassBg g = GlassBg.accent(T.ACCENT);
+        g.radius = T.dp(this, 11);
+        b.setBackground(g);
+        b.setClickable(true);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                com.tyxy.kuai.core.Prefs.safeOff();
+                recreate();
+            }
+        });
+        h.addView(b);
+        return h;
     }
 
     private View header() {
@@ -108,12 +138,8 @@ public class MainActivity extends KqAct {
                 pages[i] = create(i);
             }
             box.removeAllViews();
+            com.tyxy.kuai.core.Vw.add(box, pages[i], new FrameLayout.LayoutParams(-1, -1));
             View v = pages[i];
-            ViewParent p = v.getParent();
-            if (p instanceof ViewGroup) {
-                ((ViewGroup) p).removeView(v);
-            }
-            box.addView(v, new FrameLayout.LayoutParams(-1, -1));
             if (animate) {
                 v.setAlpha(0f);
                 v.setTranslationY(T.dp(this, 10));

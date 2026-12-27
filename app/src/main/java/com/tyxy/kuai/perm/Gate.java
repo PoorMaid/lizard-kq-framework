@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.tyxy.kuai.data.Db;
 import com.tyxy.kuai.data.Spec;
+import com.tyxy.kuai.perm.HostPerms;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +89,22 @@ public class Gate {
                 set(s.id, k, true);
             }
         }
+    }
+
+    public java.util.List<String> oneTap(Spec s) {
+        java.util.List<String> blocked = new java.util.ArrayList<>();
+        for (String k : s.perms) {
+            PermDef d = Catalog.byKey(k);
+            if (d == null) {
+                continue;
+            }
+            if (!HostPerms.granted(c, d)) {
+                blocked.add(k);
+                continue;
+            }
+            set(s.id, k, true);
+        }
+        return blocked;
     }
 
     public void grantAll(Spec s, boolean onlyLow) {

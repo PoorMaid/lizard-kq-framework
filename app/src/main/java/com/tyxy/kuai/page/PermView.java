@@ -41,7 +41,7 @@ public class PermView extends P {
     }
 
     @Override
-    public void refresh() {
+    protected void render() {
         col.removeAllViews();
         int total = Catalog.count();
         int on = 0;
@@ -329,6 +329,14 @@ public class PermView extends P {
         sub.setPadding(0, T.dp(act, 2), 0, 0);
         mid.addView(sub);
         h.addView(mid, mlp);
+        h.addView(U.button(act, "一键", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                java.util.List<String> blocked = KqApp.app.gate.oneTap(s);
+                act.toast(blocked.isEmpty() ? "已按声明全部开启" : ("有 " + blocked.size() + " 项要先给框架本体授权"));
+                refresh();
+            }
+        }));
         h.addView(T.text(act, "›", 18, T.FAINT, false));
         c.addView(h);
         return c;

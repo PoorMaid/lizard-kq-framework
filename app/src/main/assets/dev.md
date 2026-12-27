@@ -1,5 +1,13 @@
 # 打包与开发指南
 
+## 0. 线程规则（1.4.0 强制）
+
+原生快程序的入口在 **主线程** 被调用，`onCreate(Context, KqContext)` 可以直接创建 View、WebView、对话框。
+
+- 不要在 `onCreate` 里做耗时操作，需要时自己开线程，回到主线程再改 UI。
+- `kqContext.call()` 在主线程调用 `shell` / `http` / `socket` / `vpn` 这类阻塞接口会直接抛出异常（防止界面卡死与 ANR），这些调用请放到子线程。
+- Web 型快程序不受影响，`kqNative.call` 本身返回 Promise。
+
 ## 1. 目录模板
 
 ```

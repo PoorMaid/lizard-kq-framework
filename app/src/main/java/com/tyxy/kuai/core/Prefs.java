@@ -109,6 +109,16 @@ public class Prefs {
         }
     }
 
+    public static boolean safeMode() {
+        return badBoot() > 0;
+    }
+
+    public static void safeOff() {
+        badBootClear();
+        anim(true);
+        aurora(true);
+    }
+
     public static long badBootClear() {
         put("bad_boot", 0);
         return 0;

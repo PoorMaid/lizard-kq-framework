@@ -80,42 +80,55 @@ public class NativeProgramActivity extends KqAct {
     }
 
     private void run() {
-        new Thread(new Runnable() {
+        com.tyxy.kuai.core.Task.io(new Runnable() {
             @Override
             public void run() {
+                Class<?> loaded = null;
                 String err = null;
-                View v = null;
                 try {
                     File dir = new File(spec.dir);
                     DexClassLoader cl = new DexClassLoader(new File(dir, "classes.dex").getAbsolutePath(), dir.getAbsolutePath(), null, getClassLoader());
-                    Class<?> k = cl.loadClass(spec.entry);
-                    final IKqProgram p = (IKqProgram) k.newInstance();
-                    KqContext ctx = new KqContext(spec.id, spec.name, spec.dir, KqApp.app.installer.dataDir(spec.id).getAbsolutePath(), new KqContext.Caller() {
-                        @Override
-                        public String call(String api, String json) throws Exception {
-                            Object r = new Api(NativeProgramActivity.this, spec.id).call(apiU(api), new org.json.JSONObject(json));
-                            return r.toString();
-                        }
-                    });
-                    v = p.onCreate(NativeProgramActivity.this, ctx);
-                    prog = p;
+                    loaded = cl.loadClass(spec.entry);
                 } catch (Throwable t) {
                     err = t.getClass().getSimpleName() + "：" + t.getMessage();
                 }
-                final View fv = v;
+                final Class<?> k = loaded;
                 final String fe = err;
-                runOnUiThread(new Runnable() {
+                com.tyxy.kuai.core.Task.ui(new Runnable() {
                     @Override
                     public void run() {
-                        if (fe != null) {
-                            box.addView(errView(fe));
-                        } else if (fv != null) {
-                            box.addView(fv, new FrameLayout.LayoutParams(-1, -1));
+                        if (fe != null || k == null) {
+                            box.addView(errView(fe == null ? "入口类加载失败" : fe));
+                            return;
+                        }
+                        try {
+                            IKqProgram p = (IKqProgram) k.newInstance();
+                            KqContext ctx = new KqContext(spec.id, spec.name, spec.dir, KqApp.app.installer.dataDir(spec.id).getAbsolutePath(), new KqContext.Caller() {
+                                @Override
+                                public String call(String api, String json) throws Exception {
+                                    String a = api == null ? "" : api;
+                                    if (com.tyxy.kuai.core.Task.main() && (a.indexOf("shell") >= 0 || a.indexOf("http") >= 0 || a.indexOf("socket") >= 0 || a.indexOf("vpn") >= 0)) {
+                                        throw new Exception("主线程不能调用阻塞接口 " + a + "，请放到子线程里调用");
+                                    }
+                                    Object r = new Api(NativeProgramActivity.this, spec.id).call(apiU(api), new org.json.JSONObject(json));
+                                    return r == null ? "" : r.toString();
+                                }
+                            });
+                            View v = p.onCreate(NativeProgramActivity.this, ctx);
+                            prog = p;
+                            if (v == null) {
+                                box.addView(errView("入口类 onCreate 返回了空视图"));
+                            } else {
+                                box.addView(v, new FrameLayout.LayoutParams(-1, -1));
+                            }
+                        } catch (Throwable t) {
+                            KqApp.crash(t, "原生快程序 onCreate");
+                            box.addView(errView(t.getClass().getSimpleName() + "：" + t.getMessage()));
                         }
                     }
                 });
             }
-        }).start();
+        });
     }
 
     private String apiU(String api) {

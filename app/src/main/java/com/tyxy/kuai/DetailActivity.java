@@ -54,6 +54,30 @@ public class DetailActivity extends KqAct {
     }
 
     private void build() {
+        try {
+            buildInner();
+        } catch (Throwable t) {
+            KqApp.crash(t, "详情页");
+            col.removeAllViews();
+            Card c = new Card(this, 22, 16);
+            c.noPress();
+            LinearLayout v = new LinearLayout(this);
+            v.setOrientation(LinearLayout.VERTICAL);
+            v.addView(T.text(this, "这一页没能画出来", 15, T.DANGER, true));
+            v.addView(U.mono(this, MainActivity.trace(t), 9.5f, T.FAINT));
+            v.addView(T.space(this, 10));
+            v.addView(U.button(this, "重试", true, T.ACCENT, new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    build();
+                }
+            }));
+            c.addView(v);
+            col.addView(c);
+        }
+    }
+
+    private void buildInner() {
         col.removeAllViews();
         col.addView(hero());
         col.addView(T.space(this, 12));
@@ -98,18 +122,16 @@ public class DetailActivity extends KqAct {
         tags.addView(U.chip(this, KqApp.app.gate.count(spec.id) + " 项已开", T.OK), clp);
         v.addView(tags);
         h.addView(v, vlp);
-        c.addView(h);
         TextView desc = T.text(this, spec.desc.length() == 0 ? "（作者没有填写简介）" : spec.desc, 11.5f, T.DIM, false);
         desc.setPadding(0, T.dp(this, 12), 0, 0);
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.addView(h);
+        com.tyxy.kuai.core.Vw.add(wrap, h);
         wrap.addView(desc);
         TextView meta = T.text(this, spec.id + "  ·  " + (spec.size / 1024) + " KB  ·  SHA256 " + (spec.sha.length() > 16 ? spec.sha.substring(0, 16) : spec.sha) + "…", 9.5f, T.FAINT, false);
         meta.setPadding(0, T.dp(this, 8), 0, 0);
         wrap.addView(meta);
-        c.removeAllViews();
-        c.addView(wrap);
+        com.tyxy.kuai.core.Vw.add(c, wrap);
         return c;
     }
 
@@ -142,6 +164,13 @@ public class DetailActivity extends KqAct {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.addView(h);
+        wrap.addView(T.space(this, 10));
+        wrap.addView(U.button(this, "一键授权（按声明全部开启）", true, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                oneTap();
+            }
+        }));
         wrap.addView(T.space(this, 10));
         wrap.addView(U.button(this, "添加到桌面", false, T.ACCENT2, new View.OnClickListener() {
             @Override
@@ -249,6 +278,37 @@ public class DetailActivity extends KqAct {
             }
         });
         return c;
+    }
+
+    private void oneTap() {
+        final java.util.List<String> blocked = KqApp.app.gate.oneTap(spec);
+        int total = spec.perms.size();
+        int ok = total - blocked.size();
+        StringBuilder sb = new StringBuilder();
+        sb.append("已开启 ").append(ok).append(" / ").append(total).append(" 项。");
+        if (!blocked.isEmpty()) {
+            sb.append("\n\n下面这些项框架本体还没拿到系统权限，先给框架授权才能放开：\n");
+            for (String k : blocked) {
+                PermDef d = Catalog.byKey(k);
+                sb.append("· ").append(d == null ? k : d.name).append('\n');
+            }
+        }
+        if (total == 0) {
+            sb.setLength(0);
+            sb.append("该程序没有声明任何权限。");
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("一键授权")
+                .setMessage(sb.toString())
+                .setPositiveButton("去权限中心", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d2, int w) {
+                        startActivity(new Intent(DetailActivity.this, PermActivity.class));
+                    }
+                })
+                .setNegativeButton("好", null)
+                .show();
+        build();
     }
 
     private void confirmUninstall() {

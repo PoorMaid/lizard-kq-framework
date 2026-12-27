@@ -54,6 +54,16 @@ public class SpecActivity extends KqAct {
     }
 
     private void load(int tab) {
+        try {
+            loadInner(tab);
+        } catch (Throwable t) {
+            com.tyxy.kuai.KqApp.crash(t, "规范页");
+            toast("规范页渲染出错，已记录到崩溃记录");
+            body.setText(MainActivity.trace(t));
+        }
+    }
+
+    private void loadInner(int tab) {
         tab1.setTextColor(tab == 0 ? T.TEXT : T.DIM);
         tab2.setTextColor(tab == 1 ? T.TEXT : T.DIM);
         tab1.setBackground(tab == 0 ? com.tyxy.kuai.ui.GlassBg.accent(T.ACCENT).round(T.dp(this, 14)) : com.tyxy.kuai.ui.GlassBg.soft().round(T.dp(this, 14)));

@@ -32,7 +32,7 @@ public class MeView extends P {
     }
 
     @Override
-    public void refresh() {
+    protected void render() {
         col.removeAllViews();
         col.addView(privCard());
         col.addView(T.space(act, 12));

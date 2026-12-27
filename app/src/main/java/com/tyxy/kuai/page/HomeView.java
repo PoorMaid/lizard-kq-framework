@@ -31,7 +31,7 @@ public class HomeView extends P {
     }
 
     @Override
-    public void refresh() {
+    protected void render() {
         col.removeAllViews();
         List<Spec> apps = KqApp.app.installer.list();
         int granted = 0;

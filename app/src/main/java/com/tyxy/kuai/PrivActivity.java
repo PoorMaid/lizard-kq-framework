@@ -41,6 +41,21 @@ public class PrivActivity extends KqAct {
     }
 
     private void build() {
+        try {
+            buildInner();
+        } catch (Throwable t) {
+            com.tyxy.kuai.KqApp.crash(t, "特权通道");
+            col.removeAllViews();
+            col.addView(com.tyxy.kuai.ui.Err.card(this, t, new Runnable() {
+                @Override
+                public void run() {
+                    build();
+                }
+            }));
+        }
+    }
+
+    private void buildInner() {
         col.removeAllViews();
         boolean rOk = Priv.rootReady();
         col.addView(card("Root", rOk ? "已获得 uid 0" : Priv.rootText(), rOk, rOk ? "重新检测" : "用 Root 授权",
