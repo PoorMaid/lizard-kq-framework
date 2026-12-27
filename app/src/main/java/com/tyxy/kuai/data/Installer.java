@@ -42,6 +42,99 @@ public class Installer {
         return Paths.dataOf(c, pkg);
     }
 
+    public boolean has(String pkg) {
+        try {
+            return pkg != null && db.get(pkg) != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public Result registerDir(File dir) throws Exception {
+        if (dir == null || !dir.isDirectory()) {
+            throw new Exception("程序目录不存在");
+        }
+        String base = root().getCanonicalPath();
+        String me = dir.getCanonicalPath();
+        if (!me.startsWith(base)) {
+            throw new Exception("只能登记框架自己目录下的程序");
+        }
+        File man = new File(dir, "manifest.json");
+        if (!man.isFile()) {
+            throw new Exception("目录里没有 manifest.json");
+        }
+        java.io.FileInputStream in = new java.io.FileInputStream(man);
+        String json = readAll(in);
+        in.close();
+        Parser.Result pr = Parser.parse(json);
+        Spec s = pr.spec;
+        if (db.get(s.id) != null) {
+            throw new Exception("已经装过 " + s.id + "，换一个包名");
+        }
+        if (s.type.equals("web")) {
+            if (!new File(dir, s.entry).isFile()) {
+                throw new Exception("入口页面不存在：" + s.entry);
+            }
+        } else if (!new File(dir, "classes.dex").isFile()) {
+            throw new Exception("原生程序缺少 classes.dex，先在电脑上编译");
+        }
+        s.dir = dir.getAbsolutePath();
+        s.size = size(dir);
+        s.sha = fingerprint(dir);
+        s.installed = System.currentTimeMillis();
+        s.enabled = true;
+        s.raw = json;
+        db.save(s);
+        Result r = new Result();
+        r.spec = s;
+        r.warn = pr.warn;
+        r.update = false;
+        return r;
+    }
+
+    public static String fingerprint(File dir) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            java.util.ArrayList<String> names = new java.util.ArrayList<>();
+            collect(dir, "", names);
+            java.util.Collections.sort(names);
+            byte[] buf = new byte[32768];
+            for (String rel : names) {
+                File f = new File(dir, rel);
+                md.update(rel.getBytes("UTF-8"));
+                md.update((byte) 0);
+                long len = f.length();
+                for (int i = 0; i < 8; i++) {
+                    md.update((byte) ((len >>> (i * 8)) & 0xff));
+                }
+                java.io.FileInputStream in = new java.io.FileInputStream(f);
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    md.update(buf, 0, n);
+                }
+                in.close();
+            }
+            return hex(md.digest());
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static void collect(File dir, String prefix, List<String> out) {
+        File[] fs = dir.listFiles();
+        if (fs == null) {
+            return;
+        }
+        for (File f : fs) {
+            String rel = prefix.length() == 0 ? f.getName() : prefix + "/" + f.getName();
+            if (f.isDirectory()) {
+                collect(f, rel, out);
+            } else {
+                out.add(rel);
+            }
+        }
+    }
+
     public Result install(File zip) throws Exception {
         return install(zip, false);
     }
@@ -373,24 +466,6 @@ public class Installer {
             zo.close();
         }
         return out;
-    }
-
-    public Result installAsset(String name) throws Exception {
-        File tmp = new File(Paths.tmp(c), "asset_" + System.currentTimeMillis() + ".kqpg");
-        InputStream in = c.getAssets().open(name);
-        FileOutputStream os = new FileOutputStream(tmp);
-        byte[] b = new byte[32768];
-        int n;
-        while ((n = in.read(b)) > 0) {
-            os.write(b, 0, n);
-        }
-        os.close();
-        in.close();
-        try {
-            return install(tmp);
-        } finally {
-            tmp.delete();
-        }
     }
 
     public void uninstall(String pkg) {

@@ -70,6 +70,21 @@ public class HomeView extends P {
         TextView sec = U.section(act, "已安装快程序");
         head.addView(sec, new LinearLayout.LayoutParams(0, -2, 1f));
         countView = T.text(act, apps.size() + " 个", 11, T.FAINT, false);
+        TextView add = T.text(act, "＋ 新建", 11, T.ACCENT, true);
+        add.setPadding(T.dp(act, 10), T.dp(act, 4), T.dp(act, 10), T.dp(act, 4));
+        GlassBg ag = GlassBg.accent(T.ACCENT);
+        ag.radius = T.dp(act, 11);
+        add.setBackground(ag);
+        add.setClickable(true);
+        add.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                newProgram();
+            }
+        });
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
+        alp.rightMargin = T.dp(act, 10);
+        head.addView(add, alp);
         head.addView(countView);
         col.addView(head);
         if (apps.isEmpty()) {
@@ -368,7 +383,7 @@ public class HomeView extends P {
         TextView t = T.text(act, "还没有安装快程序", 15, T.TEXT, true);
         t.setPadding(0, T.dp(act, 12), 0, 0);
         v.addView(t);
-        TextView s = T.text(act, "到「安装」页导入 .kqpg 包，或一键安装内置示例：终端、文件管家、应用管理、便签、浏览器。", 12, T.DIM, false);
+        TextView s = T.text(act, "从「安装」页挑一个 .kqpg 装进来，或者直接从模板新建一个——建好就能跑。示例程序在交付包的 示例程序/ 目录里。", 12, T.DIM, false);
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
@@ -380,8 +395,179 @@ public class HomeView extends P {
                 }
             }
         }));
+        TextView mk = T.text(act, "或者从模板新建一个，建好立刻能跑 ›", 12, T.ACCENT2, true);
+        mk.setGravity(Gravity.CENTER);
+        mk.setPadding(0, T.dp(act, 14), 0, 0);
+        mk.setClickable(true);
+        mk.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                newProgram();
+            }
+        });
+        v.addView(mk);
         c.addView(v);
         return c;
+    }
+
+    private void newProgram() {
+        final com.tyxy.kuai.data.Scaffold sc = new com.tyxy.kuai.data.Scaffold(act, KqApp.app.installer);
+        final java.util.List<com.tyxy.kuai.data.Scaffold.Kind> ks = sc.kinds();
+        if (ks.isEmpty()) {
+            act.toast("模板没打进安装包里，重新装一次框架");
+            return;
+        }
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(T.dp(act, 18), T.dp(act, 6), T.dp(act, 18), 0);
+        box.addView(T.text(act, "选一个起点，名字和包名都能改。建好就是一个普通快程序，能改、能删、能导出。", 11, T.DIM, false));
+
+        LinearLayout chips = new LinearLayout(act);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setPadding(0, T.dp(act, 10), 0, T.dp(act, 2));
+        final int[] pick = {0};
+        final TextView[] chipViews = new TextView[ks.size()];
+        for (int i = 0; i < ks.size(); i++) {
+            final int idx = i;
+            TextView cb = T.text(act, ks.get(i).label, 11, T.DIM, true);
+            cb.setPadding(T.dp(act, 11), T.dp(act, 6), T.dp(act, 11), T.dp(act, 6));
+            cb.setClickable(true);
+            cb.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    pick[0] = idx;
+                    for (int j = 0; j < chipViews.length; j++) {
+                        paintChip(chipViews[j], j == pick[0]);
+                    }
+                }
+            });
+            chipViews[i] = cb;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = T.dp(act, 8);
+            chips.addView(cb, lp);
+        }
+        box.addView(chips);
+
+        final android.widget.EditText nameF = U.field(act, "名字，例如 记账本");
+        final android.widget.EditText pkgF = U.field(act, "包名，例如 com.tyxy.kq.jizhang");
+        box.addView(T.space(act, 10));
+        box.addView(boxed(nameF));
+        box.addView(T.space(act, 10));
+        box.addView(boxed(pkgF));
+        TextView hint = T.text(act, "包名决定它和别的程序会不会撞车，装过就占住了，建完不能改。", 10, T.FAINT, false);
+        hint.setPadding(T.dp(act, 4), T.dp(act, 8), 0, 0);
+        box.addView(hint);
+
+        final String[] auto = {sc.freePkg("我的程序")};
+        final boolean[] locked = {false};
+        nameF.setText("我的程序");
+        pkgF.setText(auto[0]);
+        nameF.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                if (locked[0]) {
+                    return;
+                }
+                auto[0] = sc.freePkg(e == null ? "" : e.toString());
+                pkgF.setText(auto[0]);
+            }
+        });
+        pkgF.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                String t = e == null ? "" : e.toString().trim();
+                if (!t.equals(auto[0])) {
+                    locked[0] = true;
+                }
+            }
+        });
+
+        paintChip(chipViews[0], true);
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(act)
+                .setTitle("从模板新建程序")
+                .setView(box)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("创建", null)
+                .create();
+        dlg.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(android.content.DialogInterface d) {
+                android.widget.Button ok = ((android.app.AlertDialog) d).getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+                ok.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        final android.widget.Button btn = (android.widget.Button) v;
+                        final String np = nameF.getText().toString().trim();
+                        final String pp = pkgF.getText().toString().trim();
+                        final String kid = ks.get(pick[0]).id;
+                        btn.setEnabled(false);
+                        btn.setText("创建中…");
+                        com.tyxy.kuai.core.Task.io(new Runnable() {
+                            @Override
+                            public void run() {
+                                String err = null;
+                                com.tyxy.kuai.data.Scaffold.Result r = null;
+                                try {
+                                    r = sc.create(kid, pp, np, "");
+                                } catch (Throwable t) {
+                                    err = t.getMessage() == null ? "创建失败，看看名字和包名" : t.getMessage();
+                                }
+                                final String fe = err;
+                                final com.tyxy.kuai.data.Scaffold.Result fr = r;
+                                com.tyxy.kuai.core.Task.ui(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        btn.setEnabled(true);
+                                        btn.setText("创建");
+                                        if (fe != null) {
+                                            act.toast(fe);
+                                            return;
+                                        }
+                                        dlg.dismiss();
+                                        refresh();
+                                        act.toast("已创建「" + fr.spec.name + "」" + (fr.suggested ? "，模板建议的权限也一并开好了" : "") + "，点开试试");
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        dlg.show();
+    }
+
+    private void paintChip(TextView v, boolean on) {
+        v.setTextColor(on ? 0xFF04120F : T.DIM);
+        GlassBg g = on ? GlassBg.solid(T.alpha(T.ACCENT, 240), T.alpha(T.ACCENT, 255)) : GlassBg.card();
+        g.radius = T.dp(act, 12);
+        v.setBackground(g);
+    }
+
+    private View boxed(android.widget.EditText e) {
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GlassBg g = GlassBg.card();
+        g.radius = T.dp(act, 14);
+        box.setBackground(g);
+        box.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        return box;
     }
 
     private void menu(final Spec s) {

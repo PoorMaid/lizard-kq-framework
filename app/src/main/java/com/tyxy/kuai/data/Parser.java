@@ -124,8 +124,8 @@ public class Parser {
         b.append("  \"type\": \"web\",\n");
         b.append("  \"entry\": \"www/index.html\",\n");
         b.append("  \"window\": {\"orientation\": \"portrait\", \"theme\": \"dark\", \"immersive\": true},\n");
-        b.append("  \"permissions\": [\"cap.net\", \"cap.file\", \"cap.ui\"],\n");
-        b.append("  \"suggest\": [\"cap.net\"],\n");
+        b.append("  \"permissions\": [\"cap.net\", \"cap.file_app\", \"cap.ui\"],\n");
+        b.append("  \"suggest\": [\"cap.net\", \"cap.file_app\"],\n");
         b.append("  \"minHost\": 1,\n");
         b.append("  \"homepage\": \"\"\n");
         b.append("}\n");
