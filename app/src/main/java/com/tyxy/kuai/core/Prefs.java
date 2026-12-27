@@ -70,6 +70,18 @@ public class Prefs {
         put("aurora", v);
     }
 
+    public static boolean bigRead() {
+        return b("bigread", false);
+    }
+
+    public static void bigRead(boolean v) {
+        put("bigread", v);
+    }
+
+    public static long readCap() {
+        return bigRead() ? 192L * 1024 * 1024 : 16L * 1024 * 1024;
+    }
+
     public static int glass() {
         return i("glass", 1);
     }

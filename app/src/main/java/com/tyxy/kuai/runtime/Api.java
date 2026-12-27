@@ -672,24 +672,58 @@ public class Api {
         if (!f.exists()) {
             throw new KqError("文件不存在：" + f.getName());
         }
-        if (f.length() > 16 * 1024 * 1024) {
-            throw new KqError("文件超过 16MB，请分段读取");
+        long total = f.length();
+        long cap = com.tyxy.kuai.core.Prefs.readCap();
+        long off = Math.max(0, a.optLong("offset", 0));
+        if (off > total) {
+            off = total;
         }
-        byte[] b = new byte[(int) f.length()];
-        FileInputStream in = new FileInputStream(f);
-        int off = 0;
-        while (off < b.length) {
-            int n = in.read(b, off, b.length - off);
+        if (a.optBoolean("meta", false)) {
+            JSONObject m = new JSONObject();
+            m.put("size", total);
+            m.put("total", total);
+            m.put("offset", off);
+            m.put("cap", cap);
+            m.put("big", com.tyxy.kuai.core.Prefs.bigRead());
+            return m;
+        }
+        long want = a.has("length") ? a.optLong("length", 0) : (total - off);
+        if (want <= 0) {
+            want = total - off;
+        }
+        if (want > cap) {
+            throw new KqError("单次最多读 " + (cap / 1024 / 1024) + "MB，本次要读 " + (want / 1024 / 1024) + "MB：用 offset/length 分段读，或到「我的」打开解除单次读取上限");
+        }
+        int len = (int) Math.min(want, total - off);
+        byte[] b = new byte[len];
+        java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "r");
+        raf.seek(off);
+        int got = 0;
+        while (got < len) {
+            int n = raf.read(b, got, len - got);
             if (n <= 0) {
                 break;
             }
-            off += n;
+            got += n;
         }
-        in.close();
+        raf.close();
+        if (got < len) {
+            byte[] t = new byte[got];
+            System.arraycopy(b, 0, t, 0, got);
+            b = t;
+        }
         JSONObject o = new JSONObject();
         o.put("size", b.length);
+        o.put("total", total);
+        o.put("offset", off);
+        o.put("cap", cap);
         o.put("base64", android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP));
-        o.put("text", new String(b, "UTF-8"));
+        if (b.length <= 2 * 1024 * 1024) {
+            o.put("text", new String(b, "UTF-8"));
+        } else {
+            o.put("text", "");
+            o.put("noText", true);
+        }
         return o;
     }
 

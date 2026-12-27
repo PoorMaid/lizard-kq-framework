@@ -412,6 +412,8 @@ public class MeView extends P {
         }));
         v.addView(row("存储占用", n + " 个快程序 · " + (size / 1024) + " KB", null));
         v.addView(T.hline(act, 0));
+        v.addView(capRow());
+        v.addView(T.hline(act, 0));
         v.addView(row("权限项总数", Catalog.count() + " 项，全部可按快程序单独开关", null));
         if (com.tyxy.kuai.service.KqA11y.ready()) {
             v.addView(T.hline(act, 0));
@@ -452,6 +454,32 @@ public class MeView extends P {
             }
         }
         new android.app.AlertDialog.Builder(act).setTitle("框架自检").setMessage(sb.toString()).setPositiveButton("好", null).show();
+    }
+
+    private View capRow() {
+        android.widget.LinearLayout l = new android.widget.LinearLayout(act);
+        l.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        l.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        l.setPadding(T.dp(act, 16), T.dp(act, 12), T.dp(act, 12), T.dp(act, 12));
+        android.widget.LinearLayout col = new android.widget.LinearLayout(act);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.TextView t = T.text(act, "解除单次读取上限", 15, T.TEXT, false);
+        android.widget.TextView s2 = T.text(act, com.tyxy.kuai.core.Prefs.bigRead() ? "已开启 · file.read 单次上限 192MB，大视频可直接取" : "关闭 · 单次 16MB；开启后可整读大文件（吃内存，按需开）", 12, T.DIM, false);
+        col.addView(t);
+        col.addView(s2);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        l.addView(col, lp);
+        final com.tyxy.kuai.ui.Switch sw = new com.tyxy.kuai.ui.Switch(act);
+        sw.set(com.tyxy.kuai.core.Prefs.bigRead(), false, false);
+        sw.listen(new com.tyxy.kuai.ui.Switch.OnCheck() {
+            @Override
+            public void onCheck(boolean on) {
+                com.tyxy.kuai.core.Prefs.bigRead(on);
+                s2.setText(on ? "已开启 · file.read 单次上限 192MB，大视频可直接取" : "关闭 · 单次 16MB；开启后可整读大文件（吃内存，按需开）");
+            }
+        });
+        l.addView(sw);
+        return l;
     }
 
     private View row(String title, String sub, View.OnClickListener l) {
