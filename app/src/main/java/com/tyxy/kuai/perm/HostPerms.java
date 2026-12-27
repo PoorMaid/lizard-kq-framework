@@ -34,6 +34,9 @@ public class HostPerms {
         if (d == null) {
             return false;
         }
+        if (!PermApi.usable(c, d)) {
+            return false;
+        }
         if (d.priv != null) {
             if (d.priv.equals("root")) {
                 return Priv.rootReady();
@@ -52,11 +55,21 @@ public class HostPerms {
         if (d.android == null) {
             return true;
         }
+        boolean seen = false;
         boolean any = false;
         for (String p : d.android) {
+            try {
+                c.getPackageManager().getPermissionInfo(p, 0);
+            } catch (Throwable t) {
+                continue;
+            }
+            seen = true;
             if (c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) {
                 any = true;
             }
+        }
+        if (!seen) {
+            return true;
         }
         return any;
     }

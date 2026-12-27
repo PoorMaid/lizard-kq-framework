@@ -67,6 +67,10 @@ public class Gate {
             audit(pkg, key, "deny", "快程序未获得授权");
             throw new KqError(key, "「" + d.name + "」未对该快程序开启，请到权限中心打开");
         }
+        if (!PermApi.usable(c, d)) {
+            audit(pkg, key, "deny", "本机不支持");
+            throw new KqError(key, "本机不支持「" + d.name + "」：" + PermApi.why(d));
+        }
         if (!host(key)) {
             audit(pkg, key, "deny", "宿主未获得系统权限");
             throw new KqError(key, "宿主未获得「" + d.name + "」，请先在权限中心授权给框架本体");

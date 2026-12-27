@@ -11,6 +11,7 @@ import com.tyxy.kuai.KqApp;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.perm.Catalog;
 import com.tyxy.kuai.perm.HostPerms;
+import com.tyxy.kuai.perm.PermApi;
 import com.tyxy.kuai.perm.PermDef;
 import com.tyxy.kuai.priv.Priv;
 import com.tyxy.kuai.ui.Card;
@@ -57,6 +58,8 @@ public class PermView extends P {
         col.addView(summary(on, total));
         col.addView(T.space(act, 12));
         col.addView(hostBar());
+        col.addView(T.space(act, 8));
+        col.addView(autoBar());
         col.addView(T.space(act, 10));
         col.addView(privEntry());
         col.addView(T.space(act, 10));
@@ -133,6 +136,35 @@ public class PermView extends P {
             }
         }), new LinearLayout.LayoutParams(0, -2, 1f));
         return h;
+    }
+
+    private View autoBar() {
+        Card c = new Card(act, 22, 12);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, "自动降级授权", 13, T.TEXT, true));
+        TextView s = T.text(act, "Root 先试，不行退 Shizuku，再不行退 Dhizuku，把还缺的权限一次刷完。", 10.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 4), 0, T.dp(act, 8));
+        v.addView(s);
+        final TextView out = T.text(act, "", 10.5f, T.FAINT, false);
+        v.addView(U.button(act, "开始自动补齐", true, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                out.setText("正在按 Root → Shizuku → Dhizuku 顺序尝试…");
+                com.tyxy.kuai.perm.AutoGrant.run(new com.tyxy.kuai.perm.AutoGrant.Cb() {
+                    @Override
+                    public void done(String report, int before, int after) {
+                        out.setText("已从 " + before + " 项提升到 " + after + " 项\n" + report);
+                        refresh();
+                    }
+                });
+            }
+        }), new LinearLayout.LayoutParams(-1, -2));
+        out.setPadding(0, T.dp(act, 8), 0, 0);
+        v.addView(out);
+        c.addView(v);
+        return c;
     }
 
     private void batch() {
@@ -433,6 +465,7 @@ public class PermView extends P {
 
     private View permRow(final PermDef d) {
         boolean on = HostPerms.granted(act, d);
+        final boolean usable = PermApi.usable(act, d);
         LinearLayout h = new LinearLayout(act);
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.setPadding(T.dp(act, 12), T.dp(act, 9), T.dp(act, 12), T.dp(act, 9));
@@ -451,12 +484,16 @@ public class PermView extends P {
         sub.setPadding(0, T.dp(act, 3), 0, 0);
         mid.addView(sub);
         h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView st = T.text(act, on ? "已开启" : (d.priv != null ? "待授权" : "未开启"), 11.5f, on ? T.OK : T.FAINT, true);
+        TextView st = T.text(act, !usable ? "本机不支持" : (on ? "已开启" : (d.priv != null ? "待授权" : "未开启")), 11.5f, !usable ? T.FAINT : (on ? T.OK : T.FAINT), true);
         h.addView(st);
         h.setClickable(true);
         h.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (!usable) {
+                    act.toast(PermApi.why(d));
+                    return;
+                }
                 if (HostPerms.granted(act, d)) {
                     appSheet(d);
                     return;

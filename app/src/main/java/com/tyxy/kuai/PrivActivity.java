@@ -57,6 +57,8 @@ public class PrivActivity extends KqAct {
 
     private void buildInner() {
         col.removeAllViews();
+        col.addView(autoCard());
+        col.addView(T.space(this, 10));
         boolean rOk = Priv.rootReady();
         col.addView(card("Root", rOk ? "已获得 uid 0" : Priv.rootText(), rOk, rOk ? "重新检测" : "用 Root 授权",
                 new View.OnClickListener() {
@@ -194,6 +196,39 @@ public class PrivActivity extends KqAct {
                 startActivity(new android.content.Intent(PrivActivity.this, MainActivity.class));
             }
         }));
+        c.addView(v);
+        return c;
+    }
+
+    private View autoCard() {
+        Card c = new Card(this, 24, 16);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(this, "自动补齐权限", 15, T.TEXT, true));
+        int miss = com.tyxy.kuai.perm.AutoGrant.missCount(this);
+        TextView s = T.text(this, com.tyxy.kuai.perm.PermApi.device() + " · 还缺 " + miss + " 项", 10.5f, miss == 0 ? T.OK : T.WARN, false);
+        s.setPadding(0, T.dp(this, 5), 0, 0);
+        v.addView(s);
+        TextView tip = T.text(this, "按 Root → Shizuku → Dhizuku 顺序试，谁通用谁的，把剩下能给的权限一次给完；系统弹窗类的会列出来让你手动点。", 10.5f, T.DIM, false);
+        tip.setPadding(0, T.dp(this, 5), 0, T.dp(this, 10));
+        v.addView(tip);
+        final TextView out = T.text(this, "", 10.5f, T.FAINT, false);
+        v.addView(U.button(this, "开始自动补齐", true, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                out.setText("正在尝试，按通道顺序往下退…");
+                com.tyxy.kuai.perm.AutoGrant.run(new com.tyxy.kuai.perm.AutoGrant.Cb() {
+                    @Override
+                    public void done(String report, int before, int after) {
+                        out.setText("已从 " + before + " 项到 " + after + " 项\n" + report);
+                        build();
+                    }
+                });
+            }
+        }), new LinearLayout.LayoutParams(-1, -2));
+        out.setPadding(0, T.dp(this, 8), 0, 0);
+        v.addView(out);
         c.addView(v);
         return c;
     }
