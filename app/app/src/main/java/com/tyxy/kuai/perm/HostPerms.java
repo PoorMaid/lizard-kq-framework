@@ -352,19 +352,36 @@ public class HostPerms {
         assist(a, d, err, cb);
     }
 
+    public static String manualHint(String key) {
+        if ("storage_all".equals(key)) {
+            return "手动位置：设置 → 应用 → 本应用 → 权限 →「所有文件访问」，或 设置 → 特殊应用权限（部分系统写作「特殊权限」）→「所有文件访问」。安卓 10 及以下是「存储」读写授权，直接点「去申请」就会弹系统授权框。";
+        }
+        if ("overlay".equals(key)) {
+            return "手动位置：设置 → 应用 → 本应用 →「显示在其他应用上层」，或 设置 → 特殊应用权限 →「悬浮窗」。";
+        }
+        if ("install".equals(key)) {
+            return "手动位置：设置 → 应用 → 本应用 →「安装未知应用」，打开开关。";
+        }
+        if ("usage".equals(key)) {
+            return "手动位置：设置 → 应用 → 特殊应用权限 →「使用情况访问权限」，找到本应用并打开。";
+        }
+        return "手动位置：设置 → 应用 → 特殊应用权限 →「" + PermApi.label(key) + "」。";
+    }
+
     private static void assist(final Activity a, final PermDef d, final String why, final Cb cb) {
+        final String hint = manualHint(d.special);
         if (!anyChannel()) {
-            cb.done(false, why + "\n\n这台设备上没有可用的 Root / Shizuku / Dhizuku 通道，只能手动开：设置 → 应用 → 特殊权限 → " + PermApi.label(d.special));
+            cb.done(false, why + "\n\n这台设备上没有可用的 Root / Shizuku / Dhizuku 通道。" + hint);
             return;
         }
         try {
             new android.app.AlertDialog.Builder(a)
                     .setTitle("系统页面打不开")
-                    .setMessage(why + "\n\n同一项权限在不同安卓版本、不同厂商系统里的名字和位置都不一样，这个版本上可能被改名或藏起来了。\n\n可以用当前的 " + channelName() + " 通道直接授予，效果和手动打开一致；授予后会重新检查真实状态，没成功会如实告诉你。")
+                    .setMessage(why + "\n\n同一项权限在不同安卓版本、不同厂商系统里的名字和位置都不一样，这个版本上可能被改名或藏起来了。\n\n" + hint + "\n\n也可以用当前的 " + channelName() + " 通道直接授予，效果和手动打开一致；授予后会重新检查真实状态，没成功会如实告诉你。")
                     .setNegativeButton("我自己去设置", new android.content.DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(android.content.DialogInterface x, int w) {
-                            cb.done(false, "已取消直接授予，请手动到系统设置里开启");
+                            cb.done(false, hint);
                         }
                     })
                     .setPositiveButton("直接授予", new android.content.DialogInterface.OnClickListener() {

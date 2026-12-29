@@ -189,6 +189,14 @@ public class EnvActivity extends KqAct {
             String err = HostPerms.open(this, it.page);
             if (err != null) {
                 toast(err);
+                try {
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle("系统页面打不开")
+                            .setMessage(err + "\n\n同一项权限在不同安卓版本、不同厂商系统里的名字和位置都不一样，这个版本上可能被改名或藏起来了。\n\n" + HostPerms.manualHint(it.page))
+                            .setPositiveButton("知道了", null)
+                            .show();
+                } catch (Throwable ignored) {
+                }
             } else {
                 toast("在系统页面里开好，回来点「重新检测」");
             }
