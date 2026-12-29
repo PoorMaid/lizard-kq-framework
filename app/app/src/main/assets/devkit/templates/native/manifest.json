@@ -1,0 +1,17 @@
+{
+  "spec": "kqp/1",
+  "id": "com.example.nativedemo",
+  "name": "原生示例",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "你的名字",
+  "desc": "原生型最小工程：自己建视图、调用框架接口",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "native",
+  "entry": "com.tyxy.kq.demo.DemoProgram",
+  "window": {"orientation": "portrait", "theme": "dark", "immersive": true},
+  "permissions": ["cap.ui", "cap.file_app", "cap.shell_app"],
+  "suggest": ["cap.ui", "cap.file_app"],
+  "minHost": 1
+}

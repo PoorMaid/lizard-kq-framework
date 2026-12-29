@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我的第一个快程序</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>我的第一个快程序</h1>
+    <p class="sub">改 www/index.html 就是改这个页面</p>
+  </header>
+
+  <section class="card">
+    <h2>设备信息</h2>
+    <pre id="info">读取中…</pre>
+  </section>
+
+  <section class="card">
+    <h2>试试接口</h2>
+    <div class="row">
+      <button onclick="toast()">弹提示</button>
+      <button onclick="copy()">复制文本</button>
+      <button onclick="writeFile()">写文件</button>
+    </div>
+    <pre id="out"></pre>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
