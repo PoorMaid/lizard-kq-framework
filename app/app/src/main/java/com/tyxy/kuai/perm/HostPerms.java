@@ -210,7 +210,7 @@ public class HostPerms {
             a.requestPermissions(need.toArray(new String[0]), code);
         } catch (Throwable t) {
             PENDING.remove(code);
-            cb.done(false, "无法弹出授权：" + t.getMessage());
+            cb.done(false, "无法弹出授权：" + why(t));
         }
     }
 
@@ -339,7 +339,7 @@ public class HostPerms {
                         "android.permission.WRITE_EXTERNAL_STORAGE"}, code);
             } catch (Throwable t) {
                 PENDING.remove(code);
-                cb.done(false, "无法弹出授权：" + t.getMessage());
+                cb.done(false, "无法弹出授权：" + why(t));
             }
             return;
         }
@@ -350,6 +350,35 @@ public class HostPerms {
             return;
         }
         assist(a, d, err, cb);
+    }
+
+    public static String why(Throwable t) {
+        if (t == null) {
+            return "系统拒绝了这次请求";
+        }
+        String n = t.getClass().getSimpleName();
+        String m = String.valueOf(t.getMessage());
+        boolean en = false;
+        for (int i = 0; i < m.length(); i++) {
+            char c = m.charAt(i);
+            if (c >= 'a' && c <= 'z') {
+                en = true;
+                break;
+            }
+        }
+        if (n.contains("ActivityNotFound")) {
+            return "当前安卓系统没有对应的系统页面";
+        }
+        if (n.contains("Security")) {
+            return "系统拒绝了这次请求（权限不足）";
+        }
+        if (n.contains("DeadObject") || n.contains("RemoteException")) {
+            return "系统服务连接已断开，请重试";
+        }
+        if (en) {
+            return "系统返回了错误（" + n + "）";
+        }
+        return m;
     }
 
     public static String manualHint(String key) {
