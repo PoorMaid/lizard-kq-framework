@@ -403,10 +403,26 @@ public class MeView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(row("使用情况", "今日 " + com.tyxy.kuai.data.Reg.dur(com.tyxy.kuai.data.Reg.todayAll()) + " · 占比饼图与近 7 天条形图，可切系统应用", new View.OnClickListener() {
+        v.addView(row("使用情况", "今日 " + com.tyxy.kuai.data.Reg.dur(com.tyxy.kuai.data.Reg.todayAll()) + " · 占比饼图、近 7 天条形图与今日时段分布，只统计框架内快程序", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 act.startActivity(new android.content.Intent(act, com.tyxy.kuai.UsageActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        int run = com.tyxy.kuai.runtime.ProgramService.count();
+        v.addView(row("运行状态", (run > 0 ? run + " 个在后台运行" : "当前没有后台程序") + " · 运行时长、单独停止与日志入口", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.RunningActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        int srcN = com.tyxy.kuai.data.Reg.sources().size();
+        v.addView(row("应用源", (srcN > 0 ? srcN + " 个来源" : "未添加来源") + " · 索引比对版本、校验指纹后再预检安装", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.SourceActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));

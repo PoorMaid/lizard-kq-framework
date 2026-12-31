@@ -38,6 +38,10 @@ public class Reg {
         }
     }
 
+    public static void put(String k, String v) {
+        set(k, v);
+    }
+
     private static void set(String k, String v) {
         try {
             db().put(k, v == null ? "" : v);
@@ -45,7 +49,7 @@ public class Reg {
         }
     }
 
-    private static long num(String k) {
+    public static long num(String k) {
         try {
             return Long.parseLong(get(k, "0").trim());
         } catch (Throwable t) {
@@ -425,6 +429,10 @@ public class Reg {
                 set("h:" + s.id + ":" + day(System.currentTimeMillis()) + ":" + (i < 10 ? "0" + i : String.valueOf(i)), "0");
             }
         }
+        try {
+            db().kvDelPrefix("h:");
+        } catch (Throwable ignored) {
+        }
     }
 
     public static String day(long at) {
@@ -449,6 +457,53 @@ public class Reg {
             return h + " 时 " + (mm > 0 ? mm + " 分" : "");
         }
         return (h / 24) + " 天 " + (h % 24) + " 时";
+    }
+
+    public static List<String> sources() {
+        List<String> out = new ArrayList<>();
+        String raw = get("srcs", "[]");
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                String u = arr.optString(i, "").trim();
+                if (u.length() > 0 && !out.contains(u)) {
+                    out.add(u);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    public static boolean addSource(String url) {
+        String u = url == null ? "" : url.trim();
+        if (!u.startsWith("http://") && !u.startsWith("https://")) {
+            return false;
+        }
+        List<String> list = sources();
+        if (list.contains(u)) {
+            return false;
+        }
+        list.add(u);
+        saveSources(list);
+        return true;
+    }
+
+    public static boolean removeSource(String url) {
+        List<String> list = sources();
+        boolean ok = list.remove(url);
+        if (ok) {
+            saveSources(list);
+        }
+        return ok;
+    }
+
+    private static void saveSources(List<String> list) {
+        org.json.JSONArray arr = new org.json.JSONArray();
+        for (int i = 0; i < list.size(); i++) {
+            arr.put(list.get(i));
+        }
+        set("srcs", arr.toString());
     }
 
     private static String salt() {

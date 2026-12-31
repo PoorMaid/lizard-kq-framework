@@ -1,0 +1,382 @@
+package com.tyxy.kuai.data;
+
+import android.content.Context;
+
+import com.tyxy.kuai.KqApp;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+public final class Source {
+
+    public static final long MAX_BYTES = 2L * 1024 * 1024;
+    public static final long STALE_MS = 6L * 3600 * 1000;
+
+    public static class Entry {
+        public String pkg = "";
+        public String name = "";
+        public String version = "1.0.0";
+        public int vcode = 1;
+        public long size;
+        public String sha = "";
+        public String url = "";
+        public String note = "";
+        public String category = "";
+        public String author = "";
+        public String from = "";
+        public final List<String> mirror = new ArrayList<>();
+
+        public List<String> urls() {
+            List<String> out = new ArrayList<>();
+            if (url != null && url.length() > 0) {
+                out.add(url);
+            }
+            for (int i = 0; i < mirror.size(); i++) {
+                String m = mirror.get(i);
+                if (m != null && m.length() > 0 && !out.contains(m)) {
+                    out.add(m);
+                }
+            }
+            return out;
+        }
+
+        public String sizeText() {
+            if (size <= 0) {
+                return "";
+            }
+            if (size < 1024) {
+                return size + " B";
+            }
+            if (size < 1024 * 1024) {
+                return (size / 1024) + " KB";
+            }
+            return String.format(java.util.Locale.US, "%.1f MB", size / 1048576.0);
+        }
+    }
+
+    public static class Src {
+        public String url = "";
+        public String name = "";
+        public String updated = "";
+        public String note = "";
+        public boolean ok;
+        public String err = "";
+        public int count;
+        public long at;
+        public long fetched;
+        public final List<Entry> items = new ArrayList<>();
+
+        public String label() {
+            return name == null || name.length() == 0 ? url : name;
+        }
+    }
+
+    public static class State {
+        public final List<Src> sources = new ArrayList<>();
+        public final List<Entry> items = new ArrayList<>();
+        public int failed;
+        public long at;
+
+        public String updatedText() {
+            if (at <= 0) {
+                return "尚未刷新";
+            }
+            return Reg.clock(at);
+        }
+    }
+
+    private Source() {
+    }
+
+    public static File dir(Context c) {
+        File d = new File(c.getFilesDir(), "source");
+        if (!d.exists()) {
+            d.mkdirs();
+        }
+        return d;
+    }
+
+    public static File cache(Context c, String url) {
+        return new File(dir(c), Hash.bytes((url == null ? "" : url).getBytes()) + ".json");
+    }
+
+    public static State cached(Context c) {
+        State st = new State();
+        List<String> urls = Reg.sources();
+        for (int i = 0; i < urls.size(); i++) {
+            Src s = new Src();
+            s.url = urls.get(i);
+            try {
+                String json = read(cache(c, s.url));
+                if (json == null || json.length() == 0) {
+                    s.err = "尚未拉取";
+                    st.failed++;
+                    st.sources.add(s);
+                    continue;
+                }
+                fill(s, json);
+                s.ok = true;
+                s.fetched = cache(c, s.url).lastModified();
+                for (int k = 0; k < s.items.size(); k++) {
+                    st.items.add(s.items.get(k));
+                }
+            } catch (Throwable t) {
+                s.err = t.getMessage() == null ? "解析失败" : t.getMessage();
+                st.failed++;
+            }
+            st.sources.add(s);
+        }
+        st.at = Reg.num("src:at");
+        return st;
+    }
+
+    public static State refresh(Context c) {
+        State st = new State();
+        List<String> urls = Reg.sources();
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < urls.size(); i++) {
+            Src s = new Src();
+            s.url = urls.get(i);
+            File f = cache(c, s.url);
+            boolean fresh = f.isFile() && now - f.lastModified() < STALE_MS;
+            try {
+                String json;
+                if (fresh) {
+                    json = read(f);
+                } else {
+                    json = fetch(s.url);
+                    write(f, json);
+                }
+                fill(s, json);
+                s.ok = true;
+                s.fetched = f.lastModified();
+                for (int k = 0; k < s.items.size(); k++) {
+                    st.items.add(s.items.get(k));
+                }
+            } catch (Throwable t) {
+                String cache = f.isFile() ? read(f) : null;
+                s.err = t.getMessage() == null ? "拉取失败" : t.getMessage();
+                if (cache != null && cache.length() > 0) {
+                    try {
+                        fill(s, cache);
+                        s.ok = true;
+                        s.err = s.err + "（显示上次缓存）";
+                        s.fetched = f.lastModified();
+                        for (int k = 0; k < s.items.size(); k++) {
+                            st.items.add(s.items.get(k));
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (!s.ok) {
+                    st.failed++;
+                }
+            }
+            st.sources.add(s);
+        }
+        st.at = now;
+        Reg.put("src:at", String.valueOf(now));
+        Collections.sort(st.items, new Comparator<Entry>() {
+            @Override
+            public int compare(Entry a, Entry b) {
+                String x = a.category == null ? "" : a.category;
+                String y = b.category == null ? "" : b.category;
+                int r = x.compareTo(y);
+                if (r != 0) {
+                    return r;
+                }
+                return String.valueOf(a.name).compareTo(String.valueOf(b.name));
+            }
+        });
+        return st;
+    }
+
+    private static void fill(Src s, String json) throws Exception {
+        JSONObject o = new JSONObject(json);
+        s.name = o.optString("name", s.url);
+        s.updated = o.optString("updated", "");
+        s.note = o.optString("note", "");
+        JSONArray arr = o.optJSONArray("items");
+        if (arr == null) {
+            throw new Exception("索引缺少 items 数组");
+        }
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject it = arr.optJSONObject(i);
+            if (it == null) {
+                continue;
+            }
+            Entry e = new Entry();
+            e.pkg = it.optString("pkg", it.optString("id", ""));
+            e.name = it.optString("name", e.pkg);
+            e.version = it.optString("version", "1.0.0");
+            e.vcode = it.optInt("vcode", 1);
+            e.size = it.optLong("size", 0);
+            e.sha = it.optString("sha256", "").trim();
+            e.url = it.optString("url", "").trim();
+            e.note = it.optString("note", "");
+            e.category = it.optString("category", "");
+            e.author = it.optString("author", "");
+            e.from = s.url;
+            JSONArray m = it.optJSONArray("mirror");
+            if (m != null) {
+                for (int k = 0; k < m.length(); k++) {
+                    String u = m.optString(k, "");
+                    if (u.length() > 0) {
+                        e.mirror.add(u);
+                    }
+                }
+            }
+            if (e.pkg.length() == 0 || e.urls().isEmpty()) {
+                continue;
+            }
+            s.items.add(e);
+            s.count++;
+        }
+    }
+
+    public static String status(Entry e) {
+        if (e == null) {
+            return "";
+        }
+        Spec s = KqApp.app.db.get(e.pkg);
+        if (s == null) {
+            return "未安装";
+        }
+        if (e.vcode > s.vcode) {
+            return "可更新 " + s.version + " → " + e.version;
+        }
+        if (e.vcode == s.vcode) {
+            return "已是最新 " + e.version;
+        }
+        return "已装 " + s.version + "（比来源新）";
+    }
+
+    public static boolean installed(Entry e) {
+        return e != null && KqApp.app.db.get(e.pkg) != null;
+    }
+
+    public static File download(Entry e) throws Exception {
+        List<String> urls = e.urls();
+        StringBuilder err = new StringBuilder();
+        for (int i = 0; i < urls.size(); i++) {
+            File f = null;
+            try {
+                f = KqApp.app.installer.stageUrl(urls.get(i));
+                if (e.sha.length() > 0) {
+                    String got = Hash.file(f);
+                    if (!got.equalsIgnoreCase(e.sha)) {
+                        f.delete();
+                        err.append("· ").append(i + 1).append(" 号地址指纹不一致\n");
+                        continue;
+                    }
+                }
+                if (e.size > 0 && f.length() != e.size) {
+                    err.append("· ").append(i + 1).append(" 号地址大小不一致（").append(f.length()).append(" 字节）\n");
+                    f.delete();
+                    continue;
+                }
+                return f;
+            } catch (Throwable t) {
+                if (f != null) {
+                    f.delete();
+                }
+                err.append("· ").append(i + 1).append(" 号地址：").append(t.getMessage() == null ? "下载失败" : t.getMessage()).append('\n');
+            }
+        }
+        throw new Exception(err.length() == 0 ? "没有可用地址" : err.toString().trim());
+    }
+
+    private static String fetch(String url) throws Exception {
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+            throw new Exception("只支持 http/https 来源");
+        }
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        h.setConnectTimeout(12000);
+        h.setReadTimeout(20000);
+        h.setInstanceFollowRedirects(true);
+        h.setRequestProperty("Accept", "application/json");
+        h.setRequestProperty("User-Agent", "LizardKqFramework/" + KqApp.VERSION);
+        try {
+            int code = h.getResponseCode();
+            if (code != 200) {
+                throw new Exception("HTTP " + code);
+            }
+            InputStream in = h.getInputStream();
+            ByteArrayOutputStream os = new ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            int n;
+            long total = 0;
+            while ((n = in.read(b)) > 0) {
+                total += n;
+                if (total > MAX_BYTES) {
+                    throw new Exception("索引超过 2MB");
+                }
+                os.write(b, 0, n);
+            }
+            in.close();
+            String s = new String(os.toByteArray(), "UTF-8");
+            if (s.trim().length() == 0) {
+                throw new Exception("索引内容为空");
+            }
+            return s;
+        } finally {
+            try {
+                h.disconnect();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static String read(File f) {
+        try {
+            if (f == null || !f.isFile()) {
+                return null;
+            }
+            FileInputStream in = new FileInputStream(f);
+            ByteArrayOutputStream os = new ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            int n;
+            while ((n = in.read(b)) > 0) {
+                os.write(b, 0, n);
+            }
+            in.close();
+            return new String(os.toByteArray(), "UTF-8");
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void write(File f, String s) {
+        try {
+            FileOutputStream os = new FileOutputStream(f);
+            os.write(s.getBytes("UTF-8"));
+            os.flush();
+            os.close();
+            f.setLastModified(System.currentTimeMillis());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void clearCache(Context c) {
+        File[] fs = dir(c).listFiles();
+        if (fs == null) {
+            return;
+        }
+        for (int i = 0; i < fs.length; i++) {
+            fs[i].delete();
+        }
+        Reg.put("src:at", "0");
+    }
+}

@@ -407,47 +407,7 @@ public class Installer {
     }
 
     public Result installUrl(String url) throws Exception {
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            throw new Exception("只支持 http/https 链接");
-        }
-        File tmp = new File(Paths.tmp(c), "dl-" + System.currentTimeMillis() + ".kqpg");
-        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-        h.setConnectTimeout(15000);
-        h.setReadTimeout(30000);
-        h.setInstanceFollowRedirects(true);
-        int code = h.getResponseCode();
-        if (code != 200) {
-            h.disconnect();
-            throw new Exception("下载失败 HTTP " + code);
-        }
-        long len = h.getContentLength();
-        if (len > 256L * 1024 * 1024) {
-            h.disconnect();
-            throw new Exception("文件超过 256MB");
-        }
-        java.io.InputStream in = h.getInputStream();
-        java.io.OutputStream os = new java.io.FileOutputStream(tmp);
-        byte[] buf = new byte[32768];
-        long total = 0;
-        int n;
-        while ((n = in.read(buf)) > 0) {
-            total += n;
-            if (total > 256L * 1024 * 1024) {
-                in.close();
-                os.close();
-                tmp.delete();
-                h.disconnect();
-                throw new Exception("文件超过 256MB");
-            }
-            os.write(buf, 0, n);
-        }
-        in.close();
-        os.close();
-        h.disconnect();
-        if (total == 0) {
-            tmp.delete();
-            throw new Exception("下载内容为空");
-        }
+        File tmp = stageUrl(url);
         try {
             return install(tmp);
         } finally {

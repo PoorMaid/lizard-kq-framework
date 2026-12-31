@@ -1,0 +1,375 @@
+package com.tyxy.kuai;
+
+import android.app.ProgressDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.tyxy.kuai.core.Task;
+import com.tyxy.kuai.data.Logs;
+import com.tyxy.kuai.data.Reg;
+import com.tyxy.kuai.data.Source;
+import com.tyxy.kuai.page.InstallFlow;
+import com.tyxy.kuai.ui.Card;
+import com.tyxy.kuai.ui.KqAct;
+import com.tyxy.kuai.ui.T;
+import com.tyxy.kuai.ui.U;
+
+import java.io.File;
+
+public class SourceActivity extends KqAct {
+
+    private static final String SAMPLE = "{\n"
+            + "  \"name\": \"示例应用源\",\n"
+            + "  \"updated\": \"2026-12-31\",\n"
+            + "  \"items\": [\n"
+            + "    {\n"
+            + "      \"pkg\": \"com.example.demo\",\n"
+            + "      \"name\": \"示例程序\",\n"
+            + "      \"version\": \"1.0.0\",\n"
+            + "      \"vcode\": 1,\n"
+            + "      \"size\": 184320,\n"
+            + "      \"sha256\": \"填写安装包的 SHA-256\",\n"
+            + "      \"url\": \"https://example.com/demo.kqpg\",\n"
+            + "      \"mirror\": [\"https://mirror.example.com/demo.kqpg\"],\n"
+            + "      \"category\": \"工具\",\n"
+            + "      \"note\": \"一句话说明\"\n"
+            + "    }\n"
+            + "  ]\n"
+            + "}";
+
+    private LinearLayout col;
+    private TextView head;
+    private Source.State state = new Source.State();
+    private InstallFlow flow;
+    private boolean loading;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        flow = new InstallFlow(this).after(new InstallFlow.After() {
+            @Override
+            public void onDone(boolean ok, String msg) {
+                load(false);
+            }
+        });
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout bar = top("应用源", true);
+        action(bar, "刷新", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                load(true);
+            }
+        });
+        page.addView(bar);
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(T.dp(this, 16), T.dp(this, 4), T.dp(this, 16), navH + T.dp(this, 32));
+        sv.addView(col, new ScrollView.LayoutParams(-1, -2));
+        page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        host.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        load(false);
+    }
+
+    private void load(final boolean net) {
+        if (loading) {
+            return;
+        }
+        loading = true;
+        if (head != null) {
+            head.setText(net ? "正在拉取来源索引…" : "正在读取本地索引…");
+        }
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final Source.State s;
+                try {
+                    s = net ? Source.refresh(SourceActivity.this) : Source.cached(SourceActivity.this);
+                } catch (Throwable t) {
+                    Logs.write(Logs.ERROR, Logs.S_SYS, "", "应用源读取失败：" + t.getMessage());
+                    Task.ui(new Runnable() {
+                        @Override
+                        public void run() {
+                            loading = false;
+                            render();
+                        }
+                    });
+                    return;
+                }
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        loading = false;
+                        state = s;
+                        render();
+                    }
+                });
+            }
+        });
+    }
+
+    private void render() {
+        col.removeAllViews();
+        col.addView(intro());
+        col.addView(T.space(this, 10));
+        col.addView(U.section(this, "来源"));
+        col.addView(sourceCard());
+        if (!state.items.isEmpty()) {
+            col.addView(T.space(this, 10));
+            col.addView(U.section(this, "可安装与可更新（" + state.items.size() + "）"));
+            col.addView(itemCard());
+        }
+    }
+
+    private View intro() {
+        Card c = new Card(this, 22, 16);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        head = T.text(this, state.at <= 0 ? "还没有刷新过" : "上次刷新 " + state.updatedText(), 12.5f, T.TEXT, true);
+        v.addView(head);
+        v.addView(T.text(this, "应用源是一份 JSON 索引，列出程序的名称、版本、地址与 SHA-256。框架按索引比对已装版本，下载后先校验指纹再进入安装预检；多个地址会依次尝试。", 10.5f, T.DIM, false));
+        LinearLayout r = new LinearLayout(this);
+        r.setPadding(0, T.dp(this, 12), 0, 0);
+        r.addView(U.button(this, "添加来源", true, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                addDialog();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        r.addView(T.space(this, 8));
+        r.addView(U.button(this, "索引模板", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                copySample();
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        v.addView(r);
+        c.addView(v);
+        return c;
+    }
+
+    private View sourceCard() {
+        Card c = new Card(this, 18, 6);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        if (state.sources.isEmpty()) {
+            v.addView(T.text(this, "还没有添加来源。框架不会访问任何服务器，只有手动添加的地址会在刷新时读取。", 10.5f, T.FAINT, false));
+        }
+        for (int i = 0; i < state.sources.size(); i++) {
+            final Source.Src s = state.sources.get(i);
+            if (i > 0) {
+                v.addView(T.hline(this, 0));
+            }
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, T.dp(this, 9), 0, T.dp(this, 9));
+            LinearLayout t1 = new LinearLayout(this);
+            t1.setGravity(Gravity.CENTER_VERTICAL);
+            t1.addView(T.text(this, s.label(), 13f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            t1.addView(U.chip(this, s.ok ? s.count + " 项" : "不可用", s.ok ? T.OK : T.DANGER));
+            row.addView(t1);
+            row.addView(T.text(this, s.url, 9.5f, T.FAINT, false));
+            if (s.err != null && s.err.length() > 0) {
+                row.addView(T.text(this, s.err, 10, T.WARN, false));
+            } else if (s.updated != null && s.updated.length() > 0) {
+                row.addView(T.text(this, "索引更新 " + s.updated, 10, T.DIM, false));
+            }
+            LinearLayout ops = new LinearLayout(this);
+            ops.setPadding(0, T.dp(this, 6), 0, 0);
+            ops.addView(U.button(this, "刷新", false, T.ACCENT, new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    load(true);
+                }
+            }), new LinearLayout.LayoutParams(T.dp(this, 92), -2));
+            ops.addView(T.space(this, 8));
+            ops.addView(U.button(this, "删除", false, T.DANGER, new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    Reg.removeSource(s.url);
+                    Source.cache(SourceActivity.this, s.url).delete();
+                    load(false);
+                }
+            }), new LinearLayout.LayoutParams(T.dp(this, 92), -2));
+            row.addView(ops);
+            v.addView(row);
+        }
+        c.addView(v);
+        return c;
+    }
+
+    private View itemCard() {
+        Card c = new Card(this, 18, 6);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        String cat = "";
+        for (int i = 0; i < state.items.size(); i++) {
+            final Source.Entry e = state.items.get(i);
+            String g = e.category == null ? "" : e.category;
+            if (g.length() > 0 && !g.equals(cat)) {
+                cat = g;
+                TextView gt = T.text(this, g, 10.5f, T.ACCENT2, true);
+                gt.setPadding(0, T.dp(this, 10), 0, 0);
+                v.addView(gt);
+            }
+            if (i > 0) {
+                v.addView(T.hline(this, 0));
+            }
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, T.dp(this, 10), 0, T.dp(this, 10));
+            row.addView(U.letterTile(this, e.name.length() > 0 ? e.name.substring(0, 1) : "程", T.ACCENT, 36), new LinearLayout.LayoutParams(T.dp(this, 36), T.dp(this, 36)));
+            LinearLayout mid = new LinearLayout(this);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
+            mlp.leftMargin = T.dp(this, 10);
+            mid.addView(T.text(this, e.name, 13.5f, T.TEXT, true));
+            String sub = "v" + e.version + (e.sizeText().length() > 0 ? " · " + e.sizeText() : "");
+            mid.addView(T.text(this, sub, 10, T.DIM, false));
+            String st = Source.status(e);
+            mid.addView(T.text(this, st + (e.note.length() > 0 ? " · " + e.note : ""), 10, st.startsWith("可更新") ? T.WARN : T.FAINT, false));
+            row.addView(mid, mlp);
+            boolean can = e.vcode >= installedVcode(e);
+            row.addView(U.button(this, Source.installed(e) ? (can ? "更新" : "已装") : "安装", true, can ? T.ACCENT : T.DIM, new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    if (Source.installed(e) && e.vcode < installedVcode(e)) {
+                        toast("已装版本比来源更新，无需安装");
+                        return;
+                    }
+                    confirm(e);
+                }
+            }), new LinearLayout.LayoutParams(T.dp(this, 78), T.dp(this, 36)));
+            v.addView(row);
+        }
+        c.addView(v);
+        return c;
+    }
+
+    private int installedVcode(Source.Entry e) {
+        com.tyxy.kuai.data.Spec s = KqApp.app.db.get(e.pkg);
+        return s == null ? 0 : s.vcode;
+    }
+
+    private void confirm(final Source.Entry e) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("名称  ").append(e.name).append('\n');
+        sb.append("标识  ").append(e.pkg).append('\n');
+        sb.append("版本  ").append(e.version).append(" (").append(e.vcode).append(")\n");
+        if (e.author.length() > 0) {
+            sb.append("作者  ").append(e.author).append('\n');
+        }
+        sb.append("地址  ").append(e.urls().size()).append(" 个").append('\n');
+        sb.append("指纹  ").append(e.sha.length() > 0 ? e.sha : "来源未提供，将在安装预检中确认签名").append('\n');
+        sb.append("\n下载后会先校验指纹，通过后再进入安装预检。");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("从应用源安装")
+                .setMessage(sb.toString())
+                .setPositiveButton("下载", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        fetch(e);
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void fetch(final Source.Entry e) {
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setMessage("正在下载…");
+        pd.setCancelable(false);
+        pd.show();
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final File f;
+                String err = null;
+                try {
+                    f = Source.download(e);
+                } catch (Throwable t) {
+                    err = t.getMessage() == null ? "下载失败" : t.getMessage();
+                    Task.ui(new Runnable() {
+                        @Override
+                        public void run() {
+                            pd.dismiss();
+                        }
+                    });
+                    final String m = err;
+                    Task.ui(new Runnable() {
+                        @Override
+                        public void run() {
+                            new android.app.AlertDialog.Builder(SourceActivity.this)
+                                    .setTitle("下载没有完成")
+                                    .setMessage(m)
+                                    .setPositiveButton("知道了", null)
+                                    .show();
+                        }
+                    });
+                    return;
+                }
+                Logs.write(Logs.INFO, Logs.S_SYS, e.pkg, "从应用源下载完成：" + e.name + " v" + e.version);
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        pd.dismiss();
+                        flow.file(f, e.sha);
+                    }
+                });
+            }
+        });
+    }
+
+    private void addDialog() {
+        final EditText et = U.field(this, "https://…/index.json");
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int p = T.dp(this, 14);
+        box.setPadding(p, T.dp(this, 6), p, 0);
+        box.addView(et);
+        box.addView(T.text(this, "支持 http/https，索引不超过 2MB。已添加的地址会缓存 6 小时，刷新时重新拉取。", 10, T.FAINT, false));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("添加应用源")
+                .setView(box)
+                .setPositiveButton("添加", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        String u = et.getText().toString().trim();
+                        if (u.length() == 0) {
+                            toast("请先填写索引地址");
+                            return;
+                        }
+                        if (!Reg.addSource(u)) {
+                            toast("地址无效或已经添加过");
+                            return;
+                        }
+                        load(true);
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void copySample() {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("kq-source", SAMPLE));
+            toast("索引模板已复制，改好地址与指纹即可托管");
+        } catch (Throwable t) {
+            toast("复制失败：" + t.getMessage());
+        }
+    }
+}

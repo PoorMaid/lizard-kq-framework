@@ -216,11 +216,11 @@ public class Bridge {
     }
 
     public static final String SHIM =
-            "(function(){if(window.kq&&window.kq.__v===7)return;var i=0,cb={};" +
+            "(function(){if(window.kq&&window.kq.__v===8)return;var i=0,cb={};" +
                     "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
                     "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
                     "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
-                    "var api=function(m,p){return call(m,p)};api.__v=7;" +
+                    "var api=function(m,p){return call(m,p)};api.__v=8;" +
                     "api.call=function(m,p){return call(String(m),p||{})};" +
                     "api.storage=function(){return call('store.usage')};" +
                     "api.log=function(l,t){return call('log.write',{level:String(l||'info'),text:String(t)})};" +
@@ -285,6 +285,8 @@ public class Bridge {
                     "api.screenInfo=function(){return call('dev.screen')};" +
                     "api.open=function(id,arg){return call('program.open',{id:id,arg:arg===undefined?'':String(arg)})};" +
                     "api.programs=function(){return call('program.list')};" +
+                    "api.bg=function(id,action){return call('program.bg',{id:id||'',action:action||'state'})};" +
+                    "api.running=function(){return call('runtime.state')};" +
                     "api.launchArg=function(){return window.__kqArg||''};" +
                     "api.__err=function(m){return call('sys.erreport',{msg:String(m||'')})};" +
                     "window.addEventListener('error',function(e){try{api.__err('脚本错误 · '+(e.message||'')+' @'+(String(e.filename||'').replace('https://kq.local/',''))+':'+(e.lineno||0))}catch(x){}});" +

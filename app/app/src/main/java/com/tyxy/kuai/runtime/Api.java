@@ -95,6 +95,12 @@ public class Api {
         if (api.equals("program.list")) {
             return programList();
         }
+        if (api.equals("program.bg")) {
+            return programBg(a);
+        }
+        if (api.equals("runtime.state")) {
+            return runtimeState();
+        }
         if (api.equals("a11y.status")) {
             need("cap.a11y");
             return new JSONObject().put("ready", KqA11y.ready()).put("service", KqA11y.ready() ? "已连接" : "未开启");
@@ -567,6 +573,53 @@ public class Api {
             arr.put(o);
         }
         return new JSONObject().put("list", arr);
+    }
+
+    private JSONObject programBg(JSONObject a) throws Exception {
+        String id = a.optString("id", pkg);
+        String act = a.optString("action", "state");
+        Spec s = KqApp.app.db.get(id);
+        if (s == null) {
+            throw new Exception("没有安装这个快程序：" + id);
+        }
+        if (!s.enabled) {
+            throw new Exception("该快程序已被停用：" + id);
+        }
+        if (act.equals("start")) {
+            if (s.ui) {
+                throw new Exception("只有无界面程序可以转入后台：" + id);
+            }
+            if (!gate.granted(id, "cap.boot")) {
+                throw new Exception("该快程序没有开启自启动权限（cap.boot）：" + id);
+            }
+            com.tyxy.kuai.runtime.ProgramService.start(c, s, "接口调用");
+            return new JSONObject().put("ok", true).put("id", id).put("running", true);
+        }
+        if (act.equals("stop")) {
+            com.tyxy.kuai.runtime.ProgramService.stop(c, id);
+            return new JSONObject().put("ok", true).put("id", id).put("running", false);
+        }
+        return new JSONObject().put("ok", true).put("id", id).put("running", com.tyxy.kuai.runtime.ProgramService.running(id));
+    }
+
+    private JSONObject runtimeState() throws Exception {
+        JSONArray arr = new JSONArray();
+        java.util.List<com.tyxy.kuai.runtime.ProgramService.State> ls = com.tyxy.kuai.runtime.ProgramService.states();
+        long now = System.currentTimeMillis();
+        for (com.tyxy.kuai.runtime.ProgramService.State st : ls) {
+            arr.put(new JSONObject()
+                    .put("id", st.id)
+                    .put("name", st.name)
+                    .put("type", st.type)
+                    .put("since", st.since)
+                    .put("runningFor", st.since <= 0 ? 0 : Math.max(0, now - st.since))
+                    .put("bg", st.bg)
+                    .put("bgName", com.tyxy.kuai.data.Reg.bgName(st.bg)));
+        }
+        return new JSONObject()
+                .put("count", ls.size())
+                .put("at", now)
+                .put("list", arr);
     }
 
     private JSONObject permState() throws Exception {

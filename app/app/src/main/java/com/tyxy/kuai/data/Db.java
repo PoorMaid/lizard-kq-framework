@@ -258,6 +258,14 @@ public class Db extends SQLiteOpenHelper {
         return out;
     }
 
+    public void kvDel(String k) {
+        getWritableDatabase().delete("kv", "k=?", new String[]{k});
+    }
+
+    public int kvDelPrefix(String prefix) {
+        return getWritableDatabase().delete("kv", "k LIKE ?", new String[]{prefix + "%"});
+    }
+
     public void put(String k, String v) {
         ContentValues cv = new ContentValues();
         cv.put("k", k);

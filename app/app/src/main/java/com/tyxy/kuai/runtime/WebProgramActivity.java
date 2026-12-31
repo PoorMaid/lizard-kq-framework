@@ -54,6 +54,12 @@ public class WebProgramActivity extends KqAct {
     private DevPanel dev;
     private String origin = "https://kq.local/";
     private android.webkit.ValueCallback<Uri[]> fileCb;
+    private FrameLayout box;
+    private FrameLayout.LayoutParams webLp;
+    private View failView;
+    private boolean dead;
+    private boolean closing;
+    private int revives;
 
     public static String hostOf(String id) {
         String s = id == null ? "" : id.toLowerCase();
@@ -201,42 +207,160 @@ public class WebProgramActivity extends KqAct {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(bar());
-        FrameLayout box = new FrameLayout(this);
-        web = new WebView(this);
-        web.setBackgroundColor(0xFF05070C);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setLoadWithOverviewMode(false);
-        s.setUseWideViewPort(true);
-        s.setSupportZoom(false);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        if (Build.VERSION.SDK_INT >= 21) {
-            s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        box = new FrameLayout(this);
+        webLp = new FrameLayout.LayoutParams(-1, -1);
+        web = createWeb();
+        box.addView(web, webLp);
+        box.setPadding(0, 0, 0, navH);
+        FrameLayout.LayoutParams elp = new FrameLayout.LayoutParams(-2, -2);
+        elp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        elp.topMargin = T.dp(this, 8);
+        elp.leftMargin = T.dp(this, 14);
+        elp.rightMargin = T.dp(this, 14);
+        errBar = T.text(this, "", 10.5f, 0xFFFFE7EC, true);
+        errBar.setSingleLine(true);
+        errBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        errBar.setPadding(T.dp(this, 12), T.dp(this, 7), T.dp(this, 12), T.dp(this, 7));
+        GlassBg eg = GlassBg.accent(0xFFFF5D7E);
+        eg.radius = T.dp(this, 12);
+        errBar.setBackground(eg);
+        errBar.setVisibility(View.GONE);
+        errBar.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                detail();
+            }
+        });
+        box.addView(errBar, elp);
+        dev = DevPanel.maybeAttach(this, box, web, spec.id);
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-1, T.dp(this, 2));
+        blp.gravity = Gravity.TOP;
+        box.addView(bar, blp);
+        col.addView(box, new LinearLayout.LayoutParams(-1, 0, 1f));
+        page(col, false);
+        load();
+    }
+
+    private void load() {
+        if (web == null) {
+            return;
         }
+        try {
+            hideFail();
+            web.loadUrl(target());
+        } catch (Throwable t) {
+            fail("无法打开页面：" + t.getMessage());
+        }
+    }
+
+    private void rebuild() {
+        if (box == null || spec == null || closing || isFinishing()) {
+            return;
+        }
+        WebView old = web;
+        try {
+            if (old != null) {
+                box.removeView(old);
+                old.stopLoading();
+                old.loadUrl("about:blank");
+                old.destroy();
+            }
+        } catch (Throwable ignored) {
+        }
+        web = createWeb();
+        box.addView(web, 0, webLp);
+        load();
+    }
+
+    private void renderGone(final WebView v, boolean crashed) {
+        dead = true;
+        revives++;
+        Logs.write(crashed ? Logs.ERROR : Logs.WARN, Logs.S_WEB, spec == null ? "" : spec.id,
+                crashed ? "渲染进程崩溃（第 " + revives + " 次），页面已失去响应" : "渲染进程被系统回收（第 " + revives + " 次）");
+        if (!WebGuard.revive(this, spec == null ? "" : spec.id, revives - 1)) {
+            fail("页面连续崩溃，已停止自动恢复。可以返回列表后再进入，或查看运行日志定位原因。");
+            return;
+        }
+        if (box == null) {
+            return;
+        }
+        box.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (web == v) {
+                        rebuild();
+                    }
+                } catch (Throwable t) {
+                    fail("页面恢复失败：" + t.getMessage());
+                }
+            }
+        }, 320);
+    }
+
+    private void fail(String msg) {
+        if (box == null) {
+            return;
+        }
+        String pkg = spec == null ? "" : spec.id;
+        Logs.write(Logs.ERROR, Logs.S_WEB, pkg, "页面不可用：" + msg);
+        dead = true;
+        hideFail();
+        failView = WebGuard.errorPage(this, "页面加载失败", msg, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                retry();
+            }
+        });
+        box.addView(failView, new FrameLayout.LayoutParams(-1, -1));
+        if (bar != null) {
+            bar.setVisibility(View.GONE);
+        }
+    }
+
+    private void retry() {
+        hideFail();
+        if (dead) {
+            dead = false;
+            revives = 0;
+            rebuild();
+            return;
+        }
+        load();
+    }
+
+    private void hideFail() {
+        if (failView != null && box != null) {
+            box.removeView(failView);
+            failView = null;
+        }
+    }
+
+    private WebView createWeb() {
+        final WebView w = new WebView(this);
+        w.setBackgroundColor(0xFF05070C);
+        WebGuard.base(w.getSettings());
         if (bridge == null) {
             bridge = new Bridge(this, spec.id);
         }
-        bridge.bind(web);
+        bridge.bind(w);
         bridge.hook(new Bridge.Hook() {
             @Override
             public void err(String m) {
                 showErr(m);
             }
         });
-        web.addJavascriptInterface(bridge, Bridge.NAME);
-        web.setWebViewClient(new WebViewClient() {
+        w.addJavascriptInterface(bridge, Bridge.NAME);
+        w.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 if (url == null) {
                     return false;
                 }
                 if (url.startsWith("https://kq.local/")) {
-                    web.loadUrl(origin + pathOf(url));
+                    v.loadUrl(origin + pathOf(url));
                     return true;
                 }
                 if (internal(url)) {
@@ -271,27 +395,58 @@ public class WebProgramActivity extends KqAct {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+                revives = 0;
+                dead = false;
                 try {
-                    v.evaluateJavascript(Bridge.SHIM, null);
-                    v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(com.tyxy.kuai.runtime.KqArg.get(spec == null ? "" : spec.id)) + ";", null);
-                    if (spec.inject != null && spec.inject.trim().length() > 0) {
-                        v.evaluateJavascript(spec.inject, null);
-                    }
-                    if ("1".equals(KqApp.app.db.kv("wclear:" + spec.id, ""))) {
+                    WebGuard.inject(v, spec == null ? "" : spec.id, spec == null ? "" : spec.inject);
+                    if (spec != null && "1".equals(KqApp.app.db.kv("wclear:" + spec.id, ""))) {
                         v.evaluateJavascript("try{localStorage.clear();sessionStorage.clear();}catch(e){}", null);
                         KqApp.app.db.put("wclear:" + spec.id, "");
                     }
                 } catch (Throwable ignored) {
                 }
             }
+
+            @android.annotation.TargetApi(23)
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (r == null || !r.isForMainFrame()) {
+                    return;
+                }
+                fail(WebGuard.describe(e == null ? 0 : e.getErrorCode(), e == null ? "" : String.valueOf(e.getDescription())));
+            }
+
+            @Override
+            public void onReceivedError(WebView v, int code, String desc, String url) {
+                if (url == null || url.startsWith("about:")) {
+                    return;
+                }
+                fail(WebGuard.describe(code, desc));
+            }
+
+            @Override
+            public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
+                Logs.write(Logs.ERROR, Logs.S_WEB, spec == null ? "" : spec.id, "证书校验失败，已拒绝加载：" + (error == null ? "" : error.getUrl()));
+                if (handler != null) {
+                    handler.cancel();
+                }
+                fail("服务器证书校验不通过，已停止加载。若这是可信站点，请联系站点维护方更新证书。");
+            }
+
+            @android.annotation.TargetApi(26)
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                renderGone(v, d == null || d.didCrash());
+                return true;
+            }
         });
-        web.setDownloadListener(new android.webkit.DownloadListener() {
+        w.setDownloadListener(new android.webkit.DownloadListener() {
             @Override
             public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
                 download(url, mime);
             }
         });
-        web.setWebChromeClient(new WebChromeClient() {
+        w.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) {
@@ -333,41 +488,11 @@ public class WebProgramActivity extends KqAct {
                 if (m.sourceId() != null && m.sourceId().length() > 0) {
                     where = "  (" + pathOf(m.sourceId()) + ":" + m.lineNumber() + ")";
                 }
-                Logs.write(lv, Logs.S_CONSOLE, spec.id, m.message() + where);
+                Logs.write(lv, Logs.S_CONSOLE, spec == null ? "" : spec.id, m.message() + where);
                 return true;
             }
         });
-        web.loadUrl(target());
-        box.setPadding(0, 0, 0, navH);
-        box.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams elp = new FrameLayout.LayoutParams(-2, -2);
-        elp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        elp.topMargin = T.dp(this, 8);
-        elp.leftMargin = T.dp(this, 14);
-        elp.rightMargin = T.dp(this, 14);
-        errBar = T.text(this, "", 10.5f, 0xFFFFE7EC, true);
-        errBar.setSingleLine(true);
-        errBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        errBar.setPadding(T.dp(this, 12), T.dp(this, 7), T.dp(this, 12), T.dp(this, 7));
-        GlassBg eg = GlassBg.accent(0xFFFF5D7E);
-        eg.radius = T.dp(this, 12);
-        errBar.setBackground(eg);
-        errBar.setVisibility(View.GONE);
-        errBar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                detail();
-            }
-        });
-        box.addView(errBar, elp);
-        dev = DevPanel.maybeAttach(this, box, web, spec.id);
-        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(100);
-        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-1, T.dp(this, 2));
-        blp.gravity = Gravity.TOP;
-        box.addView(bar, blp);
-        col.addView(box, new LinearLayout.LayoutParams(-1, 0, 1f));
-        page(col, false);
+        return w;
     }
 
     private void showErr(String m) {
@@ -559,6 +684,7 @@ public class WebProgramActivity extends KqAct {
 
     @Override
     protected void onDestroy() {
+        closing = true;
         if (tracked && spec != null) {
             Reg.close(spec.id);
         }

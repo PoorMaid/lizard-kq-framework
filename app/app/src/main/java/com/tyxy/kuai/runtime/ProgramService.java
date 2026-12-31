@@ -49,6 +49,32 @@ public class ProgramService extends Service {
         public Bridge bridge;
         public IKqProgram prog;
         public View view;
+        public long since;
+    }
+
+    public static class State {
+        public String id = "";
+        public String name = "";
+        public String type = "web";
+        public long since;
+        public int bg = 0;
+    }
+
+    public static List<State> states() {
+        List<State> out = new ArrayList<>();
+        if (inst == null) {
+            return out;
+        }
+        for (Holder h : inst.run.values()) {
+            State st = new State();
+            st.id = h.pkg;
+            st.name = h.spec == null ? h.pkg : h.spec.name;
+            st.type = h.spec == null ? "web" : h.spec.type;
+            st.since = h.since;
+            st.bg = Reg.bg(h.pkg);
+            out.add(st);
+        }
+        return out;
     }
 
     public static boolean running(String id) {
@@ -159,6 +185,7 @@ public class ProgramService extends Service {
             Holder h = new Holder();
             h.pkg = id;
             h.spec = spec;
+            h.since = System.currentTimeMillis();
             run.put(id, h);
             Reg.open(id);
             build(h, it.getStringExtra("reason"));
@@ -200,19 +227,7 @@ public class ProgramService extends Service {
         try {
             WebView web = new WebView(this);
             web.setBackgroundColor(Color.TRANSPARENT);
-            WebSettings s = web.getSettings();
-            s.setJavaScriptEnabled(true);
-            s.setDomStorageEnabled(true);
-            s.setDatabaseEnabled(true);
-            s.setAllowFileAccess(false);
-            s.setAllowContentAccess(false);
-            s.setUseWideViewPort(true);
-            s.setLoadWithOverviewMode(false);
-            s.setMediaPlaybackRequiresUserGesture(false);
-            s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-            if (Build.VERSION.SDK_INT >= 21) {
-                s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-            }
+            WebGuard.base(web.getSettings());
             h.bridge = new Bridge(this, h.pkg);
             h.bridge.bind(web);
             h.bridge.hook(new Bridge.Hook() {
@@ -241,6 +256,48 @@ public class ProgramService extends Service {
                 public void onPageFinished(WebView v, String url) {
                     inject(h, v);
                 }
+
+                @Override
+                public void onReceivedError(WebView v, int code, String desc, String url) {
+                    if (url == null || url.startsWith("about:")) {
+                        return;
+                    }
+                    Logs.write(Logs.ERROR, Logs.S_WEB, h.pkg, "后台页面加载失败：" + WebGuard.describe(code, desc));
+                }
+
+                @android.annotation.TargetApi(23)
+                @Override
+                public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                    if (r == null || !r.isForMainFrame()) {
+                        return;
+                    }
+                    Logs.write(Logs.ERROR, Logs.S_WEB, h.pkg, "后台页面加载失败：" + WebGuard.describe(e == null ? 0 : e.getErrorCode(), e == null ? "" : String.valueOf(e.getDescription())));
+                }
+
+                @Override
+                public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler handler, android.net.http.SslError error) {
+                    Logs.write(Logs.ERROR, Logs.S_WEB, h.pkg, "后台页面证书校验失败，已拒绝：" + (error == null ? "" : error.getUrl()));
+                    if (handler != null) {
+                        handler.cancel();
+                    }
+                }
+
+                @android.annotation.TargetApi(26)
+                @Override
+                public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                    final String id = h.pkg;
+                    Logs.write(Logs.ERROR, Logs.S_WEB, id, d == null || d.didCrash() ? "后台渲染进程崩溃，已结束该程序" : "后台渲染进程被系统回收，已结束该程序");
+                    new android.os.Handler(getMainLooper()).postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            remove(id, "渲染进程异常");
+                            if (run.isEmpty()) {
+                                stopSelf();
+                            }
+                        }
+                    }, 200);
+                    return true;
+                }
             });
             h.web = web;
             web.loadUrl(target(h));
@@ -262,14 +319,7 @@ public class ProgramService extends Service {
     }
 
     private void inject(Holder h, WebView v) {
-        try {
-            v.evaluateJavascript(Bridge.SHIM, null);
-            v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(KqArg.get(h.pkg)) + ";", null);
-            if (h.spec.inject != null && h.spec.inject.trim().length() > 0) {
-                v.evaluateJavascript(h.spec.inject, null);
-            }
-        } catch (Throwable ignored) {
-        }
+        WebGuard.inject(v, h.pkg, h.spec.inject);
     }
 
     private void remove(String id, String why) {
