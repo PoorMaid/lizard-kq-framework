@@ -479,6 +479,10 @@ public class PermView extends P {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
         clp.leftMargin = T.dp(act, 6);
         l1.addView(chip, clp);
+        TextView way = U.chip(act, com.tyxy.kuai.perm.Matrix.mechanism(d), T.FAINT);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-2, -2);
+        wlp.leftMargin = T.dp(act, 6);
+        l1.addView(way, wlp);
         mid.addView(l1);
         TextView sub = T.text(act, d.desc + hint(d), 10.5f, T.DIM, false);
         sub.setPadding(0, T.dp(act, 3), 0, 0);

@@ -55,6 +55,7 @@ public class Catalog {
         add(new PermDef("sys.alarm", "精确闹钟", G_SYS, 1, "按时触发提醒与定时任务").and("android.permission.SCHEDULE_EXACT_ALARM").sp("alarm"));
         add(new PermDef("sys.battery", "忽略电池优化", G_SYS, 1, "后台长期保活不被系统清理").and("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS").sp("battery"));
         add(new PermDef("sys.boot", "开机自启", G_SYS, 1, "设备开机后自动运行").and("android.permission.RECEIVE_BOOT_COMPLETED"));
+        add(new PermDef("cap.boot", "程序自启动", G_SYS, 2, "本快程序在设备开机后自动启动，无界面程序会直接转入后台；关闭则开机不拉起"));
         add(new PermDef("sys.wallpaper", "设置壁纸", G_SYS, 1, "更换桌面壁纸").and("android.permission.SET_WALLPAPER"));
         add(new PermDef("cap.keepawake", "保持唤醒", G_SYS, 1, "阻止设备休眠").and("android.permission.WAKE_LOCK"));
         add(new PermDef("sys.logs", "读取日志", G_SYS, 3, "读取系统 logcat 输出").and("android.permission.READ_LOGS"));
@@ -96,7 +97,11 @@ public class Catalog {
     }
 
     public static List<PermDef> all() {
-        return ALL;
+        return new ArrayList<>(ALL);
+    }
+
+    public static int count() {
+        return ALL.size();
     }
 
     public static List<String> groups() {
@@ -115,10 +120,6 @@ public class Catalog {
 
     public static PermDef byKey(String k) {
         return MAP.get(k);
-    }
-
-    public static int count() {
-        return ALL.size();
     }
 
     public static List<String> androidDangerous() {

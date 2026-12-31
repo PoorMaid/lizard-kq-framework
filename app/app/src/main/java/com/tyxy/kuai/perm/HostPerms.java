@@ -303,7 +303,7 @@ public class HostPerms {
         if (key.equals("device_admin")) {
             Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
             i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new ComponentName(a, com.tyxy.kuai.service.KqAdmin.class));
-            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "启用后框架可获得锁屏、清空数据等设备管理能力，只有在你明确开启某些高危权限后才会被使用。");
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "启用后框架可获得锁屏、清空数据等设备管理能力，仅在明确开启对应高危权限后才会被调用。");
             return new Intent[]{i, new Intent(Settings.ACTION_SECURITY_SETTINGS), det};
         }
         return null;
@@ -377,7 +377,7 @@ public class HostPerms {
         try {
             new android.app.AlertDialog.Builder(a)
                     .setTitle("系统页面打不开")
-                    .setMessage(why + "\n\n同一项权限在不同安卓版本、不同厂商系统里的名字和位置都不一样，这个版本上可能被改名或藏起来了。\n\n" + hint + "\n\n也可以用当前的 " + channelName() + " 通道直接授予，效果和手动打开一致；授予后会重新检查真实状态，没成功会如实告诉你。")
+                    .setMessage(why + "\n\n同一权限在不同安卓版本与厂商系统中的名称和位置并不相同，当前系统上可能被改名或隐藏。\n\n" + hint + "\n\n也可以用当前的 " + channelName() + " 通道直接授予，效果和手动打开一致；授予后会重新检查真实状态，未成功将如实提示。")
                     .setNegativeButton("我自己去设置", new android.content.DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(android.content.DialogInterface x, int w) {

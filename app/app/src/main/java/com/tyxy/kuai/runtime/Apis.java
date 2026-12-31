@@ -54,6 +54,7 @@ public final class Apis {
         "log.write",
         "net.http",
         "net.socket",
+        "perm.state",
         "program.list",
         "program.open",
         "screen.capture",

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.tyxy.kuai"
-    android:versionCode="24000"
-    android:versionName="2.4.0">
+    android:versionCode="25000"
+    android:versionName="2.5.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -168,6 +168,7 @@
         <activity android:name=".UsageActivity" android:theme="@style/KqTheme" />
         <activity android:name=".PrivacyActivity" android:theme="@style/KqTheme" />
         <activity android:name=".MemActivity" android:theme="@style/KqTheme" />
+        <activity android:name=".ReportActivity" android:theme="@style/KqTheme" />
 
         <activity
             android:name=".ProgramRouterActivity"
@@ -204,6 +205,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="用户在框架里启动的无界面快程序需要在后台持续运行" />
         </service>
+
+        <receiver
+            android:name=".runtime.BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".service.KqShotService"

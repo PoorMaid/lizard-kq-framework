@@ -127,7 +127,7 @@ public class Parser {
         b.append("  \"name\": \"我的快程序\",\n");
         b.append("  \"version\": \"1.0.0\",\n");
         b.append("  \"versionCode\": 1,\n");
-        b.append("  \"author\": \"你的名字\",\n");
+        b.append("  \"author\": \"作者名\",\n");
         b.append("  \"desc\": \"一句话介绍这个快程序\",\n");
         b.append("  \"category\": \"工具\",\n");
         b.append("  \"icon\": \"res/icon.png\",\n");

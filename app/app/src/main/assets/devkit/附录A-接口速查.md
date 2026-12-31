@@ -2,12 +2,13 @@
 
 一页看完所有接口：接口名、需要的权限、参数、返回。完整说明见 `03-接口大全.md`。
 
-`—` 表示不需要权限。当前框架共 68 个接口。
+`—` 表示不需要权限。当前框架共 69 个接口。
 
 | 接口 | 权限 | 参数 | 返回 |
 |---|---|---|---|
 | `program.open` | `cap.ui` | `id` 目标程序 id、`arg` 可选字符串 | `{ok:true}` |
-| `program.list` | — | — | `{list:[{id,name,version,vcode,type,enabled}]}` |
+| `program.list` | — | — | `{list:[{id,name,version,vcode,type,enabled,ui,hidden,bg,startUrl,running,autostart}]}` |
+| `perm.state` | — | — | `{count,list:[{key,name,group,level,mechanism,host,granted}]}` |
 | `app.info` | — | — | `{id,name,appDir,dataDir,sharedDir,version,arg,perms:[{key,name,granted}]}` |
 | `sys.info` | — | — | 见下 |
 | `sys.apis` | — | — | `{apis:[...],count}` |

@@ -89,6 +89,28 @@ public class Reg {
         set("hide:" + id, v ? "1" : "");
     }
 
+    public static boolean autostart(String id) {
+        return "1".equals(get("boot:" + id, ""));
+    }
+
+    public static void setAutostart(String id, boolean v) {
+        set("boot:" + id, v ? "1" : "");
+    }
+
+    public static int logLevel(String id) {
+        int v = -1;
+        try {
+            v = Integer.parseInt(get("loglv:" + id, "-1").trim());
+        } catch (Throwable t) {
+            v = -1;
+        }
+        return Math.max(-1, Math.min(3, v));
+    }
+
+    public static void setLogLevel(String id, int lv) {
+        set("loglv:" + id, String.valueOf(Math.max(-1, Math.min(3, lv))));
+    }
+
     public static String startPage(String id) {
         return get("start:" + id, "");
     }
@@ -244,6 +266,62 @@ public class Reg {
         String k = "u:" + id + ":" + day;
         set(k, String.valueOf(num(k) + ms));
         set("ut:" + id, String.valueOf(num("ut:" + id) + ms));
+        String hk = "h:" + id + ":" + day + ":" + hour(at);
+        set(hk, String.valueOf(num(hk) + ms));
+    }
+
+    public static String hour(long at) {
+        return new SimpleDateFormat("HH", Locale.CHINA).format(new Date(at));
+    }
+
+    public static long[] hours(String id, String day) {
+        long[] out = new long[24];
+        for (int i = 0; i < 24; i++) {
+            out[i] = num("h:" + id + ":" + day + ":" + (i < 10 ? "0" + i : String.valueOf(i)));
+        }
+        return out;
+    }
+
+    public static long[] hoursToday() {
+        long[] out = new long[24];
+        String d = day(System.currentTimeMillis());
+        java.util.Map<String, String> all = db().kvPrefix("h:");
+        for (java.util.Map.Entry<String, String> e : all.entrySet()) {
+            String k = e.getKey();
+            String tail = ":" + d + ":";
+            int i = k.lastIndexOf(tail);
+            if (i <= 0) {
+                continue;
+            }
+            String hs = k.substring(i + tail.length());
+            int h = -1;
+            try {
+                h = Integer.parseInt(hs.trim());
+            } catch (Throwable ignored) {
+                h = -1;
+            }
+            if (h < 0 || h > 23) {
+                continue;
+            }
+            try {
+                out[h] += Long.parseLong(e.getValue() == null ? "0" : e.getValue().trim());
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
+    public static String hourHint(int h) {
+        if (h < 6) {
+            return "凌晨 " + h + " 点";
+        }
+        if (h < 12) {
+            return "上午 " + h + " 点";
+        }
+        if (h < 18) {
+            return "下午 " + h + " 点";
+        }
+        return "晚上 " + h + " 点";
     }
 
     public static long total(String id) {
@@ -342,6 +420,9 @@ public class Reg {
             set("l:" + s.id + ":" + day(System.currentTimeMillis()), "0");
             for (int i = 0; i < 7; i++) {
                 set("u:" + s.id + ":" + day(System.currentTimeMillis() - i * 86400000L), "0");
+            }
+            for (int i = 0; i < 24; i++) {
+                set("h:" + s.id + ":" + day(System.currentTimeMillis()) + ":" + (i < 10 ? "0" + i : String.valueOf(i)), "0");
             }
         }
     }

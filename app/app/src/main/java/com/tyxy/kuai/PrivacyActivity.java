@@ -87,7 +87,7 @@ public class PrivacyActivity extends KqAct {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.addView(T.text(this, "隐私密码", 13.5f, T.TEXT, true));
-        v.addView(T.text(this, Reg.hasPpw() ? "已开启：每次进入隐私中心都要输一次，进入后 5 分钟内免重复输入。" : "未开启：建议设一个，避免别人打开本应用就看到你隐藏的程序。", 10.5f, T.DIM, false));
+        v.addView(T.text(this, Reg.hasPpw() ? "已开启：每次进入隐私中心都要输一次，进入后 5 分钟内免重复输入。" : "未开启：建议设置隐私密码，避免他人打开本应用后看到已隐藏的程序。", 10.5f, T.DIM, false));
         v.addView(T.space(this, 10));
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);

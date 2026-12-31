@@ -178,4 +178,68 @@ public class Chart {
             }
         }
     }
+
+    public static class Slots extends View {
+        private float[] vals = new float[24];
+
+        public Slots(Context c) {
+            super(c);
+        }
+
+        public void data(long[] ms) {
+            float max = 1;
+            vals = new float[24];
+            for (int i = 0; i < 24 && ms != null && i < ms.length; i++) {
+                vals[i] = Math.max(0, ms[i]);
+                if (vals[i] > max) {
+                    max = vals[i];
+                }
+            }
+            for (int i = 0; i < 24; i++) {
+                vals[i] = vals[i] / max;
+            }
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            super.onDraw(cv);
+            Context c = getContext();
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            float w = getWidth();
+            float h = getHeight();
+            float bottom = h - T.dp(c, 16);
+            float gap = T.dp(c, 2);
+            float bw = (w - gap * 23) / 24f;
+            p.setColor(0xFF161C27);
+            float r = T.dp(c, 2);
+            cv.drawRoundRect(new RectF(0, bottom - 1, w, bottom + 1), r, r, p);
+            int peak = -1;
+            float top = 1f;
+            for (int i = 0; i < 24; i++) {
+                if (vals[i] > top) {
+                    top = vals[i];
+                }
+                if (peak < 0 || vals[i] > vals[peak]) {
+                    peak = i;
+                }
+            }
+            for (int i = 0; i < 24; i++) {
+                float x = i * (bw + gap);
+                float bh = Math.max(T.dp(c, 2), vals[i] * (bottom - T.dp(c, 6)));
+                p.setColor(vals[i] <= 0 ? 0xFF1B2230 : (i == peak && top > 0 ? T.ACCENT : T.alpha(T.ACCENT, 150)));
+                cv.drawRoundRect(new RectF(x, bottom - bh, x + bw, bottom), r, r, p);
+            }
+            p.setColor(T.FAINT);
+            p.setTextSize(T.dp(c, 9));
+            p.setTextAlign(Paint.Align.LEFT);
+            cv.drawText("0", 0, h - T.dp(c, 3), p);
+            p.setTextAlign(Paint.Align.CENTER);
+            cv.drawText("6", w / 4f, h - T.dp(c, 3), p);
+            cv.drawText("12", w / 2f, h - T.dp(c, 3), p);
+            cv.drawText("18", w * 3 / 4f, h - T.dp(c, 3), p);
+            p.setTextAlign(Paint.Align.RIGHT);
+            cv.drawText("23", w, h - T.dp(c, 3), p);
+        }
+    }
 }

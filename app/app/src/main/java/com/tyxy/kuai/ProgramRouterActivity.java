@@ -106,7 +106,7 @@ public class ProgramRouterActivity extends Activity {
     private void open() {
         try {
             KqApp.app.db.touch(spec.id, System.currentTimeMillis());
-            com.tyxy.kuai.runtime.KqArg.set(arg);
+            com.tyxy.kuai.runtime.KqArg.set(spec.id, arg);
             if (!spec.ui) {
                 ProgramService.start(this, spec, "从入口启动");
                 tip("「" + spec.name + "」没有界面，已转入后台运行");

@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
+import dalvik.system.DexClassLoader;
 import android.os.IBinder;
 import android.view.View;
 import android.webkit.WebResourceRequest;
@@ -18,7 +19,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import com.tyxy.kuai.KqApp;
-import com.tyxy.kuai.data.Paths;
+import com.tyxy.kuai.data.Logs;
 import com.tyxy.kuai.data.Reg;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.sdk.IKqProgram;
@@ -26,11 +27,9 @@ import com.tyxy.kuai.sdk.KqContext;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
-import dalvik.system.DexClassLoader;
 
 public class ProgramService extends Service {
 
@@ -39,26 +38,29 @@ public class ProgramService extends Service {
     private static final String CH = "kq_bg";
     private static final int NID = 4100;
 
-    private static final Map<String, ProgramService> LIVE = new HashMap<>();
+    private static ProgramService inst;
 
-    private String pkg;
-    private Spec spec;
-    private WebView web;
-    private Bridge bridge;
-    private IKqProgram prog;
-    private View view;
-    private String reason;
+    private final Map<String, Holder> run = new LinkedHashMap<>();
+
+    public static class Holder {
+        public String pkg;
+        public Spec spec;
+        public WebView web;
+        public Bridge bridge;
+        public IKqProgram prog;
+        public View view;
+    }
 
     public static boolean running(String id) {
-        return id != null && LIVE.containsKey(id);
+        return inst != null && id != null && inst.run.containsKey(id);
     }
 
     public static List<String> ids() {
-        return new ArrayList<>(LIVE.keySet());
+        return inst == null ? new ArrayList<String>() : new ArrayList<>(inst.run.keySet());
     }
 
     public static int count() {
-        return LIVE.size();
+        return inst == null ? 0 : inst.run.size();
     }
 
     public static void start(Context c, Spec s, String reason) {
@@ -79,22 +81,26 @@ public class ProgramService extends Service {
             try {
                 c.startService(i);
             } catch (Throwable ignored) {
-                com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.ERROR, com.tyxy.kuai.data.Logs.S_SYS, s.id, "后台启动失败：" + t.getMessage());
+                Logs.write(Logs.ERROR, Logs.S_SYS, s.id, "后台启动失败：" + t.getMessage());
             }
         }
     }
 
     public static void stop(Context c, String id) {
-        if (c == null || id == null) {
+        if (c == null) {
             return;
         }
         Intent i = new Intent(c, ProgramService.class);
         i.setAction(ACTION_STOP);
-        i.putExtra("pkg", id);
+        i.putExtra("pkg", id == null ? "" : id);
         try {
             c.startService(i);
         } catch (Throwable ignored) {
         }
+    }
+
+    public static void stopAll(Context c) {
+        stop(c, "");
     }
 
     @Override
@@ -105,6 +111,7 @@ public class ProgramService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        inst = this;
         try {
             channel();
         } catch (Throwable ignored) {
@@ -116,71 +123,82 @@ public class ProgramService extends Service {
         String action = it == null ? "" : it.getAction();
         String id = it == null ? null : it.getStringExtra("pkg");
         if (ACTION_STOP.equals(action)) {
-            if (id == null || id.equals(pkg)) {
-                close("手动停止");
+            if (id == null || id.length() == 0) {
+                List<String> all = ids();
+                for (int i = 0; i < all.size(); i++) {
+                    remove(all.get(i), "手动停止");
+                }
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            remove(id, "手动停止");
+            if (run.isEmpty()) {
                 stopSelf();
             }
             return START_NOT_STICKY;
         }
-        if (id == null) {
-            stopSelf();
+        if (id == null || id.length() == 0) {
+            if (run.isEmpty()) {
+                stopSelf();
+            }
             return START_NOT_STICKY;
         }
-        if (pkg != null && !pkg.equals(id)) {
-            close("切换程序");
-        }
-        pkg = id;
-        reason = it.getStringExtra("reason");
-        spec = KqApp.app.db.get(pkg);
+        Spec spec = KqApp.app.db.get(id);
         if (spec == null) {
-            stopSelf();
+            if (run.isEmpty()) {
+                stopSelf();
+            }
             return START_NOT_STICKY;
         }
         try {
-            startForeground(NID, note("「" + spec.name + "」在后台运行", true));
+            startForeground(NID, note());
         } catch (Throwable t) {
-            com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.ERROR, com.tyxy.kuai.data.Logs.S_SYS, pkg, "前台通知失败：" + t.getMessage());
+            Logs.write(Logs.ERROR, Logs.S_SYS, id, "前台通知失败：" + t.getMessage());
         }
-        if (!LIVE.containsKey(pkg)) {
-            LIVE.put(pkg, this);
-            Reg.open(pkg);
-            build();
+        if (!run.containsKey(id)) {
+            Holder h = new Holder();
+            h.pkg = id;
+            h.spec = spec;
+            run.put(id, h);
+            Reg.open(id);
+            build(h, it.getStringExtra("reason"));
+            noteRefresh();
         }
         return START_STICKY;
     }
 
-    private void build() {
-        com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.INFO, com.tyxy.kuai.data.Logs.S_SYS, pkg, "无界面模式启动" + (reason == null || reason.length() == 0 ? "" : "（" + reason + "）"));
-        if (spec.type.equals("native")) {
-            buildNative();
+    private void build(Holder h, String reason) {
+        Logs.write(Logs.INFO, Logs.S_SYS, h.pkg, "无界面模式启动（" + (reason == null || reason.length() == 0 ? "手动" : reason) + "）");
+        if (h.spec.type.equals("native")) {
+            buildNative(h);
         } else {
-            buildWeb();
+            buildWeb(h);
         }
     }
 
-    private void buildNative() {
+    private void buildNative(final Holder h) {
         try {
-            File dir = new File(spec.dir);
+            File dir = new File(h.spec.dir);
             DexClassLoader cl = new DexClassLoader(new File(dir, "classes.dex").getAbsolutePath(), dir.getAbsolutePath(), null, getClassLoader());
-            Class<?> k = cl.loadClass(spec.entry);
+            Class<?> k = cl.loadClass(h.spec.entry);
             IKqProgram p = (IKqProgram) k.newInstance();
-            KqContext ctx = new KqContext(spec.id, spec.name, spec.dir, KqApp.app.installer.dataDir(spec.id).getAbsolutePath(), new KqContext.Caller() {
+            KqContext ctx = new KqContext(h.spec.id, h.spec.name, h.spec.dir, KqApp.app.installer.dataDir(h.spec.id).getAbsolutePath(), new KqContext.Caller() {
                 @Override
                 public String call(String api, String json) throws Exception {
-                    Object r = new Api(ProgramService.this, pkg).call(api == null ? "" : api, new org.json.JSONObject(json));
+                    Object r = new Api(ProgramService.this, h.pkg).call(api == null ? "" : api, new org.json.JSONObject(json));
                     return r == null ? "" : r.toString();
                 }
             });
-            view = p.onCreate(this, ctx);
-            prog = p;
+            h.view = p.onCreate(this, ctx);
+            h.prog = p;
         } catch (Throwable t) {
-            com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.ERROR, com.tyxy.kuai.data.Logs.S_SYS, pkg, "无界面程序加载失败：" + t.getClass().getSimpleName() + "：" + t.getMessage());
+            Logs.write(Logs.ERROR, Logs.S_SYS, h.pkg, "无界面程序加载失败：" + t.getClass().getSimpleName() + "：" + t.getMessage());
         }
     }
 
-    private void buildWeb() {
+    private void buildWeb(final Holder h) {
         try {
-            web = new WebView(this);
+            WebView web = new WebView(this);
             web.setBackgroundColor(Color.TRANSPARENT);
             WebSettings s = web.getSettings();
             s.setJavaScriptEnabled(true);
@@ -195,15 +213,15 @@ public class ProgramService extends Service {
             if (Build.VERSION.SDK_INT >= 21) {
                 s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
             }
-            bridge = new Bridge(this, spec.id);
-            bridge.bind(web);
-            bridge.hook(new Bridge.Hook() {
+            h.bridge = new Bridge(this, h.pkg);
+            h.bridge.bind(web);
+            h.bridge.hook(new Bridge.Hook() {
                 @Override
                 public void err(String m) {
-                    com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.ERROR, com.tyxy.kuai.data.Logs.S_CONSOLE, pkg, m);
+                    Logs.write(Logs.ERROR, Logs.S_CONSOLE, h.pkg, m);
                 }
             });
-            web.addJavascriptInterface(bridge, Bridge.NAME);
+            web.addJavascriptInterface(h.bridge, Bridge.NAME);
             web.setWebViewClient(new WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView v, String url) {
@@ -214,83 +232,86 @@ public class ProgramService extends Service {
                 public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                     String url = r.getUrl().toString();
                     if (WebProgramActivity.internal(url)) {
-                        return WebFiles.open(ProgramService.this, pkg, WebProgramActivity.pathOf(url));
+                        return WebFiles.open(ProgramService.this, h.pkg, WebProgramActivity.pathOf(url));
                     }
                     return null;
                 }
 
                 @Override
                 public void onPageFinished(WebView v, String url) {
-                    inject(v);
+                    inject(h, v);
                 }
             });
-            web.loadUrl(target());
+            h.web = web;
+            web.loadUrl(target(h));
         } catch (Throwable t) {
-            com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.ERROR, com.tyxy.kuai.data.Logs.S_SYS, pkg, "无界面网页加载失败：" + t.getMessage());
+            Logs.write(Logs.ERROR, Logs.S_SYS, h.pkg, "无界面网页加载失败：" + t.getMessage());
         }
     }
 
-    private String target() {
-        String page = Reg.startPage(pkg);
-        if (spec.external()) {
+    private String target(Holder h) {
+        String page = Reg.startPage(h.pkg);
+        if (h.spec.external()) {
             if (page != null && page.startsWith("http")) {
                 return page;
             }
-            return spec.target();
+            return h.spec.target();
         }
-        String path = page != null && page.length() > 0 ? page : spec.entry;
-        return WebProgramActivity.originOf(pkg) + path;
+        String path = page != null && page.length() > 0 ? page : h.spec.entry;
+        return WebProgramActivity.originOf(h.pkg) + path;
     }
 
-    private void inject(WebView v) {
+    private void inject(Holder h, WebView v) {
         try {
             v.evaluateJavascript(Bridge.SHIM, null);
-            v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(KqArg.get()) + ";", null);
-            if (spec.inject != null && spec.inject.trim().length() > 0) {
-                v.evaluateJavascript(spec.inject, null);
+            v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(KqArg.get(h.pkg)) + ";", null);
+            if (h.spec.inject != null && h.spec.inject.trim().length() > 0) {
+                v.evaluateJavascript(h.spec.inject, null);
             }
         } catch (Throwable ignored) {
         }
     }
 
-    private void close(String why) {
-        if (pkg == null) {
+    private void remove(String id, String why) {
+        Holder h = run.remove(id);
+        if (h == null) {
             return;
         }
-        String id = pkg;
-        pkg = null;
-        LIVE.remove(id);
         long d = Reg.close(id);
-        com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.INFO, com.tyxy.kuai.data.Logs.S_SYS, id, "无界面程序结束（" + why + "）" + (d > 0 ? "，本次运行 " + Reg.dur(d) : ""));
+        Logs.write(Logs.INFO, Logs.S_SYS, id, "无界面程序结束（" + why + "）" + (d > 0 ? "，本次运行 " + Reg.dur(d) : ""));
         try {
-            if (prog != null) {
-                prog.onPause();
+            if (h.prog != null) {
+                h.prog.onPause();
             }
         } catch (Throwable ignored) {
         }
         try {
-            if (prog != null) {
-                prog.onDestroy();
+            if (h.prog != null) {
+                h.prog.onDestroy();
             }
         } catch (Throwable ignored) {
         }
         try {
-            if (web != null) {
-                web.stopLoading();
-                web.loadUrl("about:blank");
-                web.destroy();
+            if (h.web != null) {
+                h.web.stopLoading();
+                h.web.loadUrl("about:blank");
+                h.web.destroy();
             }
         } catch (Throwable ignored) {
         }
-        prog = null;
-        web = null;
-        view = null;
-        bridge = null;
+        h.prog = null;
+        h.web = null;
+        h.view = null;
+        h.bridge = null;
     }
 
     @Override
     public void onDestroy() {
-        close("收到结束指令");
+        List<String> all = ids();
+        for (int i = 0; i < all.size(); i++) {
+            remove(all.get(i), "服务结束");
+        }
+        inst = null;
         try {
             if (Build.VERSION.SDK_INT >= 24) {
                 stopForeground(STOP_FOREGROUND_REMOVE);
@@ -304,8 +325,14 @@ public class ProgramService extends Service {
 
     @Override
     public void onTaskRemoved(Intent root) {
-        if (spec != null && Reg.bg(spec.id) != Reg.BG_ALLOW) {
-            close("任务被划掉");
+        List<String> all = ids();
+        for (int i = 0; i < all.size(); i++) {
+            String id = all.get(i);
+            if (Reg.bg(id) != Reg.BG_ALLOW) {
+                remove(id, "任务被划掉");
+            }
+        }
+        if (run.isEmpty()) {
             stopSelf();
         }
         super.onTaskRemoved(root);
@@ -325,7 +352,17 @@ public class ProgramService extends Service {
         nm.createNotificationChannel(c);
     }
 
-    private Notification note(String text, boolean stoppable) {
+    private void noteRefresh() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && !run.isEmpty()) {
+                nm.notify(NID, note());
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private Notification note() {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             b = new Notification.Builder(this, CH);
@@ -333,17 +370,28 @@ public class ProgramService extends Service {
             b = new Notification.Builder(this);
         }
         b.setContentTitle("蜥蜴快程序框架");
-        b.setContentText(text);
+        b.setContentText(run.size() <= 1 ? oneName() + " 在后台运行" : run.size() + " 个无界面快程序在后台运行");
         b.setSmallIcon(android.R.drawable.stat_notify_sync);
         b.setOngoing(true);
         b.setOnlyAlertOnce(true);
-        if (stoppable) {
-            Intent i = new Intent(this, ProgramService.class);
-            i.setAction(ACTION_STOP);
-            i.putExtra("pkg", pkg);
-            int fl = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT;
-            b.addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "停止", PendingIntent.getService(this, pkg == null ? 0 : pkg.hashCode(), i, fl)).build());
+        Intent open = new Intent(this, com.tyxy.kuai.MainActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT));
+        Intent stop = new Intent(this, ProgramService.class);
+        stop.setAction(ACTION_STOP);
+        stop.putExtra("pkg", "");
+        PendingIntent pi = PendingIntent.getService(this, 2, stop, PendingIntent.FLAG_UPDATE_CURRENT);
+        b.addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "全部停止", pi).build());
+        if (Build.VERSION.SDK_INT >= 16) {
+            b.setStyle(new Notification.BigTextStyle().bigText(oneName() + " 在后台运行，点「全部停止」结束"));
         }
         return b.build();
+    }
+
+    private String oneName() {
+        for (Holder h : run.values()) {
+            return "「" + h.spec.name + "」";
+        }
+        return "快程序";
     }
 }

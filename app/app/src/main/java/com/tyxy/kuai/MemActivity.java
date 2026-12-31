@@ -64,7 +64,7 @@ public class MemActivity extends KqAct {
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, T.dp(this, 8));
         blp.topMargin = T.dp(this, 10);
         v.addView(bar, blp);
-        v.addView(T.text(this, info.lowRam ? "这台设备被系统标为低内存机型，省着用更稳" : "本框架自身占用：Java 堆 " + info.javaMb + " MB · 原生 " + info.nativeMb + " MB", 10, T.FAINT, false));
+        v.addView(T.text(this, info.lowRam ? "本机被系统标记为低内存机型，建议控制同时运行的后台程序数量" : "本框架自身占用：Java 堆 " + info.javaMb + " MB · 原生 " + info.nativeMb + " MB", 10, T.FAINT, false));
         head.addView(v);
         col.addView(head);
         col.addView(T.space(this, 12));

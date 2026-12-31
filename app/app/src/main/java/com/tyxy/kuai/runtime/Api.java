@@ -166,6 +166,9 @@ public class Api {
         if (api.equals("app.info")) {
             return info();
         }
+        if (api.equals("perm.state")) {
+            return permState();
+        }
         if (api.equals("ui.toast")) {
             need("cap.ui");
             final String text = a.optString("text", "");
@@ -339,7 +342,7 @@ public class Api {
             return TunnelService.status();
         }
         String near = com.tyxy.kuai.runtime.Apis.suggest(api);
-        throw new KqError("未知接口 " + api + (near.length() == 0 ? "" : "，你可能想用 " + near) + "（完整清单：kq.apis()）");
+        throw new KqError("未知接口 " + api + (near.length() == 0 ? "" : "，相近接口：" + near) + "（完整清单：kq.apis()）");
     }
 
     private Object cameraCapture(final Bridge b, final String cbId) throws Exception {
@@ -534,7 +537,7 @@ public class Api {
         if (!s.enabled) {
             throw new Exception("该快程序已被停用：" + id);
         }
-        com.tyxy.kuai.runtime.KqArg.set(a.optString("arg", ""));
+        com.tyxy.kuai.runtime.KqArg.set(id, a.optString("arg", ""));
         Intent i = new Intent(c, com.tyxy.kuai.ProgramRouterActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         i.putExtra("pkg", id);
@@ -560,9 +563,25 @@ public class Api {
             o.put("bgName", com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
             o.put("startUrl", com.tyxy.kuai.data.Reg.startPage(s.id));
             o.put("running", com.tyxy.kuai.runtime.ProgramService.running(s.id));
+            o.put("autostart", com.tyxy.kuai.data.Reg.autostart(s.id));
             arr.put(o);
         }
         return new JSONObject().put("list", arr);
+    }
+
+    private JSONObject permState() throws Exception {
+        JSONArray arr = new JSONArray();
+        for (PermDef d : Catalog.all()) {
+            arr.put(new JSONObject()
+                    .put("key", d.key)
+                    .put("name", d.name)
+                    .put("group", d.group)
+                    .put("level", d.level)
+                    .put("mechanism", com.tyxy.kuai.perm.Matrix.mechanism(d))
+                    .put("host", gate.host(d.key))
+                    .put("granted", gate.granted(pkg, d.key)));
+        }
+        return new JSONObject().put("count", Catalog.count()).put("list", arr);
     }
 
     JSONObject ret() {
@@ -577,7 +596,7 @@ public class Api {
         o.put("dataDir", inst.dataDir(pkg).getAbsolutePath());
         o.put("sharedDir", Environment.getExternalStorageDirectory().getAbsolutePath());
         o.put("version", com.tyxy.kuai.KqApp.VERSION);
-        o.put("arg", com.tyxy.kuai.runtime.KqArg.get());
+        o.put("arg", com.tyxy.kuai.runtime.KqArg.get(pkg));
         JSONArray arr = new JSONArray();
         for (PermDef d : Catalog.all()) {
             arr.put(new JSONObject().put("key", d.key).put("name", d.name).put("granted", gate.granted(pkg, d.key)));

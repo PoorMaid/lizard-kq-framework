@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "2.4.0";
+    public static final String VERSION = "2.5.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
@@ -50,7 +50,7 @@ public class KqApp extends Application {
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override
             public void uncaughtException(Thread t, Throwable e) {
-                crash(e, "线程 " + t.getName());
+                crash(e, "线程 " + (t == null ? "?" : t.getName()));
                 if (def != null) {
                     def.uncaughtException(t, e);
                 }
@@ -70,6 +70,19 @@ public class KqApp extends Application {
             @Override
             public void run() {
                 sweep();
+            }
+        });
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(1200);
+                } catch (InterruptedException ignored) {
+                }
+                final int n = com.tyxy.kuai.runtime.AutoStart.sweep(KqApp.this, "打开框架时自启");
+                if (n > 0) {
+                    com.tyxy.kuai.data.Logs.write(com.tyxy.kuai.data.Logs.INFO, com.tyxy.kuai.data.Logs.S_SYS, "", "打开框架时自启了 " + n + " 个无界面程序");
+                }
             }
         });
     }
@@ -121,28 +134,39 @@ public class KqApp extends Application {
         Img.trim();
     }
 
+    private static boolean crashing;
+
     public static void crash(Throwable e, String where) {
-        if (e == null) {
+        if (e == null || crashing) {
             return;
         }
-        com.tyxy.kuai.data.Logs.crash(e, where);
+        crashing = true;
         try {
-            if (app != null) {
-                app.gate.audit("framework", "crash", where == null ? "" : where, MainActivity.trace(e));
+            com.tyxy.kuai.data.Logs.crash(e, where);
+            try {
+                com.tyxy.kuai.data.Logs.archive(e, where, Thread.currentThread().getName());
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
-        }
-        try {
-            if (app == null) {
-                return;
+            try {
+                if (app != null) {
+                    app.gate.audit("framework", "crash", where == null ? "" : where, MainActivity.trace(e));
+                }
+            } catch (Throwable ignored) {
             }
-            File f = com.tyxy.kuai.data.Paths.crashFile(app);
-            FileOutputStream os = new FileOutputStream(f, false);
-            String s = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(new Date())
-                    + "  " + (where == null ? "" : where) + "\n" + MainActivity.trace(e);
-            os.write(s.getBytes("UTF-8"));
-            os.close();
-        } catch (Throwable ignored) {
+            try {
+                if (app == null) {
+                    return;
+                }
+                File f = com.tyxy.kuai.data.Paths.crashFile(app);
+                FileOutputStream os = new FileOutputStream(f, false);
+                String s = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(new Date())
+                        + "  " + (where == null ? "" : where) + "\n" + MainActivity.trace(e);
+                os.write(s.getBytes("UTF-8"));
+                os.close();
+            } catch (Throwable ignored) {
+            }
+        } finally {
+            crashing = false;
         }
     }
 

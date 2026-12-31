@@ -210,7 +210,7 @@ public class PrivActivity extends KqAct {
         TextView s = T.text(this, com.tyxy.kuai.perm.PermApi.device() + " · 还缺 " + miss + " 项", 10.5f, miss == 0 ? T.OK : T.WARN, false);
         s.setPadding(0, T.dp(this, 5), 0, 0);
         v.addView(s);
-        TextView tip = T.text(this, "按 Root → Shizuku → Dhizuku 顺序试，谁通用谁的，把剩下能给的权限一次给完；系统弹窗类的会列出来让你手动点。", 10.5f, T.DIM, false);
+        TextView tip = T.text(this, "按 Root → Shizuku → Dhizuku 顺序尝试，优先使用可用通道一次授予其余权限；需要系统弹窗确认的项目会单独列出。", 10.5f, T.DIM, false);
         tip.setPadding(0, T.dp(this, 5), 0, T.dp(this, 10));
         v.addView(tip);
         final TextView out = T.text(this, "", 10.5f, T.FAINT, false);

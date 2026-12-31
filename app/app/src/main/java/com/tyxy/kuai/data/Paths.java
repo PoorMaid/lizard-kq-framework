@@ -48,6 +48,14 @@ public class Paths {
         return mk(new File(c.getCacheDir(), PG));
     }
 
+    public static File crashDir(Context c) {
+        return mk(new File(c.getFilesDir(), "crash"));
+    }
+
+    public static File crashDirPath(Context c) {
+        return new File(c.getFilesDir(), "crash");
+    }
+
     public static File crashFile(Context c) {
         return new File(c.getFilesDir(), "crash.txt");
     }

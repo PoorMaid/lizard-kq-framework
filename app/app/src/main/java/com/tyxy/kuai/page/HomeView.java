@@ -577,37 +577,67 @@ public class HomeView extends P {
     }
 
     private void menu(final Spec s) {
-        String[] items = {"打开", "详情与权限", s.enabled ? "停用" : "启用", "隐藏到隐私中心", "后台策略", "卸载"};
+        final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        final java.util.ArrayList<Integer> codes = new java.util.ArrayList<>();
+        labels.add("打开");
+        codes.add(0);
+        labels.add("详情与权限");
+        codes.add(1);
+        labels.add(s.enabled ? "停用" : "启用");
+        codes.add(2);
+        labels.add("隐藏到隐私中心");
+        codes.add(3);
+        labels.add("后台策略 · " + com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
+        codes.add(4);
+        if (!s.ui) {
+            labels.add("开机自启 · " + (com.tyxy.kuai.data.Reg.autostart(s.id) ? "已开" : "未开"));
+            codes.add(5);
+        }
+        labels.add("运行日志");
+        codes.add(6);
+        labels.add("卸载");
+        codes.add(7);
         new android.app.AlertDialog.Builder(act)
                 .setTitle(s.name)
-                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                .setItems(labels.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
-                        if (w == 0) {
+                        int code = codes.get(w);
+                        if (code == 0) {
                             launch(s);
                             return;
                         }
-                        if (w == 1) {
+                        if (code == 1) {
                             act.startActivity(new Intent(act, DetailActivity.class).putExtra("pkg", s.id));
                             return;
                         }
-                        if (w == 2) {
+                        if (code == 2) {
                             KqApp.app.db.setEnabled(s.id, !s.enabled);
                             KqApp.app.installer.list();
                             refresh();
                             act.toast(s.enabled ? "已停用" : "已启用");
                             return;
                         }
-                        if (w == 3) {
+                        if (code == 3) {
                             com.tyxy.kuai.data.Reg.setHidden(s.id, true);
                             refresh();
                             act.toast("已隐藏，到「我的 · 隐私中心」可以找回");
                             return;
                         }
-                        if (w == 4) {
+                        if (code == 4) {
                             com.tyxy.kuai.data.Reg.setBg(s.id, (com.tyxy.kuai.data.Reg.bg(s.id) + 1) % 3);
                             refresh();
                             act.toast("「" + s.name + "」后台策略：" + com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
+                            return;
+                        }
+                        if (code == 5) {
+                            boolean b = !com.tyxy.kuai.data.Reg.autostart(s.id);
+                            com.tyxy.kuai.data.Reg.setAutostart(s.id, b);
+                            act.toast(b ? "开机后自动转入后台" : "已关闭开机自启");
+                            return;
+                        }
+                        if (code == 6) {
+                            act.startActivity(new Intent(act, com.tyxy.kuai.LogActivity.class).putExtra("pkg", s.id));
                             return;
                         }
                         new android.app.AlertDialog.Builder(act)

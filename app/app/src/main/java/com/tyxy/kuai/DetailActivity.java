@@ -527,7 +527,47 @@ public class DetailActivity extends KqAct {
             }
         });
 
+        final int lv = Reg.logLevel(spec.id);
+        regRow(v, "日志等级", lv < 0 ? "跟随全局（" + com.tyxy.kuai.core.Set.logLevelName() + "）" : com.tyxy.kuai.data.Logs.labelOf(lv), "设置", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                String[] items = {"跟随全局", "调试（最详细）", "信息", "警告", "错误（只看问题）"};
+                new android.app.AlertDialog.Builder(DetailActivity.this)
+                        .setTitle("「" + spec.name + "」的日志等级")
+                        .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d, int w) {
+                                Reg.setLogLevel(spec.id, w - 1);
+                                build();
+                                toast(w == 0 ? "已跟随全局等级" : "已设为 " + com.tyxy.kuai.data.Logs.labelOf(w - 1));
+                            }
+                        })
+                        .show();
+            }
+        });
+
+        regRow(v, "运行日志", "这个程序产生的脚本、接口、权限与报错", "查看", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                startActivity(new Intent(DetailActivity.this, com.tyxy.kuai.LogActivity.class).putExtra("pkg", spec.id));
+            }
+        });
+
         if (!spec.ui) {
+            final boolean boot = Reg.autostart(spec.id);
+            regRow(v, "开机自启", boot ? "开机后自动转入后台" : "开机时不自动启动", boot ? "关闭" : "开启", new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    boolean b2 = !Reg.autostart(spec.id);
+                    Reg.setAutostart(spec.id, b2);
+                    if (b2) {
+                        KqApp.app.gate.set(spec.id, "cap.boot", true);
+                        KqApp.app.gate.audit(spec.id, "cap.boot", "grant", "开启开机自启");
+                    }
+                    build();
+                    toast(b2 ? "开机或打开框架后会自动转入后台" : "已关闭开机自启");
+                }
+            });
             v.addView(T.space(this, 6));
             LinearLayout br = new LinearLayout(this);
             br.setOrientation(LinearLayout.HORIZONTAL);

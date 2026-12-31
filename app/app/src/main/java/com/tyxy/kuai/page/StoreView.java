@@ -56,7 +56,7 @@ public class StoreView extends P {
         v.addView(T.hline(act, 0));
         v.addView(helpItem("批量装一套程序", "把多个 .kqpg 放进同一个 zip，选择这个 zip 后会列出全部程序，可以逐个勾选再一起装。"));
         v.addView(T.hline(act, 0));
-        v.addView(helpItem("权限什么时候给", "安装不会自动放行权限。程序第一次用到相册、存储、通知、无障碍等能力时，会提示你到权限中心逐项开启。"));
+        v.addView(helpItem("权限什么时候给", "安装不会自动授予权限。程序首次调用相册、存储、通知、无障碍等能力时，会提示前往权限中心逐项开启。"));
         v.addView(T.hline(act, 0));
         v.addView(helpItem("签名是什么", "签名用来确认程序没有被别人改过。未签名的包会照常提示但可以安装；签名对不上的包会被拦下，避免装到被篡改的版本。"));
         c.addView(v);
@@ -396,7 +396,7 @@ public class StoreView extends P {
     private void confirmReplace(final File f, final com.tyxy.kuai.data.Installer.Preview pv) {
         new android.app.AlertDialog.Builder(act)
                 .setTitle("确认卸载并更新？")
-                .setMessage("新的 " + pv.spec.name + " 与已装版本签名不同。\n\n继续会先删掉旧程序本体，再装新包；私有数据会保留在当前设备上。\n\n签名不同常见于：盗版、第三方改版、二次打包或病毒程序。只有你确定这个包的来源时再继续。")
+                .setMessage("新的 " + pv.spec.name + " 与已装版本签名不同。\n\n继续会先删掉旧程序本体，再装新包；私有数据会保留在当前设备上。\n\n签名不同常见于：盗版、第三方改版、二次打包或病毒程序。请仅在确认该安装包来源可信时继续。")
                 .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {

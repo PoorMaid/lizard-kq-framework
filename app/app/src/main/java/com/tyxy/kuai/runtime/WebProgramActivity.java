@@ -273,7 +273,7 @@ public class WebProgramActivity extends KqAct {
             public void onPageFinished(WebView v, String url) {
                 try {
                     v.evaluateJavascript(Bridge.SHIM, null);
-                    v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(com.tyxy.kuai.runtime.KqArg.get()) + ";", null);
+                    v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(com.tyxy.kuai.runtime.KqArg.get(spec == null ? "" : spec.id)) + ";", null);
                     if (spec.inject != null && spec.inject.trim().length() > 0) {
                         v.evaluateJavascript(spec.inject, null);
                     }

@@ -164,7 +164,7 @@ public class Dz {
                         } else if (thrown[0].length() > 0) {
                             msg = "请求发不出去：" + thrown[0];
                         } else if (res[0] == PackageManager.PERMISSION_DENIED) {
-                            msg = "你点了拒绝，去 Dhizuku 里删掉本应用记录再试";
+                            msg = "授权被拒绝，请在 Dhizuku 中删除本应用记录后重试";
                         } else {
                             msg = "没等到结果，去 Dhizuku 授权列表里手动勾选本应用";
                         }
