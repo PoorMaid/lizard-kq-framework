@@ -56,6 +56,8 @@ public class WebProgramActivity extends KqAct {
     private android.webkit.ValueCallback<Uri[]> fileCb;
     private FrameLayout box;
     private FrameLayout.LayoutParams webLp;
+    private FrameLayout.LayoutParams errLp;
+    private FrameLayout.LayoutParams barLp;
     private View failView;
     private boolean dead;
     private boolean closing;
@@ -231,13 +233,15 @@ public class WebProgramActivity extends KqAct {
                 detail();
             }
         });
-        box.addView(errBar, elp);
+        errLp = elp;
+        box.addView(errBar, errLp);
         dev = DevPanel.maybeAttach(this, box, web, spec.id);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(100);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(-1, T.dp(this, 2));
         blp.gravity = Gravity.TOP;
-        box.addView(bar, blp);
+        barLp = blp;
+        box.addView(bar, barLp);
         col.addView(box, new LinearLayout.LayoutParams(-1, 0, 1f));
         page(col, false);
         load();
@@ -259,18 +263,32 @@ public class WebProgramActivity extends KqAct {
         if (box == null || spec == null || closing || isFinishing()) {
             return;
         }
+        if (dev != null) {
+            try {
+                dev.destroy();
+            } catch (Throwable ignored) {
+            }
+            dev = null;
+        }
         WebView old = web;
         try {
             if (old != null) {
-                box.removeView(old);
                 old.stopLoading();
                 old.loadUrl("about:blank");
                 old.destroy();
             }
         } catch (Throwable ignored) {
         }
+        box.removeAllViews();
         web = createWeb();
-        box.addView(web, 0, webLp);
+        box.addView(web, webLp);
+        if (errBar != null && errLp != null) {
+            box.addView(errBar, errLp);
+        }
+        if (bar != null && barLp != null) {
+            box.addView(bar, barLp);
+        }
+        dev = DevPanel.maybeAttach(this, box, web, spec.id);
         load();
     }
 

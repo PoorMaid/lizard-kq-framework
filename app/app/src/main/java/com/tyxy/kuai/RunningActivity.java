@@ -93,7 +93,7 @@ public class RunningActivity extends KqAct {
                 : "累计后台运行 " + Reg.dur(total) + "，最早启动于 " + Reg.clock(earliest(list)) + "。", 10.5f, T.DIM, false));
         LinearLayout ops = new LinearLayout(this);
         ops.setPadding(0, T.dp(this, 12), 0, 0);
-        ops.addView(U.button(this, "全部停止", list.isEmpty(), T.DANGER, new View.OnClickListener() {
+        ops.addView(U.button(this, "全部停止", !list.isEmpty(), T.DANGER, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 stopAll();

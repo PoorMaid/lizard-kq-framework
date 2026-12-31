@@ -66,13 +66,6 @@ public final class WebGuard {
         return true;
     }
 
-    public static WebView blank(Context c, boolean dark) {
-        WebView w = new WebView(c);
-        w.setBackgroundColor(dark ? 0xFF05070C : Color.WHITE);
-        base(w.getSettings());
-        return w;
-    }
-
     public static View errorPage(Context c, String what, String detail, View.OnClickListener retry) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
