@@ -513,7 +513,7 @@ public class Logs {
             int miss = 0;
             StringBuilder lack = new StringBuilder();
             for (com.tyxy.kuai.perm.PermDef d : com.tyxy.kuai.perm.Catalog.all()) {
-                if (com.tyxy.kuai.perm.HostPerms.granted(c, d)) {
+                if (com.tyxy.kuai.perm.Snap.sure(c, d)) {
                     ok++;
                 } else {
                     miss++;

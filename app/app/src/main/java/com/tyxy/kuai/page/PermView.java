@@ -20,7 +20,9 @@ import com.tyxy.kuai.ui.KqAct;
 import com.tyxy.kuai.ui.T;
 import com.tyxy.kuai.ui.U;
 
+import com.tyxy.kuai.core.Live;
 import com.tyxy.kuai.core.Prefs;
+import com.tyxy.kuai.perm.Snap;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -35,6 +37,17 @@ public class PermView extends P {
     private boolean onlyOff = false;
     private android.widget.EditText field;
     private TextView hitView;
+    private TextView sumBig;
+    private TextView sumNote;
+    private boolean wasSettled;
+    private final java.util.HashMap<String, TextView> rowState = new java.util.HashMap<String, TextView>();
+    private final java.util.HashMap<String, TextView> groupChip = new java.util.HashMap<String, TextView>();
+    private final Live.Watch watcher = new Live.Watch() {
+        @Override
+        public void on() {
+            apply();
+        }
+    };
 
     public PermView(KqAct a) {
         super(a);
@@ -42,19 +55,29 @@ public class PermView extends P {
         if (!gs.isEmpty()) {
             open.add(gs.get(0));
         }
+        Snap.one().watch(watcher);
         refresh();
+        Snap.warm();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        Snap.one().unwatch(watcher);
+        super.onDetachedFromWindow();
     }
 
     @Override
     protected void render() {
         col.removeAllViews();
-        int total = Catalog.count();
-        int on = 0;
-        for (PermDef d : Catalog.all()) {
-            if (HostPerms.granted(act, d)) {
-                on++;
-            }
-        }
+        sumBig = null;
+        sumNote = null;
+        hitView = null;
+        rowState.clear();
+        groupChip.clear();
+        wasSettled = Snap.known() && !Snap.one().busy();
+        List<PermDef> all = Catalog.all();
+        int total = all.size();
+        int on = Snap.countOn(all);
         col.addView(summary(on, total));
         col.addView(T.space(act, 12));
         col.addView(hostBar());
@@ -106,14 +129,14 @@ public class PermView extends P {
         LinearLayout h = new LinearLayout(act);
         h.setGravity(Gravity.BOTTOM);
         h.setPadding(0, T.dp(act, 8), 0, 0);
-        TextView big = T.text(act, String.valueOf(on), 40, 0xFFFFFFFF, true);
-        h.addView(big);
+        sumBig = T.text(act, Snap.known() ? String.valueOf(on) : "—", 40, 0xFFFFFFFF, true);
+        h.addView(sumBig);
         TextView rest = T.text(act, " / " + total + " 项已授予框架本体", 12, T.alpha(0xFFFFFFFF, 180), false);
         h.addView(rest);
         v.addView(h);
-        TextView note = T.text(act, "框架先向系统申请，再按「每个快程序」单独放行；两者都开启，快程序才真正可用。", 11.5f, T.alpha(0xFFFFFFFF, 165), false);
-        note.setPadding(0, T.dp(act, 8), 0, 0);
-        v.addView(note);
+        sumNote = T.text(act, summaryNote(), 11.5f, T.alpha(0xFFFFFFFF, 165), false);
+        sumNote.setPadding(0, T.dp(act, 8), 0, 0);
+        v.addView(sumNote);
         c.addView(v);
         return c;
     }
@@ -128,11 +151,12 @@ public class PermView extends P {
             }
         }), new LinearLayout.LayoutParams(0, -2, 1f));
         h.addView(T.space(act, 10));
-        h.addView(U.button(act, "刷新状态", false, T.ACCENT, new View.OnClickListener() {
+        h.addView(U.button(act, "重新检测", false, T.ACCENT, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                Snap.reload();
                 refresh();
-                act.toast("已刷新");
+                act.toast("正在重新检测系统授权");
             }
         }), new LinearLayout.LayoutParams(0, -2, 1f));
         return h;
@@ -144,7 +168,7 @@ public class PermView extends P {
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
         v.addView(T.text(act, "自动降级授权", 13, T.TEXT, true));
-        TextView s = T.text(act, "Root 先试，不行退 Shizuku，再不行退 Dhizuku，把还缺的权限一次刷完。", 10.5f, T.DIM, false);
+        TextView s = T.text(act, "按 Root → Shizuku → Dhizuku 的顺序依次尝试，一次补齐尚未授予的权限。", 10.5f, T.DIM, false);
         s.setPadding(0, T.dp(act, 4), 0, T.dp(act, 8));
         v.addView(s);
         final TextView out = T.text(act, "", 10.5f, T.FAINT, false);
@@ -175,12 +199,12 @@ public class PermView extends P {
         queue.clear();
         cursor = 0;
         for (PermDef d : src) {
-            if (d.android != null && d.special == null && d.priv == null && !HostPerms.granted(act, d)) {
+            if (d.android != null && d.special == null && d.priv == null && !Snap.on(d.key)) {
                 queue.add(d);
             }
         }
         if (queue.isEmpty()) {
-            act.toast("系统权限都已授予");
+            act.toast("系统权限已全部授予");
             return;
         }
         nextPerm();
@@ -208,18 +232,18 @@ public class PermView extends P {
                 continue;
             }
             boolean hostOnly = d.special != null || d.priv != null;
-            if (hostOnly && !HostPerms.granted(act, d)) {
+            if (hostOnly && !Snap.on(d.key)) {
                 left.add(d);
             }
         }
         if (left.isEmpty()) {
-            act.toast("全部权限都已授予框架本体");
+            act.toast("框架本体的权限已全部授予");
             return;
         }
         LinearLayout box = new LinearLayout(act);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(T.dp(act, 18), T.dp(act, 6), T.dp(act, 18), 0);
-        TextView tip = T.text(act, "这些要一项一项过系统确认，点一行就去申请", 11, T.DIM, false);
+        TextView tip = T.text(act, "以下项目需要逐项通过系统确认，点选一项即可前往申请。", 11, T.DIM, false);
         tip.setPadding(0, 0, 0, T.dp(act, 8));
         box.addView(tip);
         for (final PermDef d : left) {
@@ -378,17 +402,89 @@ public class PermView extends P {
     }
 
     private String hitText() {
+        if (!Snap.known()) {
+            return "正在检测系统授权 " + Snap.prog() + "，已检出的项目立刻可用";
+        }
         if (q.length() == 0 && !onlyOff) {
             return "共 " + Catalog.count() + " 项，点分组展开逐项授权";
         }
         return "筛选后剩 " + filter(Catalog.all()).size() + " 项";
     }
 
+    private String summaryNote() {
+        if (!Snap.known()) {
+            return "正在检测系统授权 " + Snap.prog() + "，检测到一项显示一项，不必等待；框架先向系统申请，再按每个快程序单独放行。";
+        }
+        return "框架先向系统申请，再按「每个快程序」单独放行；两者都开启，快程序才真正可用。";
+    }
+
+    private void apply() {
+        boolean now = Snap.known() && !Snap.one().busy();
+        if (onlyOff && now && !wasSettled) {
+            wasSettled = now;
+            refresh();
+            return;
+        }
+        wasSettled = now;
+        if (sumBig != null) {
+            sumBig.setText(Snap.known() ? String.valueOf(Snap.countOn(Catalog.all())) : "—");
+        }
+        if (sumNote != null) {
+            sumNote.setText(summaryNote());
+        }
+        if (hitView != null) {
+            hitView.setText(hitText());
+        }
+        for (java.util.Map.Entry<String, TextView> e : rowState.entrySet()) {
+            paint(e.getKey(), e.getValue());
+        }
+        for (java.util.Map.Entry<String, TextView> e : groupChip.entrySet()) {
+            List<PermDef> list = Catalog.group(e.getKey());
+            int on = Snap.countOn(list);
+            e.getValue().setText(Snap.known() ? ("宿主 " + on + "/" + list.size()) : ("检测中 " + on + "/" + list.size()));
+            e.getValue().setTextColor(on > 0 ? T.ACCENT : T.FAINT);
+        }
+    }
+
+    private void paint(String key, TextView st) {
+        Boolean b = Snap.state(key);
+        PermDef d = byKey(key);
+        if (d == null) {
+            return;
+        }
+        if (!PermApi.usable(act, d)) {
+            st.setText("本机不支持");
+            st.setTextColor(T.FAINT);
+            return;
+        }
+        if (b == null) {
+            st.setText("检测中");
+            st.setTextColor(T.FAINT);
+            return;
+        }
+        if (b.booleanValue()) {
+            st.setText("已开启");
+            st.setTextColor(T.OK);
+            return;
+        }
+        st.setText(d.priv != null ? "待授权" : "未开启");
+        st.setTextColor(T.FAINT);
+    }
+
+    private PermDef byKey(String key) {
+        for (PermDef d : Catalog.all()) {
+            if (d != null && d.key.equals(key)) {
+                return d;
+            }
+        }
+        return null;
+    }
+
     private List<PermDef> filter(List<PermDef> src) {
         List<PermDef> out = new ArrayList<>();
         String k = q.toLowerCase();
         for (PermDef d : src) {
-            if (onlyOff && HostPerms.granted(act, d)) {
+            if (onlyOff && Snap.sure(act, d)) {
                 continue;
             }
             if (k.length() > 0) {
@@ -411,12 +507,7 @@ public class PermView extends P {
         if (list.isEmpty()) {
             return null;
         }
-        int on = 0;
-        for (PermDef d : list) {
-            if (HostPerms.granted(act, d)) {
-                on++;
-            }
-        }
+        int on = Snap.countOn(list);
         boolean expanded = open.contains(g) || q.length() > 0;
         LinearLayout head = new LinearLayout(act);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -436,7 +527,9 @@ public class PermView extends P {
             alp.rightMargin = T.dp(act, 8);
             head.addView(all, alp);
         }
-        head.addView(U.chip(act, "宿主 " + on + "/" + list.size(), on > 0 ? T.ACCENT : T.FAINT));
+        TextView chip = U.chip(act, Snap.known() ? ("宿主 " + on + "/" + list.size()) : ("检测中 " + on + "/" + list.size()), on > 0 ? T.ACCENT : T.FAINT);
+        groupChip.put(g, chip);
+        head.addView(chip);
         head.setClickable(true);
         head.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -464,7 +557,6 @@ public class PermView extends P {
     }
 
     private View permRow(final PermDef d) {
-        boolean on = HostPerms.granted(act, d);
         final boolean usable = PermApi.usable(act, d);
         LinearLayout h = new LinearLayout(act);
         h.setGravity(Gravity.CENTER_VERTICAL);
@@ -488,7 +580,9 @@ public class PermView extends P {
         sub.setPadding(0, T.dp(act, 3), 0, 0);
         mid.addView(sub);
         h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView st = T.text(act, !usable ? "本机不支持" : (on ? "已开启" : (d.priv != null ? "待授权" : "未开启")), 11.5f, !usable ? T.FAINT : (on ? T.OK : T.FAINT), true);
+        TextView st = T.text(act, "", 11.5f, T.FAINT, true);
+        rowState.put(d.key, st);
+        paint(d.key, st);
         h.addView(st);
         h.setClickable(true);
         h.setOnClickListener(new View.OnClickListener() {
@@ -498,7 +592,7 @@ public class PermView extends P {
                     act.toast(PermApi.why(d));
                     return;
                 }
-                if (HostPerms.granted(act, d)) {
+                if (Snap.on(d.key)) {
                     appSheet(d);
                     return;
                 }
@@ -607,8 +701,8 @@ public class PermView extends P {
             @Override
             public void onClick(View v) {
                 java.util.List<String> blocked = KqApp.app.gate.oneTap(s);
-                act.toast(blocked.isEmpty() ? ("已信任 " + s.name + "，全部权限放开")
-                        : ("已信任 " + s.name + "，" + blocked.size() + " 项要先把框架本体的权限补上"));
+                act.toast(blocked.isEmpty() ? ("已授予 " + s.name + " 全部可用权限")
+                        : ("已授予 " + s.name + " 可用权限，" + blocked.size() + " 项需先补齐框架本体权限"));
                 refresh();
             }
         }));

@@ -22,7 +22,7 @@ public class Gate {
 
     public boolean host(String key) {
         PermDef d = Catalog.byKey(key);
-        return d != null && HostPerms.granted(c, d);
+        return d != null && Snap.sure(c, d);
     }
 
     public boolean app(String pkg, String key) {
@@ -44,7 +44,7 @@ public class Gate {
     public java.util.List<String> trust(Spec s) {
         java.util.List<String> blocked = new java.util.ArrayList<>();
         for (PermDef d : Catalog.all()) {
-            if (!HostPerms.granted(c, d)) {
+            if (!Snap.sure(c, d)) {
                 blocked.add(d.key);
                 continue;
             }

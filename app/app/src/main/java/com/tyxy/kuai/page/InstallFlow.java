@@ -136,7 +136,7 @@ public final class InstallFlow {
         sb.append("名称  ").append(pv.spec.name).append('\n');
         sb.append("标识  ").append(pv.spec.id).append('\n');
         sb.append("版本  ").append(pv.spec.version).append(" (").append(pv.spec.vcode).append(")\n");
-        sb.append("作者  ").append(pv.spec.author == null || pv.spec.author.length() == 0 ? "未填写" : pv.spec.author).append('\n');
+        sb.append("开发者  ").append(pv.spec.author == null || pv.spec.author.length() == 0 ? "未填写" : pv.spec.author).append('\n');
         sb.append("类型  ").append(pv.spec.type.equals("native") ? "原生（classes.dex）" : "Web（网页资源）").append('\n');
         sb.append("大小  ").append(pv.size < 1024 ? pv.size + " 字节" : (pv.size / 1024) + " KB").append('\n');
         sb.append("声明  ").append(pv.spec.perms.size()).append(" 项权限，其中高危 ").append(pv.high).append(" 项\n");

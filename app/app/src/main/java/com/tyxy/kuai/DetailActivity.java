@@ -1,5 +1,7 @@
 package com.tyxy.kuai;
 
+import com.tyxy.kuai.perm.Snap;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -140,7 +142,7 @@ public class DetailActivity extends KqAct {
         }
         v.addView(tags);
         h.addView(v, vlp);
-        TextView desc = T.text(this, spec.desc.length() == 0 ? "（作者没有填写简介）" : spec.desc, 11.5f, T.DIM, false);
+        TextView desc = T.text(this, spec.desc.length() == 0 ? "（该程序未填写简介）" : spec.desc, 11.5f, T.DIM, false);
         desc.setPadding(0, T.dp(this, 12), 0, 0);
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -274,7 +276,7 @@ public class DetailActivity extends KqAct {
                     KqApp.app.gate.set(spec.id, d.key, false);
                     return;
                 }
-                if (!HostPerms.granted(DetailActivity.this, d)) {
+                if (!Snap.sure(DetailActivity.this, d)) {
                     HostPerms.request(DetailActivity.this, d, new HostPerms.Cb() {
                         @Override
                         public void done(boolean ok, String msg) {
@@ -306,7 +308,7 @@ public class DetailActivity extends KqAct {
             if (d == null) {
                 continue;
             }
-            if (!HostPerms.granted(this, d)) {
+            if (!Snap.sure(this, d)) {
                 block++;
                 continue;
             }
@@ -760,7 +762,7 @@ public class DetailActivity extends KqAct {
             if (d == null) {
                 continue;
             }
-            if (!HostPerms.granted(this, d)) {
+            if (!Snap.sure(this, d)) {
                 block++;
                 continue;
             }
@@ -889,7 +891,7 @@ public class DetailActivity extends KqAct {
         h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
         final Switch sw = new Switch(this);
         boolean granted = KqApp.app.gate.app(spec.id, d.key);
-        boolean host = HostPerms.granted(this, d);
+        boolean host = Snap.sure(this, d);
         sw.on(granted && host);
         sw.usable(host);
         sw.listen(new Switch.OnCheck() {
@@ -899,7 +901,7 @@ public class DetailActivity extends KqAct {
                     KqApp.app.gate.set(spec.id, d.key, false);
                     return;
                 }
-                if (!HostPerms.granted(DetailActivity.this, d)) {
+                if (!Snap.sure(DetailActivity.this, d)) {
                     HostPerms.request(DetailActivity.this, d, new HostPerms.Cb() {
                         @Override
                         public void done(boolean ok, String msg) {

@@ -270,7 +270,7 @@ public class SourceActivity extends KqAct {
         sb.append("标识  ").append(e.pkg).append('\n');
         sb.append("版本  ").append(e.version).append(" (").append(e.vcode).append(")\n");
         if (e.author.length() > 0) {
-            sb.append("作者  ").append(e.author).append('\n');
+            sb.append("开发者  ").append(e.author).append('\n');
         }
         sb.append("地址  ").append(e.urls().size()).append(" 个").append('\n');
         sb.append("指纹  ").append(e.sha.length() > 0 ? e.sha : "来源未提供，将在安装预检中确认签名").append('\n');

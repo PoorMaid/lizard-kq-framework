@@ -124,7 +124,7 @@ public class Parser {
         b.append("{\n");
         b.append("  \"spec\": \"kqp/1\",\n");
         b.append("  \"id\": \"com.tyxy.demo\",\n");
-        b.append("  \"name\": \"我的快程序\",\n");
+        b.append("  \"name\": \"示例程序\",\n");
         b.append("  \"version\": \"1.0.0\",\n");
         b.append("  \"versionCode\": 1,\n");
         b.append("  \"author\": \"作者名\",\n");

@@ -60,13 +60,13 @@ public class StoreView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(helpItem("程序包怎么装", "在上一张卡片里选择 .kqpg 就能装；装好会出现在首页，长按可排序、分组或卸载。"));
+        v.addView(helpItem("安装方式", "选择 .kqpg 快程序安装包即可安装；安装完成后出现在「快程序」列表，可长按排序、分组或卸载。"));
         v.addView(T.hline(act, 0));
-        v.addView(helpItem("批量装一套程序", "把多个 .kqpg 放进同一个 zip，选择这个 zip 后会列出全部程序，可以逐个勾选再一起装。"));
+        v.addView(helpItem("批量安装", "把多个 .kqpg 放入同一个压缩包，选择该压缩包后会列出其中全部程序，可勾选后一次性安装。"));
         v.addView(T.hline(act, 0));
-        v.addView(helpItem("权限什么时候给", "安装不会自动授予权限。程序首次调用相册、存储、通知、无障碍等能力时，会提示前往权限中心逐项开启。"));
+        v.addView(helpItem("权限授予时机", "安装过程不会自动授予权限。程序首次调用相机、存储、通知、无障碍等能力时，会提示前往权限中心逐项开启。"));
         v.addView(T.hline(act, 0));
-        v.addView(helpItem("签名是什么", "签名用来确认程序没有被别人改过。未签名的包会照常提示但可以安装；签名对不上的包会被拦下，避免装到被篡改的版本。"));
+        v.addView(helpItem("签名与安全", "签名用于校验程序未被他人修改。未签名的程序会提示后继续安装；签名不一致的程序会被拦截，避免安装被篡改的版本。"));
         c.addView(v);
         return c;
     }
@@ -97,7 +97,7 @@ public class StoreView extends P {
         v.setOrientation(LinearLayout.VERTICAL);
         TextView t = T.text(act, "安装程序", 16, T.TEXT, true);
         v.addView(t);
-        TextView s = T.text(act, "选择 .kqpg 程序包即可安装；一个压缩包里放多个程序时会识别为应用集，可以勾选后批量安装。", 11.5f, T.DIM, false);
+        TextView s = T.text(act, "选择 .kqpg 快程序安装包即可安装；压缩包内含多个程序时识别为应用集，可勾选后批量安装。", 11.5f, T.DIM, false);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
         v.addView(U.button(act, "选择安装包", true, T.ACCENT, new View.OnClickListener() {
@@ -288,11 +288,11 @@ public class StoreView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(T.text(act, "六个示例 · 不进 APK", 15, T.TEXT, true));
-        TextView s = T.text(act, "sys / term / files / apps / notes / browser 六个示例和整套教程都在交付包里：示例程序/ 目录下有六个 .kqpg，还有 应用集-六个示例.zip 可以一次勾选批量装。装过一次就留在本机，升级框架不用重装。", 11.5f, T.DIM, false);
+        v.addView(T.text(act, "示例程序集", 15, T.TEXT, true));
+        TextView s = T.text(act, "随安装包提供六个示例快程序：系统信息、终端、文件管理、应用管理、笔记、浏览器。可逐个选择程序包安装，也可选择应用集压缩包后勾选批量安装；已安装的程序在框架升级后继续保留。", 11.5f, T.DIM, false);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
-        v.addView(U.button(act, "选择 kqpg 或示例集 zip", false, T.ACCENT, new View.OnClickListener() {
+        v.addView(U.button(act, "选择程序包或应用集", false, T.ACCENT, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 pick();
@@ -307,28 +307,28 @@ public class StoreView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(row("导出完整开发套件", "选一个目录，写出教程/模板/示例/SDK 的 zip", new View.OnClickListener() {
+        v.addView(row("导出完整开发套件", "导出到指定目录，含教程、模板、示例与 SDK", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 pickTree();
             }
         }));
         v.addView(T.hline(act, 0));
-        v.addView(row("查看快程序规范", "manifest.json 全字段与打包要求", new View.OnClickListener() {
+        v.addView(row("查看快程序规范", "manifest.json 字段说明与打包要求", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 act.startActivity(new Intent(act, SpecActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
-        v.addView(row("导出 manifest 模板", "写入 手机/Android/data/包名/files/kq-manifest.json", new View.OnClickListener() {
+        v.addView(row("导出 manifest 模板", "写入本应用目录，作为新程序的起点", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 exportTemplate();
             }
         }));
         v.addView(T.hline(act, 0));
-        v.addView(row("生成空壳工程说明", "handoff 文档含打包脚本与目录结构", new View.OnClickListener() {
+        v.addView(row("空壳工程说明", "目录结构、打包脚本与发布流程", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 act.startActivity(new Intent(act, SpecActivity.class).putExtra("tab", 1));

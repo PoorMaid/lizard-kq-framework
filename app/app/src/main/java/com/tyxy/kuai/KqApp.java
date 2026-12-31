@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "2.6.0";
+    public static final String VERSION = "2.7.0";
     public static KqApp app;
     public Db db;
     public Gate gate;
@@ -72,6 +72,12 @@ public class KqApp extends Application {
                 sweep();
             }
         });
+        Task.ui(new Runnable() {
+            @Override
+            public void run() {
+                com.tyxy.kuai.perm.Snap.warm();
+            }
+        }, 700);
         Task.io(new Runnable() {
             @Override
             public void run() {

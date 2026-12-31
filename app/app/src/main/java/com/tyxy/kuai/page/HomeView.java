@@ -11,6 +11,7 @@ import com.tyxy.kuai.ProgramRouterActivity;
 import com.tyxy.kuai.KqApp;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.perm.Catalog;
+import com.tyxy.kuai.perm.Snap;
 import com.tyxy.kuai.perm.HostPerms;
 import com.tyxy.kuai.perm.PermDef;
 import com.tyxy.kuai.priv.Priv;
@@ -56,7 +57,7 @@ public class HomeView extends P {
         int missing = 0;
         for (PermDef d : Catalog.all()) {
             try {
-                if (!HostPerms.granted(act, d)) {
+                if (!Snap.sure(act, d)) {
                     missing++;
                 }
             } catch (Throwable ignored) {
@@ -464,9 +465,9 @@ public class HomeView extends P {
         hint.setPadding(T.dp(act, 4), T.dp(act, 8), 0, 0);
         box.addView(hint);
 
-        final String[] auto = {sc.freePkg("我的程序")};
+        final String[] auto = {sc.freePkg("新建程序")};
         final boolean[] locked = {false};
-        nameF.setText("我的程序");
+        nameF.setText("新建程序");
         pkgF.setText(auto[0]);
         nameF.addTextChangedListener(new android.text.TextWatcher() {
             @Override
