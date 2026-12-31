@@ -122,13 +122,21 @@ public class KqAct extends Activity {
     }
 
     protected void open(Class<?> c) {
-        startActivity(new Intent(this, c));
+        try {
+            startActivity(new Intent(this, c));
+        } catch (Throwable t) {
+            toast("这个页面暂时打不开：" + t.getClass().getSimpleName());
+        }
     }
 
     protected void open(Class<?> c, String extra) {
-        Intent i = new Intent(this, c);
-        i.putExtra("pkg", extra);
-        startActivity(i);
+        try {
+            Intent i = new Intent(this, c);
+            i.putExtra("pkg", extra);
+            startActivity(i);
+        } catch (Throwable t) {
+            toast("这个页面暂时打不开：" + t.getClass().getSimpleName());
+        }
     }
 
     @Override

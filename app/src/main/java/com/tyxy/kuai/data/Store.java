@@ -224,6 +224,9 @@ public final class Store {
         void at(String what, int done);
     }
 
+    public static final int MERGE = 0;
+    public static final int REPLACE = 1;
+
     public String backup(Uri tree, String name) throws Exception {
         return backup(tree, name, null, null);
     }
@@ -239,6 +242,21 @@ public final class Store {
         if (os == null) {
             throw new Exception("无法写入所选目录");
         }
+        int n = write(os, only, cb);
+        return "已备份 " + n + " 个文件到所选目录：" + name;
+    }
+
+    public File snapshot(File out, Spec only, Cb cb) throws Exception {
+        File p = out.getParentFile();
+        if (p != null && !p.exists()) {
+            p.mkdirs();
+        }
+        FileOutputStream os = new FileOutputStream(out);
+        write(os, only, cb);
+        return out;
+    }
+
+    private int write(OutputStream os, Spec only, Cb cb) throws Exception {
         ZipOutputStream zo = new ZipOutputStream(new BufferedOutputStream(os));
         zo.setLevel(6);
         JSONArrayLike meta = new JSONArrayLike();
@@ -252,12 +270,11 @@ public final class Store {
                 cb.at(s.name, (idx - 1) * 100 / Math.max(1, total));
             }
             meta.add(s);
-            File d = dataDir(s.id);
-            n += zip(d, "data/" + s.id, zo);
-            File cd = cacheDir(s.id);
-            if (cd.exists()) {
-                n += zip(cd, "cache/" + s.id, zo);
-            }
+            n += zip(new File(inst.root(), s.id), "prog/" + s.id, zo);
+            n += zip(dataDir(s.id), "data/" + s.id, zo);
+        }
+        if (only == null) {
+            n += zipKv(zo);
         }
         if (cb != null) {
             cb.at("收尾", 100);
@@ -269,8 +286,54 @@ public final class Store {
         zo.closeEntry();
         zo.finish();
         zo.close();
-        os.close();
-        return "已备份 " + n + " 个文件到所选目录：" + name;
+        return n;
+    }
+
+    public static final String KV_SKIP = "sync:";
+
+    private int zipKv(ZipOutputStream zo) throws Exception {
+        StringBuilder sb = new StringBuilder("{\n");
+        int n = 0;
+        for (java.util.Map.Entry<String, String> e : db.kvPrefix("").entrySet()) {
+            String k = e.getKey();
+            if (k == null || k.startsWith(KV_SKIP) || k.equals("boot") || k.startsWith("fail")) {
+                continue;
+            }
+            if (n > 0) {
+                sb.append(",\n");
+            }
+            sb.append(jsonStr(k)).append(":").append(jsonStr(e.getValue()));
+            n++;
+        }
+        sb.append("\n}");
+        ZipEntry e = new ZipEntry("kv.json");
+        e.setTime(0);
+        zo.putNextEntry(e);
+        zo.write(sb.toString().getBytes("UTF-8"));
+        zo.closeEntry();
+        return 1;
+    }
+
+    private static String jsonStr(String v) {
+        if (v == null) {
+            return "\"\"";
+        }
+        StringBuilder b = new StringBuilder("\"");
+        for (int i = 0; i < v.length(); i++) {
+            char ch = v.charAt(i);
+            if (ch == '"' || ch == '\\') {
+                b.append('\\').append(ch);
+            } else if (ch == '\n') {
+                b.append("\\n");
+            } else if (ch == '\r') {
+                b.append("\\r");
+            } else if (ch == '\t') {
+                b.append("\\t");
+            } else {
+                b.append(ch);
+            }
+        }
+        return b.append('"').toString();
     }
 
     public static class Restore {
@@ -354,7 +417,7 @@ public final class Store {
                     continue;
                 }
                 String n = e.getName();
-                if (!n.startsWith("data/") && !n.startsWith("cache/")) {
+                if (!n.startsWith("data/") && !n.startsWith("cache/") && !n.startsWith("prog/")) {
                     continue;
                 }
                 String[] seg = n.split("/");
@@ -376,30 +439,134 @@ public final class Store {
     }
 
     public String restore(File zip, BackupInfo info, boolean permsToo) throws Exception {
-        return restore(zip, info, permsToo, null);
+        return restore(zip, info, permsToo, MERGE, null, null);
     }
 
     public String restore(File zip, BackupInfo info, boolean permsToo, Cb cb) throws Exception {
-        if (info == null) {
+        return restore(zip, info, permsToo, MERGE, null, cb);
+    }
+
+    public String restore(File zip, BackupInfo info, boolean permsToo, int mode, Cb cb) throws Exception {
+        return restore(zip, info, permsToo, mode, null, cb);
+    }
+
+    public String restorePkg(File zip, String pkg, boolean permsToo, Cb cb) throws Exception {
+        return restore(zip, null, permsToo, MERGE, pkg, cb);
+    }
+
+    private String restore(File zip, BackupInfo info, boolean permsToo, int mode, String onlyPkg, Cb cb) throws Exception {
+        if (onlyPkg == null && info == null) {
             throw new Exception("先读取备份清单");
         }
-        long bytes = 0;
-        int files = 0;
-        int done = 0;
-        int skip = 0;
-        int perms = 0;
+        boolean replace = mode == REPLACE;
         java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zip);
+        java.util.LinkedHashSet<String> inZip = new java.util.LinkedHashSet<>();
+        int entryCount = 0;
         try {
             java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zf.entries();
-            byte[] buf = new byte[32768];
-            int tick = 0;
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                if (e.isDirectory()) {
+                    continue;
+                }
+                entryCount++;
+                String n = e.getName();
+                String[] seg = n.split("/");
+                if (seg.length >= 3 && (n.startsWith("prog/") || n.startsWith("data/"))) {
+                    inZip.add(seg[1]);
+                }
+            }
+        } finally {
+            zf.close();
+        }
+        int removed = 0;
+        if (replace && onlyPkg == null) {
+            for (Spec s : db.apps()) {
+                if (!inZip.contains(s.id)) {
+                    inst.uninstall(s.id);
+                    removed++;
+                }
+            }
+        }
+        int files = 0;
+        long bytes = 0;
+        int made = 0;
+        int failed = 0;
+        java.util.List<String> bad = new ArrayList<>();
+        byte[] buf = new byte[32768];
+        int tick = 0;
+        zf = new java.util.zip.ZipFile(zip);
+        try {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zf.entries();
             while (en.hasMoreElements()) {
                 java.util.zip.ZipEntry e = en.nextElement();
                 if (e.isDirectory()) {
                     continue;
                 }
                 String n = e.getName();
-                if (n.contains("..") || n.startsWith("/")) {
+                if (!n.startsWith("prog/") || n.contains("..")) {
+                    continue;
+                }
+                String[] seg = n.split("/");
+                if (seg.length < 3) {
+                    continue;
+                }
+                String pkg = seg[1];
+                if (onlyPkg != null && !onlyPkg.equals(pkg)) {
+                    continue;
+                }
+                File dir = new File(inst.root(), pkg);
+                if (db.get(pkg) != null && !replace) {
+                    continue;
+                }
+                File out = new File(dir, rel(seg, 2));
+                File par = out.getParentFile();
+                if (par != null && !par.exists()) {
+                    par.mkdirs();
+                }
+                java.io.InputStream in = zf.getInputStream(e);
+                java.io.FileOutputStream os = new java.io.FileOutputStream(out);
+                int r;
+                while ((r = in.read(buf)) > 0) {
+                    os.write(buf, 0, r);
+                    bytes += r;
+                }
+                os.close();
+                in.close();
+                files++;
+                if (cb != null && (++tick % 24) == 0) {
+                    cb.at(pkg, tick);
+                }
+            }
+            for (String pkg : inZip) {
+                if (onlyPkg != null && !onlyPkg.equals(pkg)) {
+                    continue;
+                }
+                if (db.get(pkg) != null) {
+                    continue;
+                }
+                File dir = new File(inst.root(), pkg);
+                if (!dir.isDirectory() || !new File(dir, "manifest.json").isFile()) {
+                    failed++;
+                    bad.add(pkg);
+                    continue;
+                }
+                try {
+                    inst.registerDir(dir);
+                    made++;
+                } catch (Throwable t) {
+                    failed++;
+                    bad.add(pkg + "（" + t.getMessage() + "）");
+                }
+            }
+            en = zf.entries();
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                if (e.isDirectory()) {
+                    continue;
+                }
+                String n = e.getName();
+                if (n.contains("..") || n.startsWith("/") || n.equals("backup.json") || n.equals("kv.json")) {
                     continue;
                 }
                 boolean data = n.startsWith("data/");
@@ -411,22 +578,20 @@ public final class Store {
                     continue;
                 }
                 String pkg = seg[1];
+                if (onlyPkg != null && !onlyPkg.equals(pkg)) {
+                    continue;
+                }
                 if (db.get(pkg) == null) {
-                    skip++;
                     continue;
                 }
                 File dir = data ? dataDir(pkg) : cacheDir(pkg);
-                StringBuilder rel = new StringBuilder();
-                for (int i = 2; i < seg.length; i++) {
-                    if (i > 2) {
-                        rel.append('/');
-                    }
-                    rel.append(seg[i]);
+                if (data && replace) {
+                    wipe(dir);
                 }
-                File out = new File(dir, rel.toString());
-                File p = out.getParentFile();
-                if (p != null && !p.exists()) {
-                    p.mkdirs();
+                File out = new File(dir, rel(seg, 2));
+                File par = out.getParentFile();
+                if (par != null && !par.exists()) {
+                    par.mkdirs();
                 }
                 java.io.InputStream in = zf.getInputStream(e);
                 java.io.FileOutputStream os = new java.io.FileOutputStream(out);
@@ -439,40 +604,104 @@ public final class Store {
                 in.close();
                 files++;
                 if (cb != null && (++tick % 16) == 0) {
-                    cb.at(rel.toString(), files);
+                    cb.at(pkg, tick);
+                }
+            }
+            if (onlyPkg == null) {
+                java.util.zip.ZipEntry ke = zf.getEntry("kv.json");
+                if (ke != null) {
+                    applyKv(zf, ke, !replace);
                 }
             }
         } finally {
             zf.close();
         }
-        for (Restore r : info.items) {
-            if (!r.installed) {
-                continue;
-            }
-            done++;
-            if (!permsToo || gate == null) {
-                continue;
-            }
-            Spec sp = db.get(r.pkg);
-            if (r.trusted) {
-                gate.setTrust(r.pkg, true);
-            }
-            for (String k : r.granted) {
-                if (sp == null || !sp.perms.contains(k)) {
-                    continue;
+        int perms = 0;
+        if (permsToo && gate != null) {
+            BackupInfo bi = info;
+            if (bi == null) {
+                try {
+                    bi = readBackup(zip);
+                } catch (Throwable ignored) {
                 }
-                gate.set(r.pkg, k, true);
-                perms++;
+            }
+            if (bi != null) {
+                for (Restore r : bi.items) {
+                    if (onlyPkg != null && !onlyPkg.equals(r.pkg)) {
+                        continue;
+                    }
+                    Spec sp = db.get(r.pkg);
+                    if (sp == null) {
+                        continue;
+                    }
+                    if (r.trusted) {
+                        gate.setTrust(r.pkg, true);
+                    }
+                    for (String k : r.granted) {
+                        if (!sp.perms.contains(k)) {
+                            continue;
+                        }
+                        gate.set(r.pkg, k, true);
+                        perms++;
+                    }
+                }
             }
         }
-        String msg = "恢复完成：写了 " + files + " 个文件、" + (bytes / 1024) + " KB，涉及 " + done + " 个已装程序";
+        String msg = "恢复完成：写入 " + files + " 个文件、" + (bytes / 1024) + " KB";
+        if (made > 0) {
+            msg += "，新增 " + made + " 个程序";
+        }
+        if (removed > 0) {
+            msg += "，移除本机 " + removed + " 个备份中不存在的程序";
+        }
         if (permsToo) {
             msg += "，重放 " + perms + " 项权限开关";
         }
-        if (skip > 0) {
-            msg += "；跳过 " + skip + " 个未安装程序的条目";
+        if (failed > 0) {
+            msg += "；" + failed + " 个程序未能登记：" + joinBad(bad);
         }
         return msg;
+    }
+
+    private static String joinBad(java.util.List<String> l) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < l.size() && i < 3; i++) {
+            if (i > 0) {
+                b.append("、");
+            }
+            b.append(l.get(i));
+        }
+        if (l.size() > 3) {
+            b.append(" 等");
+        }
+        return b.toString();
+    }
+
+    private static String rel(String[] seg, int from) {
+        StringBuilder b = new StringBuilder();
+        for (int i = from; i < seg.length; i++) {
+            if (i > from) {
+                b.append('/');
+            }
+            b.append(seg[i]);
+        }
+        return b.toString();
+    }
+
+    private void applyKv(java.util.zip.ZipFile zf, java.util.zip.ZipEntry ke, boolean onlyMissing) throws Exception {
+        String json = readAll(zf.getInputStream(ke));
+        org.json.JSONObject o = new org.json.JSONObject(json);
+        java.util.Iterator<String> it = o.keys();
+        while (it.hasNext()) {
+            String k = it.next();
+            if (k == null || k.startsWith(KV_SKIP) || k.equals("boot") || k.startsWith("fail")) {
+                continue;
+            }
+            if (onlyMissing && db.kv(k, null) != null) {
+                continue;
+            }
+            db.put(k, o.optString(k, ""));
+        }
     }
 
     private static String readAll(java.io.InputStream in) throws Exception {

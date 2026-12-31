@@ -3,7 +3,7 @@
 自研安卓快程序宿主：像小程序一样安装、运行、授权、卸载，所有能力都收口在一套权限系统里。
 
 - 包名：`com.tyxy.kuai`
-- 版本：2.9.0（versionCode 29000）
+- 版本：2.10.0（versionCode 30000）
 - minSdk 24 / targetSdk 34
 - 纯系统 API 实现，无 AndroidX、无第三方运行时
 
@@ -19,7 +19,8 @@
 8. 应用源与自愈：官方索引格式（多源 / 镜像 / SHA-256 / 版本比对 / 6 小时缓存），页面渲染进程崩溃自动重建、加载失败可重试错误页、证书失败拒绝加载；安装预检全入口统一。
 9. 内置官方程序集：28 款官方程序随安装包提供，索引与包体在 APK 内，离线可安装升级，随框架版本同步更新；在线源与内置版本同步发布，可作为备用来源。
 10. 互联与授权治理：`cap.link` + `program.link` / `linkable` / `info` / `args` 程序互相打开并传参（64KB 上限、来源可查）；高危权限闲置自动收回（默认 14 天、可关闭、可调期限）；单程序与全局一键撤销；`perm.levels` 供程序自绘授权面板。
-11. 界面：极光动态背景 + 玻璃卡片 + 自绘开关/导航/图标，全部代码绘制。
+11. 云备份与同步：填 GitHub 令牌即自动建私有仓库，整机或单程序上传、拉取，恢复支持增量（默认）与覆盖，自动上传可开关与调间隔。
+12. 界面：极光动态背景 + 玻璃卡片 + 自绘开关/导航/图标，全部代码绘制。
 
 ## 目录
 
@@ -31,7 +32,7 @@ app/src/main/java/com/tyxy/kuai/
 ├── PermActivity.java          权限矩阵（按权限看程序）
 ├── PrivActivity.java          特权通道
 ├── SpecActivity.java          规范与开发文档
-├── data/                      Db、Spec、Parser、Installer、Source、DevKit、Auth、Recover
+├── data/                      Db、Spec、Parser、Installer、Source、Store、DevKit、Auth、Recover、Cloud
 ├── perm/                      权限定义、宿主授权、按程序授权
 ├── priv/                      Root / Shizuku 通道与命令执行
 ├── runtime/                   Web / 原生运行时、JS 桥、API 实现

@@ -191,6 +191,9 @@ public class Api {
         if (api.equals("perm.state")) {
             return permState();
         }
+        if (api.equals("sync.state")) {
+            return syncState();
+        }
         if (api.equals("ui.toast")) {
             need("cap.ui");
             final String text = a.optString("text", "");
@@ -1242,5 +1245,18 @@ public class Api {
         } catch (Throwable ignored) {
         }
         return l;
+    }
+
+    private JSONObject syncState() throws Exception {
+        com.tyxy.kuai.data.Cloud.Cfg cf = com.tyxy.kuai.data.Cloud.cfg(KqApp.app.db);
+        JSONObject o = new JSONObject();
+        o.put("connected", cf.ok());
+        o.put("user", cf.user);
+        o.put("repo", cf.repo);
+        o.put("auto", com.tyxy.kuai.data.Cloud.auto(KqApp.app.db));
+        o.put("last", KqApp.app.db.kv(com.tyxy.kuai.data.Cloud.K_LAST, ""));
+        o.put("size", KqApp.app.db.kv(com.tyxy.kuai.data.Cloud.K_SIZE, "0"));
+        o.put("gapHours", com.tyxy.kuai.data.Cloud.gapMs(KqApp.app.db) / 3600000L);
+        return o;
     }
 }

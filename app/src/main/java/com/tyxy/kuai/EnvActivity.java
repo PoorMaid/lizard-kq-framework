@@ -50,6 +50,50 @@ public class EnvActivity extends KqAct {
 
     private void build() {
         col.removeAllViews();
+        try {
+            paint();
+        } catch (Throwable t) {
+            col.removeAllViews();
+            col.addView(fail(t));
+        }
+    }
+
+    private View fail(Throwable t) {
+        Card c = new Card(this, 22, 16);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(this, "检测没有完成", 14, T.WARN, true));
+        final String detail = t.getClass().getSimpleName() + (t.getMessage() == null ? "" : "：" + t.getMessage());
+        TextView s = T.text(this, detail + "\n\n环境检测会读取系统版本、WebView 内核、存储模式、通知与悬浮窗授权等状态，个别机型在这些接口上会直接抛异常。可点下面的按钮复制这段错误，再回到设置页重新进入一次。", 11, T.DIM, false);
+        s.setLineSpacing(T.dp(this, 3), 1f);
+        s.setPadding(0, T.dp(this, 8), 0, T.dp(this, 12));
+        v.addView(s);
+        v.addView(U.button(this, "复制错误信息", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("kq-env", detail));
+                    toast("已复制");
+                } catch (Throwable e) {
+                    toast("复制失败");
+                }
+            }
+        }));
+        v.addView(T.space(this, 8));
+        v.addView(U.button(this, "重新检测", true, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                Env.dropCache();
+                build();
+            }
+        }));
+        c.addView(v);
+        return c;
+    }
+
+    private void paint() {
         List<Env.Item> items = Env.items(this);
         int score = Env.score(items);
         col.addView(head(score));

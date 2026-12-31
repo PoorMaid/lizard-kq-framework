@@ -60,7 +60,7 @@ public class MeView extends P {
         c.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                act.startActivity(new Intent(act, PrivActivity.class));
+                jump(new Intent(act, PrivActivity.class));
             }
         });
         LinearLayout v = new LinearLayout(act);
@@ -82,7 +82,7 @@ public class MeView extends P {
                     return;
                 }
                 if (!Priv.dzInstalled()) {
-                    act.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/iamr0s/Dhizuku/releases")));
+                    jump(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/iamr0s/Dhizuku/releases")));
                     return;
                 }
                 act.toast("正在向 Dhizuku 申请…");
@@ -99,7 +99,7 @@ public class MeView extends P {
         br.addView(U.button(act, "打开特权通道", false, T.ACCENT2, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new Intent(act, PrivActivity.class));
+                jump(new Intent(act, PrivActivity.class));
             }
         }), new LinearLayout.LayoutParams(0, -2, 1f));
         v.addView(br);
@@ -287,7 +287,7 @@ public class MeView extends P {
                                     .setPositiveButton("打开", new android.content.DialogInterface.OnClickListener() {
                                         @Override
                                         public void onClick(android.content.DialogInterface d2, int w) {
-                                            act.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/PoorMaid/lizard-kq-framework/releases/latest")));
+                                            jump(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/PoorMaid/lizard-kq-framework/releases/latest")));
                                         }
                                     })
                                     .setNegativeButton("取消", null)
@@ -406,7 +406,7 @@ public class MeView extends P {
         v.addView(row("使用情况", "今日 " + com.tyxy.kuai.data.Reg.dur(com.tyxy.kuai.data.Reg.todayAll()) + " · 占比饼图、近 7 天条形图与今日时段分布，只统计框架内快程序", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.UsageActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.UsageActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
@@ -414,7 +414,7 @@ public class MeView extends P {
         v.addView(row("运行状态", (run > 0 ? run + " 个在后台运行" : "当前没有后台程序") + " · 运行时长、单独停止与日志入口", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.RunningActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.RunningActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
@@ -423,7 +423,7 @@ public class MeView extends P {
         v.addView(row("应用源与官方程序集", srcN + " 个来源（内置 " + (srcN - selfN) + " · 自建 " + selfN + "）· 索引比对版本、校验指纹后再预检安装", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.SourceActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.SourceActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
@@ -443,21 +443,21 @@ public class MeView extends P {
         v.addView(row("隐私中心", (com.tyxy.kuai.data.Reg.hasPpw() ? "已上锁" : "未设隐私密码") + " · 隐藏 " + hid + " 个 · 每程序进入密码与账号", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.PrivacyActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.PrivacyActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
         v.addView(row("内存与清理", "系统内存 " + com.tyxy.kuai.data.Mem.info(act).usedMb + "/" + com.tyxy.kuai.data.Mem.info(act).totalMb + " MB · 一键清缓存、整理后台", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.MemActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.MemActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
         v.addView(row("运行日志", com.tyxy.kuai.data.Logs.count() + " 条 · 级别/程序/关键字可筛、可导出", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.LogActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.LogActivity.class));
             }
         }));
         v.addView(row("任务池", com.tyxy.kuai.core.Task.stats(), new View.OnClickListener() {
@@ -470,7 +470,7 @@ public class MeView extends P {
         v.addView(row("程序包格式", "程序清单字段说明与 " + Catalog.count() + " 项可用权限", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new Intent(act, SpecActivity.class));
+                jump(new Intent(act, SpecActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
@@ -491,7 +491,7 @@ public class MeView extends P {
         v.addView(row("环境自检", "健康度 " + com.tyxy.kuai.data.Env.scoreCached(act) + "/100 · 安卓版本/内核/存储/权限逐项判定，可复制报告", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.EnvActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.EnvActivity.class));
             }
         }));
         v.addView(row("运行框架自检", "逐页构建检查，定位打不开的页面", new View.OnClickListener() {
@@ -500,10 +500,17 @@ public class MeView extends P {
                 selfTest();
             }
         }));
+        v.addView(row("云备份与同步", com.tyxy.kuai.data.Cloud.tip(KqApp.app.db) + " · 数据存到自己的私有仓库，可整机或单个程序上传与拉取", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                jump(new android.content.Intent(act, com.tyxy.kuai.SyncActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
         v.addView(row("存储占用", n + " 个快程序 · " + (size / 1024) + " KB · 缓存与备份在这里管", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.StorageActivity.class));
+                jump(new android.content.Intent(act, com.tyxy.kuai.StorageActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
@@ -515,7 +522,7 @@ public class MeView extends P {
             v.addView(row("无障碍通道", "已连接，可在权限中心按快程序放开", new View.OnClickListener() {
                 @Override
                 public void onClick(View x) {
-                    act.startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    jump(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
                 }
             }));
         }
@@ -523,32 +530,69 @@ public class MeView extends P {
         return c;
     }
 
+    private void jump(android.content.Intent i) {
+        try {
+            act.startActivity(i);
+        } catch (Throwable t) {
+            act.toast("这个页面暂时打不开：" + t.getClass().getSimpleName());
+        }
+    }
+
     private void selfTest() {
         String[] name = {"快程序", "权限", "安装", "设置"};
         StringBuilder sb = new StringBuilder();
-        sb.append("版本 ").append(KqApp.VERSION).append("\n");
-        sb.append("权限项 ").append(Catalog.count()).append(" 条\n");
-        sb.append("已装快程序 ").append(KqApp.app.installer.list().size()).append(" 个\n\n");
-        for (int i = 0; i < 4; i++) {
-            long t0 = System.currentTimeMillis();
+        try {
+            sb.append("版本 ").append(KqApp.VERSION).append("\n");
+            sb.append("权限项 ").append(Catalog.count()).append(" 条\n");
             try {
-                P p;
-                if (i == 0) {
-                    p = new HomeView(act);
-                } else if (i == 1) {
-                    p = new PermView(act);
-                } else if (i == 2) {
-                    p = new StoreView(act);
-                } else {
-                    p = new MeView(act);
-                }
-                long ms = System.currentTimeMillis() - t0;
-                sb.append(name[i]).append("：正常 ").append(ms).append(" ms\n");
+                sb.append("已装快程序 ").append(KqApp.app.installer.list().size()).append(" 个\n\n");
             } catch (Throwable t) {
-                sb.append(name[i]).append("：失败 ").append(t.getClass().getSimpleName()).append("\n").append(t.getMessage()).append("\n");
+                sb.append("已装快程序 读取失败：").append(t.getClass().getSimpleName()).append("\n\n");
             }
+            for (int i = 0; i < 4; i++) {
+                long t0 = System.currentTimeMillis();
+                try {
+                    P p;
+                    if (i == 0) {
+                        p = new HomeView(act);
+                    } else if (i == 1) {
+                        p = new PermView(act);
+                    } else if (i == 2) {
+                        p = new StoreView(act);
+                    } else {
+                        p = new MeView(act);
+                    }
+                    long ms = System.currentTimeMillis() - t0;
+                    sb.append(name[i]).append("：正常 ").append(ms).append(" ms\n");
+                } catch (Throwable t) {
+                    sb.append(name[i]).append("：失败 ").append(t.getClass().getSimpleName()).append("\n")
+                            .append(t.getMessage() == null ? "" : t.getMessage()).append("\n");
+                }
+            }
+        } catch (Throwable t) {
+            sb.append("自检中断：").append(t.getClass().getSimpleName()).append("\n")
+                    .append(t.getMessage() == null ? "" : t.getMessage());
         }
-        new android.app.AlertDialog.Builder(act).setTitle("框架自检").setMessage(sb.toString()).setPositiveButton("好", null).show();
+        try {
+            final String text = sb.toString();
+            new android.app.AlertDialog.Builder(act)
+                    .setTitle("框架自检")
+                    .setMessage(text)
+                    .setPositiveButton("好", null)
+                    .setNeutralButton("复制", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            try {
+                                android.content.ClipboardManager cm = (android.content.ClipboardManager) act.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("kq-selftest", text));
+                                act.toast("已复制");
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    })
+                    .show();
+        } catch (Throwable ignored) {
+        }
     }
 
     private View capRow() {

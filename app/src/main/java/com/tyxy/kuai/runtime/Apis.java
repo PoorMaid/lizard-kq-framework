@@ -68,6 +68,7 @@ public final class Apis {
         "shell.exec",
         "shortcut.add",
         "store.usage",
+        "sync.state",
         "sys.apis",
         "sys.env",
         "sys.erreport",

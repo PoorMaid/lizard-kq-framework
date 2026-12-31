@@ -259,6 +259,7 @@ public class Env {
 
     public static List<Item> items(Context c) {
         List<Item> l = new ArrayList<>();
+        try {
         int sdk = Build.VERSION.SDK_INT;
         Item os = item("os", "Android 版本", Build.VERSION.RELEASE + " · API " + sdk,
                 sdk >= 24 ? OK : BAD, sdk >= 24 ? "" : "框架最低 Android 7.0（API 24），这台机型太旧");
@@ -381,6 +382,9 @@ public class Env {
                 "Permissive".equals(se) ? "系统处于宽松模式，文件和权限行为会与常规不一致" : ""));
 
         l.add(item("theme", "当前主题", dark(c) ? "深色" : "浅色", OK, ""));
+        } catch (Throwable t) {
+            l.add(item("env_error", "环境检测", "部分项目读取失败：" + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()), WARN, ""));
+        }
         return l;
     }
 
