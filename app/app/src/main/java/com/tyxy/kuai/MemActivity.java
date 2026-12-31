@@ -102,8 +102,20 @@ public class MemActivity extends KqAct {
         LinearLayout cv = new LinearLayout(this);
         cv.setOrientation(LinearLayout.VERTICAL);
         cv.addView(T.text(this, "可清理的缓存", 13.5f, T.TEXT, true));
-        long pc = Mem.cacheOfPrograms(this);
-        cv.addView(T.text(this, "框架缓存 " + Mem.size(info.cacheBytes) + " · 各程序缓存 " + Mem.size(pc) + " · 合计 " + Mem.size(info.cacheBytes + pc), 11, T.DIM, false));
+        final TextView diskLine = T.text(this, "缓存统计中…", 11, T.DIM, false);
+        cv.addView(diskLine);
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final long[] d = Mem.disk(MemActivity.this);
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        diskLine.setText("框架缓存 " + Mem.size(d[0]) + " · 私有数据 " + Mem.size(d[1]) + " · 各程序缓存 " + Mem.size(d[2]) + " · 合计 " + Mem.size(d[0] + d[2]));
+                    }
+                });
+            }
+        });
         cv.addView(T.space(this, 10));
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);

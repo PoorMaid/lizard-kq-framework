@@ -15,8 +15,6 @@ public class Mem {
         public long javaMb;
         public long nativeMb;
         public boolean lowRam;
-        public long cacheBytes;
-        public long dataBytes;
 
         public int usedPct() {
             return totalMb <= 0 ? 0 : (int) Math.round(usedMb * 100.0 / totalMb);
@@ -57,12 +55,20 @@ public class Mem {
             i.nativeMb = android.os.Debug.getNativeHeapAllocatedSize() / 1048576;
         } catch (Throwable ignored) {
         }
+        return i;
+    }
+
+    public static long[] disk(Context c) {
+        long[] r = new long[]{0, 0, 0};
         try {
-            i.cacheBytes = Installer.size(c.getCacheDir());
-            i.dataBytes = Installer.size(new File(c.getFilesDir(), "data"));
+            r[0] = Installer.size(c.getCacheDir());
+            r[1] = Installer.size(new File(c.getFilesDir(), "data"));
         } catch (Throwable ignored) {
         }
-        return i;
+        for (Spec s : KqApp.app.installer.list()) {
+            r[2] += KqApp.app.installer.cacheSize(s.id);
+        }
+        return r;
     }
 
     public static long cacheOfPrograms(Context c) {

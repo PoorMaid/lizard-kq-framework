@@ -153,8 +153,8 @@ public class Api {
         }
         if (api.equals("shortcut.add")) {
             need("cap.shortcut");
-            if (bridge == null) {
-                throw new KqError("cap.shortcut", "需要从快程序界面里创建快捷方式");
+            if (bridge == null || bridge.act() == null) {
+                throw new KqError("cap.shortcut", "无界面程序不能创建快捷方式，请在有界面的程序里调用");
             }
             Spec sp = KqApp.app.db.get(pkg);
             String name = sp == null ? "快程序" : sp.name;
