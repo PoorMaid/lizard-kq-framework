@@ -2,7 +2,7 @@
   "spec": "kqp/1",
   "id": "com.tyxy.note",
   "name": "速记",
-  "version": "1.1.2",
+  "version": "1.0.3",
   "versionCode": 4,
   "author": "田园蜥蜴工作室",
   "desc": "本地便签：标签分类、全文搜索、置顶、自动保存；可从其他快程序接收文本直接新建笔记",

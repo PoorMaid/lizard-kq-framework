@@ -2,7 +2,7 @@
   "spec": "kqp/1",
   "id": "com.tyxy.qr",
   "name": "二维码",
-  "version": "1.1.2",
+  "version": "1.0.3",
   "versionCode": 4,
   "author": "田园蜥蜴工作室",
   "desc": "把文本、网址、WiFi 和名片做成二维码，可保存图片与历史复用",

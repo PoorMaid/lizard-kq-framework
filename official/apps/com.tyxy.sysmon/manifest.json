@@ -2,7 +2,7 @@
   "spec": "kqp/1",
   "id": "com.tyxy.sysmon",
   "name": "系统仪表盘",
-  "version": "1.1.2",
+  "version": "1.0.3",
   "versionCode": 4,
   "author": "田园蜥蜴工作室",
   "desc": "设备、内存、存储、网络与已装应用一屏看清，支持自检与报告导出",

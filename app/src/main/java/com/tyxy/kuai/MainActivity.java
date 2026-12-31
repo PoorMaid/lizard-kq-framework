@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.tyxy.kuai.data.Aligner;
 import com.tyxy.kuai.page.HomeView;
 import com.tyxy.kuai.page.MeView;
 import com.tyxy.kuai.page.P;
@@ -59,6 +60,7 @@ public class MainActivity extends KqAct {
         host.addView(col, new FrameLayout.LayoutParams(-1, -1));
         show(0, false);
         shareIn(getIntent());
+        Aligner.auto();
     }
 
     @Override

@@ -1,3 +1,25 @@
+var warned = false;
+
+function report() {
+  if (warned) return;
+  warned = true;
+  try {
+    var k = window.kq;
+    var fn = typeof k === 'function' ? k : (k && k.call ? k.call : null);
+    if (fn) fn('log.write', { level: 'warn', text: '快程序数据未能保存' });
+  } catch (e) {
+  }
+  try {
+    var t = document.createElement('div');
+    t.textContent = '数据没有保存成功，请到权限中心查看「私有目录」';
+    t.style.cssText = 'position:fixed;left:16px;right:16px;bottom:26px;z-index:2147483000;background:rgba(214,55,55,.95);color:#fff;font:13px/1.55 -apple-system,sans-serif;padding:11px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.32)';
+    document.body.appendChild(t);
+    setTimeout(function () {
+      if (t.parentNode) t.parentNode.removeChild(t);
+    }, 3800);
+  } catch (e) {
+  }
+}
 import { readJSON, writeJSON, mkdir } from './kq.js';
 import { debounce } from './dom.js';
 
@@ -20,6 +42,7 @@ function put(file, obj) {
     return writeJSON(file, obj == null ? {} : obj, 'app').then(function () {
       return true;
     }).catch(function () {
+      report();
       return false;
     });
   }
@@ -33,6 +56,9 @@ function put(file, obj) {
     }).catch(function () {
       return saved;
     });
+  }).then(function (ok) {
+    if (!ok) report();
+    return ok;
   });
 }
 

@@ -1,0 +1,22 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.stopwatch",
+  "name": "秒表",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "分段计时、暂停续计、最佳与最差分段标记，记录可留存",
+  "category": "效率",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui"
+  ],
+  "minHost": 1
+}

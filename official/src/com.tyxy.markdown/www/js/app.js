@@ -1,4 +1,5 @@
 var host = null;
+var warned = false;
 
 export function bridge() {
   if (host) return host;
@@ -70,6 +71,7 @@ function persist(file, obj) {
     return call('file.write', { path: file, scope: 'app', data: text }).then(function () {
       return true;
     }).catch(function () {
+      warnData();
       return false;
     });
   }
@@ -83,7 +85,17 @@ function persist(file, obj) {
     }).catch(function () {
       return saved;
     });
+  }).then(function (ok) {
+    if (!ok) warnData();
+    return ok;
   });
+}
+
+function warnData() {
+  if (warned) return;
+  warned = true;
+  call('log.write', { level: 'warn', text: '快程序数据未能保存' });
+  toast('数据没有保存成功，请到权限中心查看「私有目录」');
 }
 
 function restore(file) {

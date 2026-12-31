@@ -213,18 +213,9 @@ public final class Source {
         }
         st.at = now;
         Reg.put("src:at", String.valueOf(now));
-        Collections.sort(st.items, new Comparator<Entry>() {
-            @Override
-            public int compare(Entry a, Entry b) {
-                String x = a.category == null ? "" : a.category;
-                String y = b.category == null ? "" : b.category;
-                int r = x.compareTo(y);
-                if (r != 0) {
-                    return r;
-                }
-                return String.valueOf(a.name).compareTo(String.valueOf(b.name));
-            }
-        });
+        List<Entry> ordered = Aligner.sorted(st.items);
+        st.items.clear();
+        st.items.addAll(ordered);
         return st;
     }
 

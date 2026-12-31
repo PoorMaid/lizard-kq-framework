@@ -814,7 +814,23 @@ public class PermView extends P {
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1f);
         nlp.leftMargin = T.dp(act, 10);
         top.addView(name, nlp);
-        TextView grant = U.button(act, "全部授权", false, T.ACCENT2, new View.OnClickListener() {
+        TextView arrow = T.text(act, "›", 17, T.FAINT, false);
+        arrow.setSingleLine(true);
+        arrow.setPadding(T.dp(act, 6), 0, 0, 0);
+        top.addView(arrow);
+        box.addView(top);
+        LinearLayout low = new LinearLayout(act);
+        low.setGravity(Gravity.CENTER_VERTICAL);
+        low.setPadding(T.dp(act, 44), T.dp(act, 5), 0, 0);
+        int g = KqApp.app.gate.count(s.id);
+        int u = KqApp.app.gate.countUsable(s.id);
+        TextView sub = T.one(T.text(act, "已开 " + g + " / " + Catalog.count() + " · 可用 " + u, 10f, T.DIM, false));
+        low.addView(sub, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView grant = T.text(act, "全部授权", 11.5f, T.ACCENT2, true);
+        grant.setSingleLine(true);
+        grant.setPadding(T.dp(act, 8), T.dp(act, 5), T.dp(act, 8), T.dp(act, 5));
+        grant.setClickable(true);
+        grant.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 java.util.List<String> blocked = KqApp.app.gate.oneTap(s);
@@ -823,20 +839,10 @@ public class PermView extends P {
                 refresh();
             }
         });
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, T.dp(act, 34));
-        glp.leftMargin = T.dp(act, 8);
-        top.addView(grant, glp);
-        box.addView(top);
-        LinearLayout low = new LinearLayout(act);
-        low.setGravity(Gravity.CENTER_VERTICAL);
-        low.setPadding(T.dp(act, 44), T.dp(act, 3), 0, 0);
-        int g = KqApp.app.gate.count(s.id);
-        int u = KqApp.app.gate.countUsable(s.id);
-        TextView sub = T.one(T.text(act, "已开 " + g + " · 可用 " + u + " 项", 10f, T.DIM, false));
-        low.addView(sub, new LinearLayout.LayoutParams(0, -2, 1f));
+        low.addView(grant);
         TextView clear = T.text(act, "撤销", 11.5f, T.DANGER, true);
         clear.setSingleLine(true);
-        clear.setPadding(T.dp(act, 10), T.dp(act, 5), T.dp(act, 10), T.dp(act, 5));
+        clear.setPadding(T.dp(act, 8), T.dp(act, 5), T.dp(act, 2), T.dp(act, 5));
         clear.setClickable(true);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -857,10 +863,6 @@ public class PermView extends P {
             }
         });
         low.addView(clear);
-        TextView arrow = T.text(act, "›", 17, T.FAINT, false);
-        arrow.setSingleLine(true);
-        arrow.setPadding(T.dp(act, 4), 0, 0, 0);
-        low.addView(arrow);
         box.addView(low);
         c.addView(box);
         return c;

@@ -1,0 +1,22 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.multiplication",
+  "name": "口算练习",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "乘法口诀限时练习，错题回顾与成绩留存",
+  "category": "教育",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui"
+  ],
+  "minHost": 1
+}
