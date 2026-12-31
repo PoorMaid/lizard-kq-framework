@@ -15,7 +15,7 @@ public class Db extends SQLiteOpenHelper {
 
     private static final String NAME = "kq.db";
     private static int logWrites;
-    private static final int VER = 1;
+    private static final int VER = 2;
 
     public Db(Context c) {
         super(c, NAME, null, VER);
@@ -28,10 +28,14 @@ public class Db extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE log(id INTEGER PRIMARY KEY AUTOINCREMENT,pkg TEXT,key TEXT,act TEXT,detail TEXT,ts INTEGER)");
         d.execSQL("CREATE TABLE kv(k TEXT PRIMARY KEY,v TEXT)");
         d.execSQL("CREATE INDEX idx_log_ts ON log(ts)");
+        d.execSQL("CREATE TABLE appkv(pkg TEXT,k TEXT,v TEXT,ts INTEGER,PRIMARY KEY(pkg,k))");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase d, int o, int n) {
+        if (o < 2) {
+            d.execSQL("CREATE TABLE IF NOT EXISTS appkv(pkg TEXT,k TEXT,v TEXT,ts INTEGER,PRIMARY KEY(pkg,k))");
+        }
     }
 
     public void save(Spec s) {
@@ -71,6 +75,7 @@ public class Db extends SQLiteOpenHelper {
         SQLiteDatabase d = getWritableDatabase();
         d.delete("apps", "pkg=?", new String[]{pkg});
         d.delete("perm", "pkg=?", new String[]{pkg});
+        d.delete("appkv", "pkg=?", new String[]{pkg});
     }
 
     public List<Spec> apps() {
@@ -274,6 +279,73 @@ public class Db extends SQLiteOpenHelper {
 
     public int kvDelPrefix(String prefix) {
         return getWritableDatabase().delete("kv", "k LIKE ?", new String[]{prefix + "%"});
+    }
+
+    public String appKvGet(String pkg, String k) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT v FROM appkv WHERE pkg=? AND k=?", new String[]{pkg, k});
+        String v = null;
+        if (c.moveToNext()) {
+            v = c.getString(0);
+        }
+        c.close();
+        return v;
+    }
+
+    public void appKvSet(String pkg, String k, String v) {
+        ContentValues cv = new ContentValues();
+        cv.put("pkg", pkg);
+        cv.put("k", k);
+        cv.put("v", v);
+        cv.put("ts", System.currentTimeMillis());
+        getWritableDatabase().insertWithOnConflict("appkv", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void appKvDel(String pkg, String k) {
+        getWritableDatabase().delete("appkv", "pkg=? AND k=?", new String[]{pkg, k});
+    }
+
+    public int appKvClear(String pkg) {
+        return getWritableDatabase().delete("appkv", "pkg=?", new String[]{pkg});
+    }
+
+    public java.util.List<String> appKvKeys(String pkg) {
+        java.util.List<String> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT k FROM appkv WHERE pkg=? ORDER BY k", new String[]{pkg});
+        while (c.moveToNext()) {
+            out.add(c.getString(0));
+        }
+        c.close();
+        return out;
+    }
+
+    public java.util.Map<String, String> appKvAll(String pkg) {
+        java.util.LinkedHashMap<String, String> out = new java.util.LinkedHashMap<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT k,v FROM appkv WHERE pkg=? ORDER BY k", new String[]{pkg});
+        while (c.moveToNext()) {
+            out.put(c.getString(0), c.getString(1));
+        }
+        c.close();
+        return out;
+    }
+
+    public long appKvBytes(String pkg) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(LENGTH(v)),0) FROM appkv WHERE pkg=?", new String[]{pkg});
+        long n = 0;
+        if (c.moveToNext()) {
+            n = c.getLong(0);
+        }
+        c.close();
+        return n;
+    }
+
+    public int appKvCount(String pkg) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(1) FROM appkv WHERE pkg=?", new String[]{pkg});
+        int n = 0;
+        if (c.moveToNext()) {
+            n = c.getInt(0);
+        }
+        c.close();
+        return n;
     }
 
     public void put(String k, String v) {

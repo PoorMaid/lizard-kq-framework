@@ -24,7 +24,15 @@ public class Notice {
             }
             LAST.put(id, now);
             if (LAST.size() > 200) {
-                LAST.clear();
+                java.util.Iterator<java.util.Map.Entry<String, Long>> it = LAST.entrySet().iterator();
+                while (it.hasNext()) {
+                    if (now - it.next().getValue() >= 60000L) {
+                        it.remove();
+                    }
+                }
+                if (LAST.size() > 200) {
+                    LAST.clear();
+                }
             }
         }
         Task.ui(new Runnable() {

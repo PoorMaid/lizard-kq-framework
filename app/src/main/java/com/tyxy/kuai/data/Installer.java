@@ -496,6 +496,7 @@ public class Installer {
         db.remove(pkg);
         rm(Paths.dataPath(c, pkg));
         rm(Paths.cachePath(c, pkg));
+        db.appKvClear(pkg);
         db.put("wclear:" + pkg, "1");
     }
 

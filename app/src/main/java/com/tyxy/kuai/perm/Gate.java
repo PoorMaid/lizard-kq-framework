@@ -14,26 +14,71 @@ public class Gate {
 
     private final Context c;
     private final Db db;
+    private static final java.util.Map<String, Boolean> MEMO = new java.util.concurrent.ConcurrentHashMap<String, Boolean>();
+    private static volatile long memoAt;
+    private static final long MEMO_TTL = 4000L;
 
     public Gate(Context c, Db db) {
         this.c = c;
         this.db = db;
     }
 
+    private static void memoRefresh() {
+        long now = System.currentTimeMillis();
+        if (now - memoAt > MEMO_TTL) {
+            MEMO.clear();
+            memoAt = now;
+        }
+    }
+
+    public void invalidate(String pkg) {
+        if (pkg == null || pkg.length() == 0) {
+            MEMO.clear();
+            return;
+        }
+        String p = pkg + "|";
+        java.util.Iterator<String> it = MEMO.keySet().iterator();
+        while (it.hasNext()) {
+            if (it.next().startsWith(p)) {
+                it.remove();
+            }
+        }
+    }
+
     public boolean host(String key) {
+        memoRefresh();
+        String id = "#|" + key;
+        Boolean hit = MEMO.get(id);
+        if (hit != null) {
+            return hit.booleanValue();
+        }
         PermDef d = Catalog.byKey(key);
-        return d != null && Snap.sure(c, d);
+        boolean v = d != null && Snap.sure(c, d);
+        MEMO.put(id, v);
+        return v;
     }
 
     public boolean app(String pkg, String key) {
+        memoRefresh();
+        String id = pkg + "|" + key;
+        Boolean hit = MEMO.get(id);
+        if (hit != null) {
+            return hit.booleanValue();
+        }
+        boolean v = compute(pkg, key);
+        MEMO.put(id, v);
+        return v;
+    }
+
+    private boolean compute(String pkg, String key) {
         Boolean rec = db.grantOf(pkg, key);
         if (rec != null) {
-            return rec.booleanValue() && usableHost(key);
+            return rec.booleanValue() && host(key);
         }
         if (Catalog.basic(key)) {
-            return usableHost(key);
+            return host(key);
         }
-        return trusted(pkg) && usableHost(key);
+        return trusted(pkg) && host(key);
     }
 
     private boolean usableHost(String key) {
@@ -45,11 +90,20 @@ public class Gate {
     }
 
     public boolean trusted(String pkg) {
-        return "1".equals(db.kv("trust:" + pkg, "0"));
+        memoRefresh();
+        String id = "t|" + pkg;
+        Boolean hit = MEMO.get(id);
+        if (hit != null) {
+            return hit.booleanValue();
+        }
+        boolean v = "1".equals(db.kv("trust:" + pkg, "0"));
+        MEMO.put(id, v);
+        return v;
     }
 
     public void setTrust(String pkg, boolean on) {
         db.put("trust:" + pkg, on ? "1" : "0");
+        invalidate(pkg);
         audit(pkg, "trust", on ? "grant" : "revoke", on ? "信任此应用" : "取消信任");
     }
 
@@ -97,6 +151,7 @@ public class Gate {
 
     public void set(String pkg, String key, boolean on) {
         db.setGrant(pkg, key, on);
+        invalidate(pkg);
         audit(pkg, key, on ? "grant" : "revoke", "");
     }
 
@@ -165,6 +220,7 @@ public class Gate {
                 }
             }
             db.put("mig:basic", "1");
+            invalidate(null);
         } catch (Throwable ignored) {
         }
     }
@@ -175,6 +231,7 @@ public class Gate {
                 db.setGrant(pkg, k, true);
             }
         }
+        invalidate(pkg);
     }
 
     public void revokeAll(String pkg) {

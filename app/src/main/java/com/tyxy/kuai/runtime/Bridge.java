@@ -230,7 +230,7 @@ public class Bridge {
     }
 
     public static final String SHIM =
-            "(function(){if(window.kq&&window.kq.__v===9)return;var i=0,cb={};" +
+            "(function(){if(window.kq&&window.kq.__v===10)return;var i=0,cb={};" +
                     "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
                     "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
                     "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
@@ -254,6 +254,13 @@ public class Bridge {
                     "api.quota=function(p,s){return call('file.size',{path:p||'',scope:s||'app'})};" +
                     "api.chunk=function(p,o,l,s){return call('file.read',{path:p,scope:s||'app',offset:o||0,length:l||0})};" +
                     "api.write=function(p,d,s){return call('file.write',{path:p,data:d,scope:s||'app'})};" +
+                    "api.kvGet=function(k){return call('kv.get',{key:String(k)})};" +
+                    "api.kvSet=function(k,v){return call('kv.set',{key:String(k),value:v===undefined||v===null?'':(typeof v==='string'?v:JSON.stringify(v))})};" +
+                    "api.kvDel=function(k){return call('kv.del',{key:String(k)})};" +
+                    "api.kvKeys=function(){return call('kv.keys')};" +
+                    "api.kvAll=function(){return call('kv.all')};" +
+                    "api.kvClear=function(){return call('kv.clear')};" +
+                    "api.kvSize=function(){return call('kv.size')};" +
                     "api.rm=function(p,s){return call('file.delete',{path:p,scope:s||'app'})};" +
                     "api.http=function(u,o){o=o||{};o.url=u;return call('net.http',o)};" +
                     "api.socket=function(h,p,d){return call('net.socket',{host:h,port:p,data:d||''})};" +

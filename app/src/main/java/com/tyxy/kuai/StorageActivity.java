@@ -496,7 +496,7 @@ public class StorageActivity extends KqAct {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
         mlp.leftMargin = T.dp(this, 10);
         mid.addView(T.one(T.text(this, r.name, 13.5f, T.TEXT, true)));
-        mid.addView(T.one(T.text(this, "数据 " + mb(r.data) + " · 缓存 " + mb(r.cache), 10.5f, T.DIM, false)));
+        mid.addView(T.one(T.text(this, "数据 " + mb(r.data) + " · 键值 " + (r.kvKeys > 0 ? r.kvKeys + " 项 " + mb(r.kvBytes) : "无") + " · 缓存 " + mb(r.cache), 10.5f, T.DIM, false)));
         h.addView(mid, mlp);
         TextView b = U.chip(this, "清理", T.WARN);
         b.setOnClickListener(new View.OnClickListener() {
@@ -513,7 +513,7 @@ public class StorageActivity extends KqAct {
     private void ask(final Store.Row r) {
         new AlertDialog.Builder(this)
                 .setTitle(r.name)
-                .setItems(new String[]{"只清缓存（" + mb(r.cache) + "）", "清空数据（" + mb(r.data) + "）", "导出这个程序的数据"}, new android.content.DialogInterface.OnClickListener() {
+                .setItems(new String[]{"只清缓存（" + mb(r.cache) + "）", "清空数据（" + mb(r.data + r.kvBytes) + "）", "导出这个程序的数据"}, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int i) {
                         if (i == 0) {

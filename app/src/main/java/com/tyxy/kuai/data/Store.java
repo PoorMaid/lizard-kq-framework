@@ -22,9 +22,11 @@ public final class Store {
         public String name = "";
         public long data;
         public long cache;
+        public long kvBytes;
+        public int kvKeys;
 
         public long total() {
-            return data + cache;
+            return data + cache + kvBytes;
         }
     }
 
@@ -99,7 +101,10 @@ public final class Store {
     public List<Row> rows() {
         List<Row> l = new ArrayList<>();
         for (Spec s : db.apps()) {
-            l.add(row(s));
+            Row r = row(s);
+            r.kvBytes = db.appKvBytes(s.id);
+            r.kvKeys = db.appKvCount(s.id);
+            l.add(r);
         }
         Collections.sort(l, new Comparator<Row>() {
             @Override
@@ -275,6 +280,7 @@ public final class Store {
         }
         if (only == null) {
             n += zipKv(zo);
+            n += zipAppKv(zo);
         }
         if (cb != null) {
             cb.at("收尾", 100);
@@ -290,6 +296,38 @@ public final class Store {
     }
 
     public static final String KV_SKIP = "sync:";
+
+    private int zipAppKv(ZipOutputStream zo) throws Exception {
+        StringBuilder sb = new StringBuilder("{\n");
+        int n = 0;
+        for (Spec s : db.apps()) {
+            java.util.Map<String, String> m = db.appKvAll(s.id);
+            if (m.isEmpty()) {
+                continue;
+            }
+            if (n > 0) {
+                sb.append(",\n");
+            }
+            sb.append(jsonStr(s.id)).append(":{");
+            int c = 0;
+            for (java.util.Map.Entry<String, String> e : m.entrySet()) {
+                if (c > 0) {
+                    sb.append(',');
+                }
+                sb.append(jsonStr(e.getKey())).append(":").append(jsonStr(e.getValue()));
+                c++;
+            }
+            sb.append('}');
+            n++;
+        }
+        sb.append("\n}");
+        ZipEntry e = new ZipEntry("appkv.json");
+        e.setTime(0);
+        zo.putNextEntry(e);
+        zo.write(sb.toString().getBytes("UTF-8"));
+        zo.closeEntry();
+        return 1;
+    }
 
     private int zipKv(ZipOutputStream zo) throws Exception {
         StringBuilder sb = new StringBuilder("{\n");
@@ -566,7 +604,7 @@ public final class Store {
                     continue;
                 }
                 String n = e.getName();
-                if (n.contains("..") || n.startsWith("/") || n.equals("backup.json") || n.equals("kv.json")) {
+                if (n.contains("..") || n.startsWith("/") || n.equals("backup.json") || n.equals("kv.json") || n.equals("appkv.json")) {
                     continue;
                 }
                 boolean data = n.startsWith("data/");
@@ -613,6 +651,7 @@ public final class Store {
                     applyKv(zf, ke, !replace);
                 }
             }
+            applyAppKv(zf, zf.getEntry("appkv.json"), !replace, onlyPkg);
         } finally {
             zf.close();
         }
@@ -686,6 +725,36 @@ public final class Store {
             b.append(seg[i]);
         }
         return b.toString();
+    }
+
+    private void applyAppKv(java.util.zip.ZipFile zf, java.util.zip.ZipEntry je, boolean onlyMissing, String onlyPkg) throws Exception {
+        if (je == null) {
+            return;
+        }
+        String json = readAll(zf.getInputStream(je));
+        org.json.JSONObject o = new org.json.JSONObject(json);
+        java.util.Iterator<String> pi = o.keys();
+        while (pi.hasNext()) {
+            String pkg = pi.next();
+            if (onlyPkg != null && !onlyPkg.equals(pkg)) {
+                continue;
+            }
+            if (db.get(pkg) == null) {
+                continue;
+            }
+            org.json.JSONObject m = o.optJSONObject(pkg);
+            if (m == null) {
+                continue;
+            }
+            java.util.Iterator<String> ki = m.keys();
+            while (ki.hasNext()) {
+                String k = ki.next();
+                if (onlyMissing && db.appKvGet(pkg, k) != null) {
+                    continue;
+                }
+                db.appKvSet(pkg, k, m.optString(k, ""));
+            }
+        }
     }
 
     private void applyKv(java.util.zip.ZipFile zf, java.util.zip.ZipEntry ke, boolean onlyMissing) throws Exception {

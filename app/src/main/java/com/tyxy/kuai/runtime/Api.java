@@ -304,6 +304,67 @@ public class Api {
         if (api.equals("file.read")) {
             return read(a);
         }
+        if (api.equals("kv.get")) {
+            need("cap.file_app");
+            String key = a.optString("key", "");
+            String v = KqApp.app.db.appKvGet(pkg, key);
+            JSONObject o = new JSONObject();
+            o.put("has", v != null);
+            o.put("v", v == null ? JSONObject.NULL : v);
+            return o;
+        }
+        if (api.equals("kv.set")) {
+            need("cap.file_app");
+            String key = a.optString("key", "");
+            if (key.length() == 0) {
+                throw new KqError("键名不能为空");
+            }
+            if (key.length() > 128) {
+                throw new KqError("键名最长 128 个字符");
+            }
+            String v = a.isNull("value") ? "" : a.optString("value", "");
+            if (v.getBytes("UTF-8").length > 1048576) {
+                throw new KqError("单个键最长 1MB，更大的内容用 file.write 写入文件");
+            }
+            if (KqApp.app.db.appKvCount(pkg) >= 256 && KqApp.app.db.appKvGet(pkg, key) == null) {
+                throw new KqError("键数量已达上限 256 个，先删除不用的键");
+            }
+            KqApp.app.db.appKvSet(pkg, key, v);
+            return ret();
+        }
+        if (api.equals("kv.del")) {
+            need("cap.file_app");
+            KqApp.app.db.appKvDel(pkg, a.optString("key", ""));
+            return ret();
+        }
+        if (api.equals("kv.keys")) {
+            JSONObject o = new JSONObject();
+            o.put("keys", new JSONArray(KqApp.app.db.appKvKeys(pkg)));
+            return o;
+        }
+        if (api.equals("kv.all")) {
+            java.util.Map<String, String> all = KqApp.app.db.appKvAll(pkg);
+            JSONObject data = new JSONObject();
+            for (java.util.Map.Entry<String, String> e : all.entrySet()) {
+                data.put(e.getKey(), e.getValue());
+            }
+            JSONObject o = new JSONObject();
+            o.put("data", data);
+            o.put("keys", all.size());
+            return o;
+        }
+        if (api.equals("kv.clear")) {
+            need("cap.file_app");
+            JSONObject o = new JSONObject();
+            o.put("removed", KqApp.app.db.appKvClear(pkg));
+            return o;
+        }
+        if (api.equals("kv.size")) {
+            JSONObject o = new JSONObject();
+            o.put("bytes", KqApp.app.db.appKvBytes(pkg));
+            o.put("keys", KqApp.app.db.appKvCount(pkg));
+            return o;
+        }
         if (api.equals("file.write")) {
             write(a);
             return ret();

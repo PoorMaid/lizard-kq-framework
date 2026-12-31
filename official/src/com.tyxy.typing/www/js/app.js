@@ -51,12 +51,57 @@ export function debounce(fn, ms) {
   };
 }
 
-export function store(file, defaults) {
-  var api = {
-    data: null,
-    ready: false,
-    async load() {
-      var r = await call('file.read', { path: file, scope: 'app' });
+function kvBridge() {
+  if (typeof window === 'undefined') return null;
+  var b = window.kq;
+  if (b && typeof b.kvGet === 'function' && typeof b.kvSet === 'function') return b;
+  return null;
+}
+
+function persist(file, obj) {
+  var text;
+  try {
+    text = JSON.stringify(obj == null ? {} : obj);
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+  var b = kvBridge();
+  if (!b) {
+    return call('file.write', { path: file, scope: 'app', data: text }).then(function () {
+      return true;
+    }).catch(function () {
+      return false;
+    });
+  }
+  var saved = false;
+  return Promise.resolve(b.kvSet(file, text)).then(function () {
+    saved = true;
+  }).catch(function () {
+  }).then(function () {
+    return call('file.write', { path: file, scope: 'app', data: text }).then(function () {
+      return true;
+    }).catch(function () {
+      return saved;
+    });
+  });
+}
+
+function restore(file) {
+  var b = kvBridge();
+  var fromKv = b ? Promise.resolve(b.kvGet(file)).then(function (r) {
+    if (!r || !r.has || !r.v) return null;
+    try {
+      var v = JSON.parse(r.v);
+      return v && typeof v === 'object' ? v : null;
+    } catch (e) {
+      return null;
+    }
+  }).catch(function () {
+    return null;
+  }) : Promise.resolve(null);
+  return fromKv.then(function (v) {
+    if (v) return v;
+    return call('file.read', { path: file, scope: 'app' }).then(function (r) {
       var raw = null;
       if (r && typeof r === 'object') {
         raw = r.text || null;
@@ -68,24 +113,42 @@ export function store(file, defaults) {
           }
         }
       }
-      var v = null;
-      if (raw) {
-        try {
-          v = JSON.parse(raw);
-        } catch (e) {
-          v = null;
+      if (!raw) return null;
+      try {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object') {
+          persist(file, o);
+          return o;
         }
+      } catch (e) {
       }
+      return null;
+    }).catch(function () {
+      return null;
+    });
+  });
+}
+
+export function store(file, defaults) {
+  var api = {
+    data: null,
+    ready: false,
+    async load() {
+      var v = await restore(file);
       api.data = v && typeof v === 'object' ? v : (typeof defaults === 'function' ? defaults() : JSON.parse(JSON.stringify(defaults || {})));
       api.ready = true;
       return api.data;
     },
     save() {
       if (!api.ready) return;
-      return call('file.write', { path: file, scope: 'app', data: JSON.stringify(api.data || {}) });
+      return persist(file, api.data || {});
     }
   };
-  api.saveSoon = debounce(api.save, 300);
+  api.saveSoon = function () {
+    api.save();
+    api.later();
+  };
+  api.later = debounce(api.save, 320);
   return api;
 }
 
