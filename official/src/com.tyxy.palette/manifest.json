@@ -1,0 +1,24 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.palette",
+  "name": "配色板",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "HEX、RGB、HSL 互转，自动生成同色系色阶，检测文字对比度",
+  "category": "设计",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.clip_write"
+  ],
+  "minHost": 1
+}

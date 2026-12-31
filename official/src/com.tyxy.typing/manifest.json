@@ -1,0 +1,23 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.typing",
+  "name": "打字练习",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "中英文对照练习，实时标错，统计速度、准确率与历史成绩",
+  "category": "教育",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app"
+  ],
+  "minHost": 1
+}

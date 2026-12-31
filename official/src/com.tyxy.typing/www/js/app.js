@@ -1,0 +1,164 @@
+var host = null;
+
+export function bridge() {
+  if (host) return host;
+  if (typeof window.kq === 'function') {
+    host = window.kq;
+    return host;
+  }
+  if (window.kq && typeof window.kq.call === 'function') {
+    host = window.kq.call;
+    return host;
+  }
+  throw new Error('框架桥未就绪');
+}
+
+export async function call(name, params) {
+  var k;
+  try {
+    k = bridge();
+  } catch (e) {
+    return null;
+  }
+  try {
+    return await k(name, params || {});
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function toast(text) {
+  var k;
+  try {
+    k = bridge();
+  } catch (e) {
+    return;
+  }
+  try {
+    await k('ui.toast', { text: String(text || '') });
+  } catch (e) {
+  }
+}
+
+export function debounce(fn, ms) {
+  var t = 0;
+  return function () {
+    var a = arguments;
+    clearTimeout(t);
+    t = setTimeout(function () {
+      fn.apply(null, a);
+    }, ms);
+  };
+}
+
+export function store(file, defaults) {
+  var api = {
+    data: null,
+    ready: false,
+    async load() {
+      var r = await call('file.read', { path: file, scope: 'app' });
+      var raw = null;
+      if (r && typeof r === 'object') {
+        raw = r.text || null;
+        if (!raw && r.b64) {
+          try {
+            raw = decodeURIComponent(escape(atob(r.b64)));
+          } catch (e) {
+            raw = null;
+          }
+        }
+      }
+      var v = null;
+      if (raw) {
+        try {
+          v = JSON.parse(raw);
+        } catch (e) {
+          v = null;
+        }
+      }
+      api.data = v && typeof v === 'object' ? v : (typeof defaults === 'function' ? defaults() : JSON.parse(JSON.stringify(defaults || {})));
+      api.ready = true;
+      return api.data;
+    },
+    save() {
+      if (!api.ready) return;
+      return call('file.write', { path: file, scope: 'app', data: JSON.stringify(api.data || {}) });
+    }
+  };
+  api.saveSoon = debounce(api.save, 300);
+  return api;
+}
+
+export function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = String(text);
+  return e;
+}
+
+export function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+var toastTimer = 0;
+
+export function tip(text) {
+  var t = document.querySelector('.toast');
+  if (!t) {
+    t = el('div', 'toast');
+    document.body.appendChild(t);
+  }
+  t.textContent = String(text || '');
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    t.classList.remove('on');
+  }, 1800);
+}
+
+export function bytes(n) {
+  if (!n || n < 0) return '0 B';
+  var u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var i = 0;
+  var v = n;
+  while (v >= 1024 && i < u.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return (i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)) + ' ' + u[i];
+}
+
+export function pad(n, w) {
+  var s = String(n);
+  while (s.length < (w || 2)) s = '0' + s;
+  return s;
+}
+
+export function stamp(t) {
+  var d = new Date(t);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+export function bar(title, sub, actions) {
+  var b = el('div', 'bar');
+  var g = el('div', 'grow');
+  g.appendChild(el('h1', null, title));
+  if (sub) g.appendChild(el('div', 'sub', sub));
+  b.appendChild(g);
+  (actions || []).forEach(function (a) {
+    b.appendChild(a);
+  });
+  return b;
+}
+
+export function body() {
+  return el('div', 'body');
+}
+
+export function btn(text, cls, fn) {
+  var b = el('button', 'btn ' + (cls || ''), text);
+  if (fn) b.addEventListener('click', fn);
+  return b;
+}

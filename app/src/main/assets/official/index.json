@@ -1,7 +1,7 @@
 {
  "name": "蜥蜴快程序 · 官方程序集",
  "updated": "2026-12-31",
- "note": "官方内置源，随框架版本更新，离线可用。",
+ "note": "官方程序集",
  "builtin": true,
  "items": [
   {
@@ -293,6 +293,23 @@
    ]
   },
   {
+   "pkg": "com.tyxy.loan",
+   "name": "贷款计算",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 5915,
+   "sha256": "ebb693acdf7356701fd18e87db50d33c67cf3d5f7e9af12037f72ed129955cdb",
+   "url": "asset://official/pkgs/com.tyxy.loan.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.loan.kqpg",
+   "category": "工具",
+   "author": "田园蜥蜴工作室",
+   "desc": "等额本息与等额本金两种还款方式，算出月供、总利息与每期明细",
+   "type": "web",
+   "perms": [
+    "cap.ui"
+   ]
+  },
+  {
    "pkg": "com.tyxy.rand",
    "name": "随机工具",
    "version": "1.0.0",
@@ -313,6 +330,61 @@
    ]
   },
   {
+   "pkg": "com.tyxy.json",
+   "name": "JSON 工具",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 5625,
+   "sha256": "12085fd5aa7ecfd8530f3058371fb0a407a0e0c01e3afd9edb9d65d8f38f3efe",
+   "url": "asset://official/pkgs/com.tyxy.json.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.json.kqpg",
+   "category": "开发",
+   "author": "田园蜥蜴工作室",
+   "desc": "格式化、压缩、校验、键排序与转义，错误定位到行列",
+   "type": "web",
+   "perms": [
+    "cap.ui",
+    "cap.clip_write"
+   ]
+  },
+  {
+   "pkg": "com.tyxy.base64",
+   "name": "编码转换",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 5858,
+   "sha256": "a391db1124bf9a0b160baa79cfb3639749fea563f95a86824e435490d487d624",
+   "url": "asset://official/pkgs/com.tyxy.base64.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.base64.kqpg",
+   "category": "开发",
+   "author": "田园蜥蜴工作室",
+   "desc": "文本与 Base64、URL、HTML 实体、十六进制、Unicode 转义互转",
+   "type": "web",
+   "perms": [
+    "cap.ui",
+    "cap.clip_write"
+   ]
+  },
+  {
+   "pkg": "com.tyxy.markdown",
+   "name": "Markdown 笔记",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 7355,
+   "sha256": "fc3011545ea188f9ddb1e8d31d621c5d3a0a760d5598bfe60bfc05ea352172d7",
+   "url": "asset://official/pkgs/com.tyxy.markdown.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.markdown.kqpg",
+   "category": "效率",
+   "author": "田园蜥蜴工作室",
+   "desc": "多文档 Markdown 编辑与即时预览，自动保存，支持标题、列表、引用、代码块与表格",
+   "type": "web",
+   "perms": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.clip_write"
+   ]
+  },
+  {
    "pkg": "com.tyxy.focus",
    "name": "专注时钟",
    "version": "1.2.0",
@@ -330,6 +402,24 @@
     "cap.file_app",
     "cap.vibrate",
     "cap.keepawake"
+   ]
+  },
+  {
+   "pkg": "com.tyxy.worldclock",
+   "name": "世界时钟",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 6480,
+   "sha256": "8ec360ade4cf76ba7bd91398d6dcc5e8e6a2bb55d0fecb413bd89cb96e1b9ffc",
+   "url": "asset://official/pkgs/com.tyxy.worldclock.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.worldclock.kqpg",
+   "category": "效率",
+   "author": "田园蜥蜴工作室",
+   "desc": "三十个城市的当地时间与时差，可收藏常用城市",
+   "type": "web",
+   "perms": [
+    "cap.ui",
+    "cap.file_app"
    ]
   },
   {
@@ -397,6 +487,23 @@
    ]
   },
   {
+   "pkg": "com.tyxy.date",
+   "name": "日期计算",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 6388,
+   "sha256": "b0cba65328340c9c32443b1287dc12878f05265986cf0b7e0b8edad5ed78701a",
+   "url": "asset://official/pkgs/com.tyxy.date.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.date.kqpg",
+   "category": "效率",
+   "author": "田园蜥蜴工作室",
+   "desc": "两个日期相差多少天与工作日，日期加减天数、周数、月数，今日进度",
+   "type": "web",
+   "perms": [
+    "cap.ui"
+   ]
+  },
+  {
    "pkg": "com.tyxy.ledger",
    "name": "记账本",
    "version": "1.2.0",
@@ -440,6 +547,23 @@
    ]
   },
   {
+   "pkg": "com.tyxy.periodic",
+   "name": "元素周期表",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 8382,
+   "sha256": "29f68bf1f9dc6ff7be6c019da3f275575718b2a08a2ff4acabb9e96803c1c22d",
+   "url": "asset://official/pkgs/com.tyxy.periodic.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.periodic.kqpg",
+   "category": "教育",
+   "author": "田园蜥蜴工作室",
+   "desc": "118 种元素的中文名、符号、原子量与分类，支持按序数、符号、名称检索",
+   "type": "web",
+   "perms": [
+    "cap.ui"
+   ]
+  },
+  {
    "pkg": "com.tyxy.words",
    "name": "单词本",
    "version": "1.0.0",
@@ -475,6 +599,24 @@
     "cap.ui",
     "cap.file_app",
     "sys.storage"
+   ]
+  },
+  {
+   "pkg": "com.tyxy.typing",
+   "name": "打字练习",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 6733,
+   "sha256": "723d9b4877f6cbde5aeadda6e409fe623be84e9513e292acb9bf20b3b963d6d1",
+   "url": "asset://official/pkgs/com.tyxy.typing.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.typing.kqpg",
+   "category": "教育",
+   "author": "田园蜥蜴工作室",
+   "desc": "中英文对照练习，实时标错，统计速度、准确率与历史成绩",
+   "type": "web",
+   "perms": [
+    "cap.ui",
+    "cap.file_app"
    ]
   },
   {
@@ -574,6 +716,25 @@
     "cap.ui",
     "cap.sysinfo",
     "cap.settings",
+    "cap.clip_write"
+   ]
+  },
+  {
+   "pkg": "com.tyxy.palette",
+   "name": "配色板",
+   "version": "1.0.0",
+   "vcode": 1,
+   "size": 6791,
+   "sha256": "d5b4c4e1e4bbb09d0c922db0180ee0df65c4d9f896d12b10ffd37ce09d8c9e44",
+   "url": "asset://official/pkgs/com.tyxy.palette.kqpg",
+   "online": "https://nobady.bbroot.com/kq/pkgs/com.tyxy.palette.kqpg",
+   "category": "设计",
+   "author": "田园蜥蜴工作室",
+   "desc": "HEX、RGB、HSL 互转，自动生成同色系色阶，检测文字对比度",
+   "type": "web",
+   "perms": [
+    "cap.ui",
+    "cap.file_app",
     "cap.clip_write"
    ]
   }

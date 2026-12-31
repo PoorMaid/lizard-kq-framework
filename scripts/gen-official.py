@@ -50,43 +50,38 @@ def pick_package(meta):
 
 
 def main():
-    if os.path.isdir(os.path.join(ASSETS, "pkgs")):
-        shutil.rmtree(os.path.join(ASSETS, "pkgs"))
-    os.makedirs(os.path.join(ASSETS, "pkgs"), exist_ok=True)
+    src_dir = os.path.join(ASSETS, "pkgs")
     items = []
-    for d in sorted(glob.glob(os.path.join(APPS, "*"))):
-        mf = os.path.join(d, "manifest.json")
-        if not os.path.isfile(mf):
+    for f in sorted(glob.glob(os.path.join(src_dir, "*.kqpg"))):
+        m = read_manifest(f)
+        if not m:
+            print("跳过（清单无法读取）：" + os.path.basename(f))
             continue
-        src = json.load(open(mf, encoding="utf-8"))
-        pkg, meta = pick_package(src)
-        if not pkg:
-            print("跳过（缺包）：" + src["id"])
+        pid = m.get("id")
+        if not pid:
+            print("跳过（缺少 id）：" + os.path.basename(f))
             continue
-        meta = meta or src
-        out = os.path.join(ASSETS, "pkgs", src["id"] + ".kqpg")
-        shutil.copyfile(pkg, out)
-        size = os.path.getsize(out)
+        size = os.path.getsize(f)
         items.append({
-            "pkg": src["id"],
-            "name": meta.get("name") or src.get("name"),
-            "version": meta.get("version") or "1.0.0",
-            "vcode": int(meta.get("versionCode") or 1),
+            "pkg": pid,
+            "name": m.get("name") or pid,
+            "version": m.get("version") or "1.0.0",
+            "vcode": int(m.get("versionCode") or 1),
             "size": size,
-            "sha256": sha256(out),
-            "url": "asset://official/pkgs/" + src["id"] + ".kqpg",
-            "online": (ONLINE_BASE + "/pkgs/" + src["id"] + ".kqpg") if ONLINE_BASE else "",
-            "category": meta.get("category") or src.get("category") or "其他",
-            "author": meta.get("author") or src.get("author") or "",
-            "desc": meta.get("desc") or src.get("desc") or "",
-            "type": meta.get("type") or src.get("type") or "web",
-            "perms": meta.get("permissions") or src.get("permissions") or [],
+            "sha256": sha256(f),
+            "url": "asset://official/pkgs/" + os.path.basename(f),
+            "online": (ONLINE_BASE + "/pkgs/" + os.path.basename(f)) if ONLINE_BASE else "",
+            "category": m.get("category") or "其他",
+            "author": m.get("author") or "",
+            "desc": m.get("desc") or "",
+            "type": m.get("type") or "web",
+            "perms": m.get("permissions") or [],
         })
     items.sort(key=lambda x: (x["category"], x["name"]))
     doc = {
         "name": "蜥蜴快程序 · 官方程序集",
         "updated": "2026-12-31",
-        "note": "官方内置源，随框架版本更新，离线可用。",
+        "note": "官方程序集",
         "builtin": True,
         "items": items,
     }
@@ -95,7 +90,7 @@ def main():
     if ONLINE_BASE:
         online = dict(doc)
         online["builtin"] = False
-        online["note"] = "官方程序集在线源，地址与框架内置版本一致。"
+        online["note"] = "官方程序集"
         online["items"] = [dict((k, v) for k, v in it.items() if k != "online") | {"url": it["online"]} for it in items]
         with open(os.path.join(ROOT, "official", "index.json"), "w", encoding="utf-8") as f:
             json.dump(online, f, ensure_ascii=False, indent=1)

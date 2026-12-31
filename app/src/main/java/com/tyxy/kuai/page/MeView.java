@@ -420,7 +420,7 @@ public class MeView extends P {
         v.addView(T.hline(act, 0));
         int srcN = com.tyxy.kuai.data.Source.all(act).size();
         int selfN = com.tyxy.kuai.data.Reg.sources().size();
-        v.addView(row("应用源与官方程序集", srcN + " 个来源（内置 " + (srcN - selfN) + " · 自建 " + selfN + "）· 索引比对版本、校验指纹后再预检安装", new View.OnClickListener() {
+        v.addView(row("应用源", srcN + " 个来源 · 内置 " + (srcN - selfN) + " · 自建 " + selfN, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 jump(new android.content.Intent(act, com.tyxy.kuai.SourceActivity.class));

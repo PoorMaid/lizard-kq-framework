@@ -134,46 +134,33 @@ public class StoreView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(T.text(act, "官方程序集", 15, T.TEXT, true));
+        v.addView(T.text(act, "程序集", 15, T.TEXT, true));
         int total = 0;
         int up = 0;
-        StringBuilder names = new StringBuilder();
+        int src = 0;
         try {
             com.tyxy.kuai.data.Source.State st = com.tyxy.kuai.data.Source.cached(act);
+            total = st.items.size();
             for (int i = 0; i < st.items.size(); i++) {
                 com.tyxy.kuai.data.Source.Entry e = st.items.get(i);
-                if (!e.builtin) {
-                    continue;
-                }
-                total++;
-                String s2 = com.tyxy.kuai.data.Source.status(e);
-                if (s2.contains("可更新")) {
+                if (com.tyxy.kuai.data.Source.status(e).contains("可更新")) {
                     up++;
                 }
-                if (names.length() < 40) {
-                    if (names.length() > 0) {
-                        names.append(" · ");
-                    }
-                    names.append(e.name);
-                }
             }
+            src = com.tyxy.kuai.data.Source.all(act).size();
         } catch (Throwable ignored) {
         }
-        String sub = total == 0
-                ? "内置源随框架提供，无需联网即可浏览与安装官方程序。"
-                : (up > 0
-                ? "内置 " + total + " 款官方程序，其中 " + up + " 款可更新；离线也能安装。"
-                : "内置 " + total + " 款官方程序，离线也能安装，随框架升级同步更新。");
-        TextView s = T.text(act, sub, 11.5f, T.DIM, false);
-        s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 4));
-        v.addView(s);
-        if (names.length() > 0) {
-            TextView nl = T.text(act, names.toString() + (total > 4 ? " 等" : ""), 10.2f, T.FAINT, false);
-            nl.setPadding(0, 0, 0, T.dp(act, 12));
-            v.addView(nl);
+        String sub;
+        if (total == 0) {
+            sub = src == 0 ? "还没有添加应用源" : "来源已就绪，刷新后显示程序";
+        } else if (up > 0) {
+            sub = total + " 款程序 · " + up + " 款可更新";
         } else {
-            v.addView(T.space(act, 10));
+            sub = total + " 款程序 · 全部为最新";
         }
+        TextView s = T.text(act, sub, 11.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
+        v.addView(s);
         v.addView(U.button(act, "浏览与安装", true, T.ACCENT, new View.OnClickListener() {
             @Override
             public void onClick(View x) {

@@ -1,0 +1,23 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.json",
+  "name": "JSON 工具",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "格式化、压缩、校验、键排序与转义，错误定位到行列",
+  "category": "开发",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.clip_write"
+  ],
+  "minHost": 1
+}

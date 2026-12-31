@@ -390,7 +390,7 @@ public class HomeView extends P {
         TextView t = T.text(act, "还没有安装快程序", 15, T.TEXT, true);
         t.setPadding(0, T.dp(act, 12), 0, 0);
         v.addView(t);
-        TextView s = T.text(act, "还没有安装程序。到「安装」页从官方程序集选择，或选择一个 .kqpg 程序包、一个 zip 应用集安装；也可以先按模板新建一个。", 12, T.DIM, false);
+        TextView s = T.text(act, "还没有安装程序。可从程序集安装，或导入 .kqpg 程序包与应用集。", 12, T.DIM, false);
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);

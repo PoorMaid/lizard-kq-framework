@@ -1,0 +1,23 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.base64",
+  "name": "编码转换",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "文本与 Base64、URL、HTML 实体、十六进制、Unicode 转义互转",
+  "category": "开发",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.clip_write"
+  ],
+  "minHost": 1
+}

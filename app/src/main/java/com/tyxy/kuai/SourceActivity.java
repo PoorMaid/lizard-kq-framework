@@ -138,7 +138,7 @@ public class SourceActivity extends KqAct {
         v.setOrientation(LinearLayout.VERTICAL);
         head = T.text(this, state.at <= 0 ? "还没有刷新过" : "上次刷新 " + state.updatedText(), 12.5f, T.TEXT, true);
         v.addView(head);
-        v.addView(T.text(this, "应用源是一份 JSON 索引，列出程序的名称、版本、地址与 SHA-256。框架按索引比对已装版本，下载后先校验指纹再进入安装预检；多个地址会依次尝试。", 10.5f, T.DIM, false));
+        v.addView(T.text(this, "应用源是一份 JSON 索引，列出程序名称、版本、地址与 SHA-256。框架按索引比对已装版本，下载后先校验指纹再进入安装预检，多个地址依次尝试。", 10.5f, T.DIM, false));
         LinearLayout r = new LinearLayout(this);
         r.setPadding(0, T.dp(this, 12), 0, 0);
         r.addView(U.button(this, "添加来源", true, T.ACCENT, new View.OnClickListener() {
@@ -165,7 +165,7 @@ public class SourceActivity extends KqAct {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         if (state.sources.isEmpty()) {
-            v.addView(T.text(this, "还没有可用来源。内置官方源随框架提供，离线也能浏览与安装。", 10.5f, T.FAINT, false));
+            v.addView(T.text(this, "还没有添加来源。添加一份索引地址即可浏览与安装其中的程序。", 10.5f, T.FAINT, false));
         }
         for (int i = 0; i < state.sources.size(); i++) {
             final Source.Src s = state.sources.get(i);
@@ -184,7 +184,7 @@ public class SourceActivity extends KqAct {
             }
             t1.addView(U.chip(this, s.ok ? s.count + " 项" : "不可用", s.ok ? T.OK : T.DANGER));
             row.addView(t1);
-            row.addView(T.one(T.text(this, s.builtin ? "随框架提供，无需联网，删除后不可恢复" : s.url, 9.5f, T.FAINT, false)));
+            row.addView(T.one(T.text(this, s.builtin ? "内置来源 · 随版本更新" : s.url, 9.5f, T.FAINT, false)));
             if (s.err != null && s.err.length() > 0) {
                 row.addView(T.two(T.text(this, s.err, 10, T.WARN, false)));
             } else if (s.updated != null && s.updated.length() > 0) {
