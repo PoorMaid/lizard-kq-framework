@@ -349,10 +349,21 @@ public class Installer {
         return tmp;
     }
 
+    public static String assetPath(String path) {
+        if (path == null) {
+            return "";
+        }
+        if (path.startsWith("kqpg/")) {
+            return "official/pkgs/" + path.substring(5);
+        }
+        return path;
+    }
+
     public File stageAsset(String path) throws Exception {
         if (path == null || path.length() == 0) {
             throw new Exception("内置程序路径为空");
         }
+        path = assetPath(path);
         File tmp = new File(Paths.tmp(c), "asset-" + System.currentTimeMillis() + ".kqpg");
         InputStream in = null;
         FileOutputStream os = null;

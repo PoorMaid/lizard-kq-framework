@@ -74,7 +74,7 @@ def main():
             "vcode": int(meta.get("versionCode") or 1),
             "size": size,
             "sha256": sha256(out),
-            "url": "asset://kqpg/" + src["id"] + ".kqpg",
+            "url": "asset://official/pkgs/" + src["id"] + ".kqpg",
             "online": (ONLINE_BASE + "/pkgs/" + src["id"] + ".kqpg") if ONLINE_BASE else "",
             "category": meta.get("category") or src.get("category") or "其他",
             "author": meta.get("author") or src.get("author") or "",

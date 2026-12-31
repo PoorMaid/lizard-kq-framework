@@ -326,7 +326,7 @@ public final class Source {
 
     private static String fetch(String url) throws Exception {
         if (builtin(url)) {
-            String path = url.substring("asset://".length());
+            String path = Installer.assetPath(url.substring("asset://".length()));
             InputStream in = null;
             try {
                 in = KqApp.app.getAssets().open(path);

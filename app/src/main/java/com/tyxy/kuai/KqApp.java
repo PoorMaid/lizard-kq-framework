@@ -18,7 +18,7 @@ import java.util.Locale;
 
 public class KqApp extends Application {
 
-    public static final String VERSION = "2.10.0";
+    public static final String VERSION = "2.10.1";
     public static KqApp app;
     public Db db;
     public Gate gate;

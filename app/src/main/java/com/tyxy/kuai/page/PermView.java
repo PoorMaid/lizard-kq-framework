@@ -814,11 +814,13 @@ public class PermView extends P {
         mid.addView(T.text(act, s.name, 13.5f, T.TEXT, true));
         int g = KqApp.app.gate.count(s.id);
         int u = KqApp.app.gate.countUsable(s.id);
-        TextView sub = T.text(act, "已开 " + g + " 项 · 实际可用 " + u + " 项", 10.5f, T.DIM, false);
+        TextView sub = T.text(act, "已开 " + g + " · 可用 " + u + " 项", 10f, T.DIM, false);
+        sub.setMaxLines(1);
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sub.setPadding(0, T.dp(act, 2), 0, 0);
         mid.addView(sub);
         h.addView(mid, mlp);
-        h.addView(U.button(act, "一键", false, T.ACCENT2, new View.OnClickListener() {
+        h.addView(U.button(act, "全部授权", false, T.ACCENT2, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 java.util.List<String> blocked = KqApp.app.gate.oneTap(s);
