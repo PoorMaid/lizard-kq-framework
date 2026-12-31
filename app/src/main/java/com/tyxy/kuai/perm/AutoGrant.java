@@ -266,7 +266,7 @@ public class AutoGrant {
         } catch (Throwable t) {
             Priv.R r = new Priv.R();
             r.code = -1;
-            r.err = String.valueOf(t.getMessage());
+            r.err = HostPerms.why(t);
             return r;
         }
     }

@@ -157,11 +157,11 @@ public class PrivActivity extends KqAct {
         v.setOrientation(LinearLayout.VERTICAL);
         v.addView(T.text(this, "Dhizuku 怎么开通", 14, T.TEXT, true));
         String[] steps = {
-                "1  安装 Dhizuku（点上面「获取 Dhizuku」）",
-                "2  把 Dhizuku 设为设备所有者：在 Dhizuku 里点设置设备所有者；没有反应就用 Shizuku 或电脑 adb 执行 dpm set-device-owner com.rosan.dhizuku/.DhizukuDeviceAdminReceiver",
-                "3  回到本页点「申请 Dhizuku 授权」，在弹窗里点允许",
-                "4  到「权限中心」给要用的快程序开 cap.pkg_priv（要跑 shell 命令再开 cap.shell_shell）",
-                "5  系统管理台等示例程序就能改设置、停用应用、授权限"
+                "1  安装 Dhizuku（使用上方「获取 Dhizuku」）",
+                "2  将 Dhizuku 设为设备所有者：在 Dhizuku 内选择设置设备所有者；若无效，使用 Shizuku 或电脑 adb 执行 dpm set-device-owner com.rosan.dhizuku/.DhizukuDeviceAdminReceiver",
+                "3  返回本页选择「申请 Dhizuku 授权」，在系统弹窗中允许",
+                "4  在「权限中心」为目标程序开启 cap.pkg_priv（需要执行 shell 命令时再开启 cap.shell_shell）",
+                "5  授予后，系统管理类程序即可修改设置、停用应用与管理权限"
         };
         for (String s : steps) {
             TextView t = T.text(this, s, 11, T.DIM, false);
@@ -210,7 +210,7 @@ public class PrivActivity extends KqAct {
         TextView s = T.text(this, com.tyxy.kuai.perm.PermApi.device() + " · 还缺 " + miss + " 项", 10.5f, miss == 0 ? T.OK : T.WARN, false);
         s.setPadding(0, T.dp(this, 5), 0, 0);
         v.addView(s);
-        TextView tip = T.text(this, "按 Root → Shizuku → Dhizuku 顺序试，谁通用谁的，把剩下能给的权限一次给完；系统弹窗类的会列出来让你手动点。", 10.5f, T.DIM, false);
+        TextView tip = T.text(this, "按 Root → Shizuku → Dhizuku 顺序尝试，优先使用可用通道一次授予其余权限；需要系统弹窗确认的项目会单独列出。", 10.5f, T.DIM, false);
         tip.setPadding(0, T.dp(this, 5), 0, T.dp(this, 10));
         v.addView(tip);
         final TextView out = T.text(this, "", 10.5f, T.FAINT, false);

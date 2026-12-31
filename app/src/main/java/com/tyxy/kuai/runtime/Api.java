@@ -70,6 +70,8 @@ public class Api {
     }
 
     public static final Object ASYNC = new Object();
+    public static final long QUOTA = 268435456L;
+    public static final long WRITE_MAX = 33554432L;
 
     public Object call(String api, JSONObject a) throws Exception {
         return call(api, a, null, null);
@@ -92,6 +94,28 @@ public class Api {
         }
         if (api.equals("program.list")) {
             return programList();
+        }
+        if (api.equals("program.link")) {
+            need("cap.link");
+            return programLink(a);
+        }
+        if (api.equals("program.linkable")) {
+            return programLinkable();
+        }
+        if (api.equals("program.info")) {
+            return programInfo(a);
+        }
+        if (api.equals("program.args")) {
+            return programArgs();
+        }
+        if (api.equals("perm.levels")) {
+            return permLevels();
+        }
+        if (api.equals("program.bg")) {
+            return programBg(a);
+        }
+        if (api.equals("runtime.state")) {
+            return runtimeState();
         }
         if (api.equals("a11y.status")) {
             need("cap.a11y");
@@ -151,8 +175,8 @@ public class Api {
         }
         if (api.equals("shortcut.add")) {
             need("cap.shortcut");
-            if (bridge == null) {
-                throw new KqError("cap.shortcut", "需要从快程序界面里创建快捷方式");
+            if (bridge == null || bridge.act() == null) {
+                throw new KqError("cap.shortcut", "无界面程序不能创建快捷方式，请在有界面的程序里调用");
             }
             Spec sp = KqApp.app.db.get(pkg);
             String name = sp == null ? "快程序" : sp.name;
@@ -163,6 +187,9 @@ public class Api {
         }
         if (api.equals("app.info")) {
             return info();
+        }
+        if (api.equals("perm.state")) {
+            return permState();
         }
         if (api.equals("ui.toast")) {
             need("cap.ui");
@@ -264,6 +291,10 @@ public class Api {
         if (api.equals("sys.env")) {
             return com.tyxy.kuai.data.Env.json(c);
         }
+        if (api.equals("file.size")) {
+            need("cap.file_app");
+            return sizeOf(a);
+        }
         if (api.equals("file.list")) {
             return list(a);
         }
@@ -333,7 +364,7 @@ public class Api {
             return TunnelService.status();
         }
         String near = com.tyxy.kuai.runtime.Apis.suggest(api);
-        throw new KqError("未知接口 " + api + (near.length() == 0 ? "" : "，你可能想用 " + near) + "（完整清单：kq.apis()）");
+        throw new KqError("未知接口 " + api + (near.length() == 0 ? "" : "，相近接口：" + near) + "（完整清单：kq.apis()）");
     }
 
     private Object cameraCapture(final Bridge b, final String cbId) throws Exception {
@@ -516,6 +547,64 @@ public class Api {
         gate.need(pkg, key);
     }
 
+    private JSONObject programLink(JSONObject a) throws Exception {
+        String target = a.optString("target", "");
+        if (target.length() == 0) {
+            target = a.optString("pkg", "");
+        }
+        if (target.length() == 0) {
+            throw new Exception("缺少目标快程序：target");
+        }
+        if (target.equals(pkg)) {
+            throw new Exception("不能互联到自身：" + target);
+        }
+        Spec s = Link.find(target);
+        if (s == null) {
+            throw new Exception("没有安装这个快程序：" + target);
+        }
+        String data = Link.dataText(a);
+        Link.open(c, pkg, s, a.optString("arg", ""), data);
+        return new JSONObject().put("ok", true).put("pkg", s.id).put("name", s.name).put("bytes", data == null ? 0 : data.length());
+    }
+
+    private JSONObject programLinkable() throws Exception {
+        return new JSONObject().put("list", Link.list(c, pkg)).put("count", Link.targets().size());
+    }
+
+    private JSONObject programInfo(JSONObject a) throws Exception {
+        String target = a.optString("target", "");
+        if (target.length() == 0) {
+            target = a.optString("pkg", "");
+        }
+        if (target.length() == 0) {
+            target = pkg;
+        }
+        return Link.info(c, target, pkg);
+    }
+
+    private JSONObject programArgs() throws Exception {
+        return KqArg.info(pkg);
+    }
+
+    private JSONObject permLevels() throws Exception {
+        JSONArray arr = new JSONArray();
+        for (PermDef d : Catalog.all()) {
+            JSONObject o = new JSONObject();
+            o.put("key", d.key);
+            o.put("name", d.name);
+            o.put("group", d.group);
+            o.put("level", d.level);
+            o.put("levelName", d.levelName());
+            o.put("desc", d.desc == null ? "" : d.desc);
+            o.put("mechanism", com.tyxy.kuai.perm.Matrix.mechanism(d));
+            o.put("granted", gate.granted(pkg, d.key));
+            o.put("host", com.tyxy.kuai.perm.Snap.on(d.key));
+            o.put("usable", com.tyxy.kuai.perm.PermApi.usable(c, d));
+            arr.put(o);
+        }
+        return new JSONObject().put("list", arr).put("count", arr.length());
+    }
+
     private JSONObject programOpen(JSONObject a) throws Exception {
         String id = a.optString("id", "");
         if (id.length() == 0) {
@@ -528,13 +617,8 @@ public class Api {
         if (!s.enabled) {
             throw new Exception("该快程序已被停用：" + id);
         }
-        com.tyxy.kuai.runtime.KqArg.set(a.optString("arg", ""));
-        Intent i = new Intent(c, com.tyxy.kuai.ProgramRouterActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        i.putExtra("pkg", id);
-        i.putExtra("arg", a.optString("arg", ""));
-        c.startActivity(i);
-        return new JSONObject().put("ok", true);
+        Link.open(c, pkg, s, a.optString("arg", ""), Link.dataText(a));
+        return new JSONObject().put("ok", true).put("pkg", s.id);
     }
 
     private JSONObject programList() throws Exception {
@@ -548,9 +632,78 @@ public class Api {
             o.put("vcode", s.vcode);
             o.put("type", s.type);
             o.put("enabled", s.enabled);
+            o.put("ui", s.ui);
+            o.put("hidden", com.tyxy.kuai.data.Reg.hidden(s.id));
+            o.put("bg", com.tyxy.kuai.data.Reg.bg(s.id));
+            o.put("bgName", com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
+            o.put("startUrl", com.tyxy.kuai.data.Reg.startPage(s.id));
+            o.put("running", com.tyxy.kuai.runtime.ProgramService.running(s.id));
+            o.put("autostart", com.tyxy.kuai.data.Reg.autostart(s.id));
             arr.put(o);
         }
         return new JSONObject().put("list", arr);
+    }
+
+    private JSONObject programBg(JSONObject a) throws Exception {
+        String id = a.optString("id", pkg);
+        String act = a.optString("action", "state");
+        Spec s = KqApp.app.db.get(id);
+        if (s == null) {
+            throw new Exception("没有安装这个快程序：" + id);
+        }
+        if (!s.enabled) {
+            throw new Exception("该快程序已被停用：" + id);
+        }
+        if (act.equals("start")) {
+            if (s.ui) {
+                throw new Exception("只有无界面程序可以转入后台：" + id);
+            }
+            if (!gate.granted(id, "cap.boot")) {
+                throw new Exception("该快程序没有开启自启动权限（cap.boot）：" + id);
+            }
+            com.tyxy.kuai.runtime.ProgramService.start(c, s, "接口调用");
+            return new JSONObject().put("ok", true).put("id", id).put("running", true);
+        }
+        if (act.equals("stop")) {
+            com.tyxy.kuai.runtime.ProgramService.stop(c, id);
+            return new JSONObject().put("ok", true).put("id", id).put("running", false);
+        }
+        return new JSONObject().put("ok", true).put("id", id).put("running", com.tyxy.kuai.runtime.ProgramService.running(id));
+    }
+
+    private JSONObject runtimeState() throws Exception {
+        JSONArray arr = new JSONArray();
+        java.util.List<com.tyxy.kuai.runtime.ProgramService.State> ls = com.tyxy.kuai.runtime.ProgramService.states();
+        long now = System.currentTimeMillis();
+        for (com.tyxy.kuai.runtime.ProgramService.State st : ls) {
+            arr.put(new JSONObject()
+                    .put("id", st.id)
+                    .put("name", st.name)
+                    .put("type", st.type)
+                    .put("since", st.since)
+                    .put("runningFor", st.since <= 0 ? 0 : Math.max(0, now - st.since))
+                    .put("bg", st.bg)
+                    .put("bgName", com.tyxy.kuai.data.Reg.bgName(st.bg)));
+        }
+        return new JSONObject()
+                .put("count", ls.size())
+                .put("at", now)
+                .put("list", arr);
+    }
+
+    private JSONObject permState() throws Exception {
+        JSONArray arr = new JSONArray();
+        for (PermDef d : Catalog.all()) {
+            arr.put(new JSONObject()
+                    .put("key", d.key)
+                    .put("name", d.name)
+                    .put("group", d.group)
+                    .put("level", d.level)
+                    .put("mechanism", com.tyxy.kuai.perm.Matrix.mechanism(d))
+                    .put("host", gate.host(d.key))
+                    .put("granted", gate.granted(pkg, d.key)));
+        }
+        return new JSONObject().put("count", Catalog.count()).put("list", arr);
     }
 
     JSONObject ret() {
@@ -565,7 +718,7 @@ public class Api {
         o.put("dataDir", inst.dataDir(pkg).getAbsolutePath());
         o.put("sharedDir", Environment.getExternalStorageDirectory().getAbsolutePath());
         o.put("version", com.tyxy.kuai.KqApp.VERSION);
-        o.put("arg", com.tyxy.kuai.runtime.KqArg.get());
+        o.put("arg", com.tyxy.kuai.runtime.KqArg.get(pkg));
         JSONArray arr = new JSONArray();
         for (PermDef d : Catalog.all()) {
             arr.put(new JSONObject().put("key", d.key).put("name", d.name).put("granted", gate.granted(pkg, d.key)));
@@ -712,34 +865,68 @@ public class Api {
             }
         }
         File f = s.startsWith("/") ? new File(s) : new File(base, s);
+        String basePath = base.getCanonicalPath();
         String cp = f.getCanonicalPath();
-        if (!cp.startsWith(base.getCanonicalPath())) {
+        if (!cp.equals(basePath) && !cp.startsWith(basePath + File.separator)) {
             throw new KqError("路径越界：" + s);
         }
         return f;
     }
 
+    private JSONObject sizeOf(JSONObject a) throws Exception {
+        File f = resolve(a);
+        File root = inst.dataDir(pkg);
+        long used = Installer.size(root);
+        long self = f.isFile() ? f.length() : 0;
+        JSONObject o = new JSONObject();
+        o.put("path", f.getAbsolutePath());
+        o.put("exists", f.exists());
+        o.put("size", self);
+        o.put("app", used);
+        o.put("quota", QUOTA);
+        o.put("free", Math.max(0L, QUOTA - used));
+        return o;
+    }
+
     private JSONObject list(JSONObject a) throws Exception {
         File f = resolve(a);
+        if (!f.exists()) {
+            throw new KqError("文件不存在：" + f.getName());
+        }
+        if (!f.isDirectory()) {
+            throw new KqError("这不是目录：" + f.getName());
+        }
         JSONArray arr = new JSONArray();
         File[] cs = f.listFiles();
         if (cs != null) {
+            java.util.Arrays.sort(cs, new java.util.Comparator<File>() {
+                @Override
+                public int compare(File x, File y) {
+                    if (x.isDirectory() != y.isDirectory()) {
+                        return x.isDirectory() ? -1 : 1;
+                    }
+                    return x.getName().compareToIgnoreCase(y.getName());
+                }
+            });
             for (File x : cs) {
                 JSONObject o = new JSONObject();
                 o.put("name", x.getName());
                 o.put("dir", x.isDirectory());
-                o.put("size", x.length());
+                o.put("size", x.isDirectory() ? 0 : x.length());
                 o.put("time", x.lastModified());
                 arr.put(o);
             }
         }
-        return new JSONObject().put("path", f.getAbsolutePath()).put("items", arr);
+        return new JSONObject().put("path", f.getAbsolutePath()).put("count", arr.length()).put("items", arr);
     }
 
     private JSONObject read(JSONObject a) throws Exception {
         File f = resolve(a);
         if (!f.exists()) {
             throw new KqError("文件不存在：" + f.getName());
+        }
+        if (f.isDirectory()) {
+            throw new KqError("这是一个目录，用 list 查看里面的内容");
         }
         long total = f.length();
         long cap = com.tyxy.kuai.core.Prefs.readCap();
@@ -798,22 +985,48 @@ public class Api {
 
     private void write(JSONObject a) throws Exception {
         File f = resolve(a);
+        if (f.isDirectory()) {
+            throw new KqError("这是一个目录，不能直接写入：" + f.getName());
+        }
         byte[] data;
         if (a.has("base64")) {
             data = android.util.Base64.decode(a.optString("base64", ""), android.util.Base64.NO_WRAP);
         } else {
             data = a.optString("data", "").getBytes("UTF-8");
         }
-        if (data.length > 32 * 1024 * 1024) {
-            throw new KqError("写入超过 32MB");
+        if (data.length > WRITE_MAX) {
+            throw new KqError("单次写入超过 32MB，请分块写入");
         }
         File p = f.getParentFile();
         if (p != null && !p.exists()) {
             p.mkdirs();
         }
-        FileOutputStream os = new FileOutputStream(f, a.optBoolean("append", false));
-        os.write(data);
-        os.close();
+        boolean append = a.optBoolean("append", false);
+        if (!scope(a).equals("shared") && !append) {
+            long used = Installer.size(inst.dataDir(pkg)) - (f.isFile() ? f.length() : 0);
+            if (used + data.length > QUOTA) {
+                throw new KqError("程序数据空间已满（上限 256MB），请先清理数据");
+            }
+        }
+        if (append) {
+            FileOutputStream os = new FileOutputStream(f, true);
+            os.write(data);
+            os.flush();
+            os.close();
+        } else {
+            File tmp = new File(f.getPath() + ".kqtmp");
+            FileOutputStream os = new FileOutputStream(tmp, false);
+            os.write(data);
+            os.flush();
+            os.close();
+            if (!tmp.renameTo(f)) {
+                tmp.delete();
+                FileOutputStream os2 = new FileOutputStream(f, false);
+                os2.write(data);
+                os2.flush();
+                os2.close();
+            }
+        }
         gate.audit(pkg, "cap.file_app", "write", f.getAbsolutePath() + " " + data.length + "B");
     }
 

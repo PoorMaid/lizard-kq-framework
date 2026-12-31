@@ -7,9 +7,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.tyxy.kuai.DetailActivity;
+import com.tyxy.kuai.ProgramRouterActivity;
 import com.tyxy.kuai.KqApp;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.perm.Catalog;
+import com.tyxy.kuai.perm.Snap;
 import com.tyxy.kuai.perm.HostPerms;
 import com.tyxy.kuai.perm.PermDef;
 import com.tyxy.kuai.priv.Priv;
@@ -55,7 +57,7 @@ public class HomeView extends P {
         int missing = 0;
         for (PermDef d : Catalog.all()) {
             try {
-                if (!HostPerms.granted(act, d)) {
+                if (!Snap.sure(act, d)) {
                     missing++;
                 }
             } catch (Throwable ignored) {
@@ -124,7 +126,12 @@ public class HomeView extends P {
         List<Spec> all = KqApp.app.installer.list();
         java.util.ArrayList<Spec> hit = new java.util.ArrayList<>();
         String k = q == null ? "" : q.toLowerCase();
+        int hidden = 0;
         for (Spec s : all) {
+            if (com.tyxy.kuai.data.Reg.hidden(s.id)) {
+                hidden++;
+                continue;
+            }
             if (k.length() == 0) {
                 hit.add(s);
                 continue;
@@ -147,7 +154,7 @@ public class HomeView extends P {
             }
         });
         if (countView != null) {
-            countView.setText(k.length() == 0 ? all.size() + " 个" : hit.size() + " / " + all.size());
+            countView.setText((k.length() == 0 ? hit.size() + " 个" : hit.size() + " / " + (all.size() - hidden)) + (hidden > 0 ? " · 隐藏 " + hidden : ""));
         }
         if (hit.isEmpty()) {
             TextView t = T.text(act, "没有匹配「" + q + "」的快程序", 12, T.FAINT, false);
@@ -383,7 +390,7 @@ public class HomeView extends P {
         TextView t = T.text(act, "还没有安装快程序", 15, T.TEXT, true);
         t.setPadding(0, T.dp(act, 12), 0, 0);
         v.addView(t);
-        TextView s = T.text(act, "从「安装」页挑一个 .kqpg 装进来，或者直接从模板新建一个——建好就能跑。示例程序在交付包的 示例程序/ 目录里。", 12, T.DIM, false);
+        TextView s = T.text(act, "还没有安装程序。到「存储」页选择一个 .kqpg 程序包，或从链接直接装；也可以先按模板新建一个。示例程序在交付包的 示例程序/ 目录里。", 12, T.DIM, false);
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
@@ -458,9 +465,9 @@ public class HomeView extends P {
         hint.setPadding(T.dp(act, 4), T.dp(act, 8), 0, 0);
         box.addView(hint);
 
-        final String[] auto = {sc.freePkg("我的程序")};
+        final String[] auto = {sc.freePkg("新建程序")};
         final boolean[] locked = {false};
-        nameF.setText("我的程序");
+        nameF.setText("新建程序");
         pkgF.setText(auto[0]);
         nameF.addTextChangedListener(new android.text.TextWatcher() {
             @Override
@@ -571,29 +578,67 @@ public class HomeView extends P {
     }
 
     private void menu(final Spec s) {
-        String[] items = {"打开", "详情与权限", s.enabled ? "停用" : "启用", "卸载"};
+        final java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        final java.util.ArrayList<Integer> codes = new java.util.ArrayList<>();
+        labels.add("打开");
+        codes.add(0);
+        labels.add("详情与权限");
+        codes.add(1);
+        labels.add(s.enabled ? "停用" : "启用");
+        codes.add(2);
+        labels.add("隐藏到隐私中心");
+        codes.add(3);
+        labels.add("后台策略 · " + com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
+        codes.add(4);
+        if (!s.ui) {
+            labels.add("开机自启 · " + (com.tyxy.kuai.data.Reg.autostart(s.id) ? "已开" : "未开"));
+            codes.add(5);
+        }
+        labels.add("运行日志");
+        codes.add(6);
+        labels.add("卸载");
+        codes.add(7);
         new android.app.AlertDialog.Builder(act)
                 .setTitle(s.name)
-                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                .setItems(labels.toArray(new String[0]), new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
-                        if (w == 0) {
-                            try {
-                                act.startActivity(new Intent(act, s.type.equals("native") ? NativeProgramActivity.class : WebProgramActivity.class).putExtra("pkg", s.id));
-                            } catch (Throwable t) {
-                                act.toast("打不开：" + t.getMessage());
-                            }
+                        int code = codes.get(w);
+                        if (code == 0) {
+                            launch(s);
                             return;
                         }
-                        if (w == 1) {
+                        if (code == 1) {
                             act.startActivity(new Intent(act, DetailActivity.class).putExtra("pkg", s.id));
                             return;
                         }
-                        if (w == 2) {
+                        if (code == 2) {
                             KqApp.app.db.setEnabled(s.id, !s.enabled);
                             KqApp.app.installer.list();
                             refresh();
                             act.toast(s.enabled ? "已停用" : "已启用");
+                            return;
+                        }
+                        if (code == 3) {
+                            com.tyxy.kuai.data.Reg.setHidden(s.id, true);
+                            refresh();
+                            act.toast("已隐藏，到「我的 · 隐私中心」可以找回");
+                            return;
+                        }
+                        if (code == 4) {
+                            com.tyxy.kuai.data.Reg.setBg(s.id, (com.tyxy.kuai.data.Reg.bg(s.id) + 1) % 3);
+                            refresh();
+                            act.toast("「" + s.name + "」后台策略：" + com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
+                            return;
+                        }
+                        if (code == 5) {
+                            boolean b = !com.tyxy.kuai.data.Reg.autostart(s.id);
+                            com.tyxy.kuai.data.Reg.setAutostart(s.id, b);
+                            act.toast(b ? "开机后自动转入后台" : "已关闭开机自启");
+                            return;
+                        }
+                        if (code == 6) {
+                            act.startActivity(new Intent(act, com.tyxy.kuai.LogActivity.class).putExtra("pkg", s.id));
                             return;
                         }
                         new android.app.AlertDialog.Builder(act)
@@ -640,7 +685,17 @@ public class HomeView extends P {
         mlp.leftMargin = T.dp(act, 12);
         TextView name = T.text(act, s.name, 15, T.TEXT, true);
         mid.addView(name);
-        TextView sub = T.text(act, s.author + " · v" + s.version + (s.type.equals("native") ? " · 原生" : " · Web"), 11, T.DIM, false);
+        String kind = s.type.equals("native") ? "原生" : "Web";
+        if (!s.ui) {
+            kind = "无界面";
+        } else if (s.external()) {
+            kind = "网址";
+        }
+        String stat = s.enabled ? "" : " · 已停用";
+        if (com.tyxy.kuai.runtime.ProgramService.running(s.id)) {
+            stat += " · 运行中";
+        }
+        TextView sub = T.text(act, s.author + " · v" + s.version + " · " + kind + stat, 11, s.enabled ? T.DIM : T.WARN, false);
         sub.setPadding(0, T.dp(act, 3), 0, 0);
         mid.addView(sub);
         h.addView(mid, mlp);
@@ -668,11 +723,10 @@ public class HomeView extends P {
 
     private void launch(Spec s) {
         if (!s.enabled) {
-            act.toast("该快程序已被停用");
+            act.toast("该快程序已被停用，可在详情页的「运行管理」里启用");
             return;
         }
-        KqApp.app.db.touch(s.id, System.currentTimeMillis());
-        Intent i = new Intent(act, s.type.equals("native") ? NativeProgramActivity.class : WebProgramActivity.class);
+        Intent i = new Intent(act, ProgramRouterActivity.class);
         i.putExtra("pkg", s.id);
         try {
             act.startActivity(i);

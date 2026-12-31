@@ -72,7 +72,7 @@ public class Installer {
             throw new Exception("已经装过 " + s.id + "，换一个包名");
         }
         if (s.type.equals("web")) {
-            if (!new File(dir, s.entry).isFile()) {
+            if (!s.external() && !new File(dir, s.entry).isFile()) {
                 throw new Exception("入口页面不存在：" + s.entry);
             }
         } else if (!new File(dir, "classes.dex").isFile()) {
@@ -163,7 +163,7 @@ public class Installer {
         String base = manName.length() > "manifest.json".length() ? manName.substring(0, manName.length() - "manifest.json".length()) : "";
         String entryPath = base + s.entry;
         if (s.type.equals("web")) {
-            if (zf.getEntry(entryPath) == null) {
+            if (!s.external() && zf.getEntry(entryPath) == null) {
                 zf.close();
                 throw new Exception("入口页面不存在：" + s.entry);
             }
@@ -181,6 +181,10 @@ public class Installer {
         Spec old = db.get(s.id);
         boolean update = old != null;
         int code = Sign.decide(old, st);
+        if (code == Sign.UNSIGNED_LATER && !replace) {
+            zf.close();
+            throw new Sign.Mismatch(Sign.explain(code, old, st), st, old);
+        }
         if (code == Sign.MISMATCH && !replace) {
             zf.close();
             throw new Sign.Mismatch(Sign.explain(code, old, st), st, old);
@@ -403,47 +407,7 @@ public class Installer {
     }
 
     public Result installUrl(String url) throws Exception {
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            throw new Exception("只支持 http/https 链接");
-        }
-        File tmp = new File(Paths.tmp(c), "dl-" + System.currentTimeMillis() + ".kqpg");
-        java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-        h.setConnectTimeout(15000);
-        h.setReadTimeout(30000);
-        h.setInstanceFollowRedirects(true);
-        int code = h.getResponseCode();
-        if (code != 200) {
-            h.disconnect();
-            throw new Exception("下载失败 HTTP " + code);
-        }
-        long len = h.getContentLength();
-        if (len > 256L * 1024 * 1024) {
-            h.disconnect();
-            throw new Exception("文件超过 256MB");
-        }
-        java.io.InputStream in = h.getInputStream();
-        java.io.OutputStream os = new java.io.FileOutputStream(tmp);
-        byte[] buf = new byte[32768];
-        long total = 0;
-        int n;
-        while ((n = in.read(buf)) > 0) {
-            total += n;
-            if (total > 256L * 1024 * 1024) {
-                in.close();
-                os.close();
-                tmp.delete();
-                h.disconnect();
-                throw new Exception("文件超过 256MB");
-            }
-            os.write(buf, 0, n);
-        }
-        in.close();
-        os.close();
-        h.disconnect();
-        if (total == 0) {
-            tmp.delete();
-            throw new Exception("下载内容为空");
-        }
+        File tmp = stageUrl(url);
         try {
             return install(tmp);
         } finally {
@@ -475,10 +439,16 @@ public class Installer {
         }
         db.remove(pkg);
         rm(Paths.dataPath(c, pkg));
+        rm(Paths.cachePath(c, pkg));
+        db.put("wclear:" + pkg, "1");
     }
 
     public long dataSize(String pkg) {
         return size(dataDir(pkg));
+    }
+
+    public long cacheSize(String pkg) {
+        return size(Paths.cachePath(c, pkg));
     }
 
     public void clearData(String pkg) {
@@ -489,6 +459,13 @@ public class Installer {
                 rm(x);
             }
         }
+        rm(Paths.cachePath(c, pkg));
+        db.put("wclear:" + pkg, "1");
+    }
+
+    public void clearCache(String pkg) {
+        rm(Paths.cachePath(c, pkg));
+        db.put("wclear:" + pkg, "1");
     }
 
     public File exportData(String pkg) throws Exception {

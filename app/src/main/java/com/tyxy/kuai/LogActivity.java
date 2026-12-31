@@ -106,14 +106,14 @@ public class LogActivity extends KqAct {
         v.setOrientation(LinearLayout.VERTICAL);
         LinearLayout h = new LinearLayout(this);
         h.setGravity(Gravity.CENTER_VERTICAL);
-        h.addView(T.text(this, "脚本、接口、权限、崩溃，全记在这一页", 13.5f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        h.addView(T.text(this, "脚本、接口、权限与崩溃记录统一汇入本页", 13.5f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
         count = U.chip(this, "0 条", T.ACCENT);
         h.addView(count);
         v.addView(h);
         sum = T.text(this, "", 10.5f, T.DIM, false);
         sum.setPadding(0, T.dp(this, 5), 0, 0);
         v.addView(sum);
-        TextView tip = T.text(this, "程序里 console.log / console.warn / console.error 会自动进这里；也可以用 kq.log('warn','…') 自己写一条。", 10, T.FAINT, false);
+        TextView tip = T.text(this, "程序内的 console.log / warn / error 会自动记录；也可调用 kq.log('warn', '…') 主动写入。", 10, T.FAINT, false);
         tip.setPadding(0, T.dp(this, 6), 0, 0);
         v.addView(tip);
 
@@ -143,12 +143,19 @@ public class LogActivity extends KqAct {
 
         LinearLayout r2 = new LinearLayout(this);
         r2.setPadding(0, T.dp(this, 8), 0, 0);
+        r2.addView(U.button(this, "诊断报告", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                startActivity(new Intent(LogActivity.this, ReportActivity.class));
+            }
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
+        r2.addView(T.space(this, 8));
         r2.addView(U.button(this, allPrograms ? "清空全部日志" : "清空这个程序的日志", false, T.DANGER, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 confirmClear();
             }
-        }), new LinearLayout.LayoutParams(-1, -2));
+        }), new LinearLayout.LayoutParams(0, -2, 1f));
         v.addView(r2);
         c.addView(v);
         return c;
@@ -309,10 +316,11 @@ public class LogActivity extends KqAct {
                 data = Store.size(com.tyxy.kuai.data.Paths.dbFile(this));
             } catch (Throwable ignored) {
             }
-            sum.setText("显示 " + rows.size() + " 条 · 库里共 " + total + " 条 · 上限 2000 条 · 库文件 " + kb(data));
+            int crashes = Logs.crashCount(LogActivity.this);
+            sum.setText("显示 " + rows.size() + " 条 · 库里共 " + total + " 条 · 上限 2000 条 · 库文件 " + kb(data) + (crashes > 0 ? " · 崩溃归档 " + crashes + " 份" : ""));
         }
         if (rows.isEmpty()) {
-            TextView t = T.text(this, "这一档还没有记录。跑一下程序，或者把程序里的 console.log 留在关键位置。", 12, T.FAINT, false);
+            TextView t = T.text(this, "当前筛选条件下暂无记录。", 12, T.FAINT, false);
             t.setGravity(Gravity.CENTER);
             t.setPadding(T.dp(this, 10), T.dp(this, 26), T.dp(this, 10), T.dp(this, 26));
             list.addView(t, new LinearLayout.LayoutParams(-1, -2));
@@ -401,7 +409,7 @@ public class LogActivity extends KqAct {
         final String target = allPrograms ? null : pkg;
         new android.app.AlertDialog.Builder(this)
                 .setTitle(target == null ? "清空全部日志" : "清空这个程序的日志")
-                .setMessage("删除后不能恢复。要留证据的话先点「导出」存一份。")
+                .setMessage("删除后无法恢复，如需保留请先导出。")
                 .setNegativeButton("取消", null)
                 .setPositiveButton("清空", new android.content.DialogInterface.OnClickListener() {
                     @Override

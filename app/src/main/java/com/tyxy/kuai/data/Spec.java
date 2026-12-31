@@ -14,6 +14,9 @@ public class Spec {
     public String icon = "";
     public String type = "web";
     public String entry = "";
+    public String url = "";
+    public String inject = "";
+    public boolean ui = true;
     public String orientation = "portrait";
     public String theme = "dark";
     public boolean immersive = true;
@@ -32,6 +35,20 @@ public class Spec {
     public int sigVer;
     public String sigKey = "";
     public String sigHash = "";
+
+    public boolean external() {
+        if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+            return true;
+        }
+        return entry != null && (entry.startsWith("http://") || entry.startsWith("https://"));
+    }
+
+    public String target() {
+        if (url != null && url.length() > 0) {
+            return url;
+        }
+        return entry;
+    }
 
     public boolean signed() {
         return sigHash != null && sigHash.length() > 0;

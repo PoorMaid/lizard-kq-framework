@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">蜥蜴快程序框架</string>
-    <string name="a11y_label">快程序无障碍通道</string>
-    <string name="a11y_desc">允许蜥蜴快程序框架读取界面文字、模拟点击与输入、执行返回/主页等操作。只有你在权限中心对某个快程序开启「无障碍操作」后，该程序才能调用这些能力。</string>
-</resources>

@@ -182,13 +182,16 @@ public final class Sign {
     }
 
     public static int decide(Spec old, State st) {
+        boolean oldSigned = old != null && old.sigHash != null && old.sigHash.length() > 0;
+        if (!st.present) {
+            return oldSigned ? UNSIGNED_LATER : FIRST_SIGNED;
+        }
         if (!st.valid) {
             return MISMATCH;
         }
         if (old == null) {
             return FIRST_SIGNED;
         }
-        boolean oldSigned = old.sigHash != null && old.sigHash.length() > 0;
         if (!oldSigned) {
             return FIRST_SIGNED;
         }
@@ -199,6 +202,9 @@ public final class Sign {
     }
 
     public static String explain(int code, Spec old, State st) {
+        if (code == UNSIGNED_LATER) {
+            return "已安装的版本带有签名，这个新版本没有签名。\n继续更新会失去签名校验保护，之后任何改动过的包都会被当成正常更新。";
+        }
         if (code == MISMATCH) {
             if (!st.present) {
                 return "新版本没有签名，但已装版本是「已签名 · " + (old == null ? "" : old.sigKey) + "」。\n\n这可能是被人去掉签名的改版，也可能是盗版、魔改或带病毒的包。";

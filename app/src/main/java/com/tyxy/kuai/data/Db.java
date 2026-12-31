@@ -248,6 +248,24 @@ public class Db extends SQLiteOpenHelper {
         return v;
     }
 
+    public java.util.Map<String, String> kvPrefix(String prefix) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT k,v FROM kv WHERE k LIKE ?", new String[]{prefix + "%"});
+        while (c.moveToNext()) {
+            out.put(c.getString(0), c.getString(1));
+        }
+        c.close();
+        return out;
+    }
+
+    public void kvDel(String k) {
+        getWritableDatabase().delete("kv", "k=?", new String[]{k});
+    }
+
+    public int kvDelPrefix(String prefix) {
+        return getWritableDatabase().delete("kv", "k LIKE ?", new String[]{prefix + "%"});
+    }
+
     public void put(String k, String v) {
         ContentValues cv = new ContentValues();
         cv.put("k", k);

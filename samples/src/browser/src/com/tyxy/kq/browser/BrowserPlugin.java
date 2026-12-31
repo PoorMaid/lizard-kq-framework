@@ -103,7 +103,23 @@ public class BrowserPlugin implements IKqProgram {
         box.addView(bar, blp);
         col.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        web.loadUrl("https://www.bing.com");
+        String start = "https://www.bing.com";
+        try {
+            String d = k.data().trim();
+            if (d.startsWith("http://") || d.startsWith("https://")) {
+                start = d;
+            } else {
+                String a = k.arg().trim();
+                if (a.startsWith("http://") || a.startsWith("https://")) {
+                    start = a;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        web.loadUrl(start);
+        if (start.length() > 0) {
+            addr.setText(start);
+        }
         return col;
     }
 

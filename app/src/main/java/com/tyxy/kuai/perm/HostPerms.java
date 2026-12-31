@@ -210,7 +210,7 @@ public class HostPerms {
             a.requestPermissions(need.toArray(new String[0]), code);
         } catch (Throwable t) {
             PENDING.remove(code);
-            cb.done(false, "无法弹出授权：" + t.getMessage());
+            cb.done(false, "无法弹出授权：" + why(t));
         }
     }
 
@@ -303,7 +303,7 @@ public class HostPerms {
         if (key.equals("device_admin")) {
             Intent i = new Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
             i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, new ComponentName(a, com.tyxy.kuai.service.KqAdmin.class));
-            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "启用后框架可获得锁屏、清空数据等设备管理能力，只有在你明确开启某些高危权限后才会被使用。");
+            i.putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION, "启用后框架可获得锁屏、清空数据等设备管理能力，仅在明确开启对应高危权限后才会被调用。");
             return new Intent[]{i, new Intent(Settings.ACTION_SECURITY_SETTINGS), det};
         }
         return null;
@@ -339,7 +339,7 @@ public class HostPerms {
                         "android.permission.WRITE_EXTERNAL_STORAGE"}, code);
             } catch (Throwable t) {
                 PENDING.remove(code);
-                cb.done(false, "无法弹出授权：" + t.getMessage());
+                cb.done(false, "无法弹出授权：" + why(t));
             }
             return;
         }
@@ -352,19 +352,65 @@ public class HostPerms {
         assist(a, d, err, cb);
     }
 
+    public static String why(Throwable t) {
+        if (t == null) {
+            return "系统拒绝了这次请求";
+        }
+        String n = t.getClass().getSimpleName();
+        String m = String.valueOf(t.getMessage());
+        boolean en = false;
+        for (int i = 0; i < m.length(); i++) {
+            char c = m.charAt(i);
+            if (c >= 'a' && c <= 'z') {
+                en = true;
+                break;
+            }
+        }
+        if (n.contains("ActivityNotFound")) {
+            return "当前安卓系统没有对应的系统页面";
+        }
+        if (n.contains("Security")) {
+            return "系统拒绝了这次请求（权限不足）";
+        }
+        if (n.contains("DeadObject") || n.contains("RemoteException")) {
+            return "系统服务连接已断开，请重试";
+        }
+        if (en) {
+            return "系统返回了错误（" + n + "）";
+        }
+        return m;
+    }
+
+    public static String manualHint(String key) {
+        if ("storage_all".equals(key)) {
+            return "手动位置：设置 → 应用 → 本应用 → 权限 →「所有文件访问」，或 设置 → 特殊应用权限（部分系统写作「特殊权限」）→「所有文件访问」。安卓 10 及以下是「存储」读写授权，直接点「去申请」就会弹系统授权框。";
+        }
+        if ("overlay".equals(key)) {
+            return "手动位置：设置 → 应用 → 本应用 →「显示在其他应用上层」，或 设置 → 特殊应用权限 →「悬浮窗」。";
+        }
+        if ("install".equals(key)) {
+            return "手动位置：设置 → 应用 → 本应用 →「安装未知应用」，打开开关。";
+        }
+        if ("usage".equals(key)) {
+            return "手动位置：设置 → 应用 → 特殊应用权限 →「使用情况访问权限」，找到本应用并打开。";
+        }
+        return "手动位置：设置 → 应用 → 特殊应用权限 →「" + PermApi.label(key) + "」。";
+    }
+
     private static void assist(final Activity a, final PermDef d, final String why, final Cb cb) {
+        final String hint = manualHint(d.special);
         if (!anyChannel()) {
-            cb.done(false, why + "\n\n这台设备上没有可用的 Root / Shizuku / Dhizuku 通道，只能手动开：设置 → 应用 → 特殊权限 → " + PermApi.label(d.special));
+            cb.done(false, why + "\n\n这台设备上没有可用的 Root / Shizuku / Dhizuku 通道。" + hint);
             return;
         }
         try {
             new android.app.AlertDialog.Builder(a)
                     .setTitle("系统页面打不开")
-                    .setMessage(why + "\n\n同一项权限在不同安卓版本、不同厂商系统里的名字和位置都不一样，这个版本上可能被改名或藏起来了。\n\n可以用当前的 " + channelName() + " 通道直接授予，效果和手动打开一致；授予后会重新检查真实状态，没成功会如实告诉你。")
+                    .setMessage(why + "\n\n同一权限在不同安卓版本与厂商系统中的名称和位置并不相同，当前系统上可能被改名或隐藏。\n\n" + hint + "\n\n也可以用当前的 " + channelName() + " 通道直接授予，效果和手动打开一致；授予后会重新检查真实状态，未成功将如实提示。")
                     .setNegativeButton("我自己去设置", new android.content.DialogInterface.OnClickListener() {
                         @Override
                         public void onClick(android.content.DialogInterface x, int w) {
-                            cb.done(false, "已取消直接授予，请手动到系统设置里开启");
+                            cb.done(false, hint);
                         }
                     })
                     .setPositiveButton("直接授予", new android.content.DialogInterface.OnClickListener() {

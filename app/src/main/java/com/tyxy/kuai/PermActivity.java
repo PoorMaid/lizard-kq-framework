@@ -1,5 +1,7 @@
 package com.tyxy.kuai;
 
+import com.tyxy.kuai.perm.Snap;
+
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -36,7 +38,25 @@ public class PermActivity extends KqAct {
         sv.addView(col, new ScrollView.LayoutParams(-1, -2));
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         host.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        Snap.one().watch(watcher);
         build();
+        Snap.warm();
+    }
+
+    private final com.tyxy.kuai.core.Live.Watch watcher = new com.tyxy.kuai.core.Live.Watch() {
+        @Override
+        public void on() {
+            if (Snap.one().busy()) {
+                return;
+            }
+            build();
+        }
+    };
+
+    @Override
+    protected void onDestroy() {
+        Snap.one().unwatch(watcher);
+        super.onDestroy();
     }
 
     private void build() {
@@ -83,18 +103,20 @@ public class PermActivity extends KqAct {
                 on++;
             }
         }
-        boolean host = HostPerms.granted(this, d);
+        Boolean st = Snap.state(d.key);
+        boolean host = st != null && st.booleanValue();
+        boolean wait = st == null;
         LinearLayout h = new LinearLayout(this);
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.setPadding(T.dp(this, 12), T.dp(this, 11), T.dp(this, 12), T.dp(this, 11));
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.addView(T.text(this, d.name, 13.5f, T.TEXT, true));
-        TextView s = T.text(this, d.key + (host ? "" : " · 宿主未授权"), 9.5f, host ? T.FAINT : T.WARN, false);
+        TextView s = T.text(this, d.key + (wait ? " · 正在检测" : (host ? "" : " · 宿主未授权")), 9.5f, wait ? T.FAINT : (host ? T.FAINT : T.WARN), false);
         s.setPadding(0, T.dp(this, 2), 0, 0);
         mid.addView(s);
         h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        h.addView(U.chip(this, on + "/" + apps.size(), on > 0 ? T.ACCENT : T.FAINT));
+        h.addView(U.chip(this, (wait ? "—" : String.valueOf(on)) + "/" + apps.size(), on > 0 ? T.ACCENT : T.FAINT));
         h.addView(T.text(this, "›", 17, T.FAINT, false));
         h.setClickable(true);
         h.setOnClickListener(new View.OnClickListener() {

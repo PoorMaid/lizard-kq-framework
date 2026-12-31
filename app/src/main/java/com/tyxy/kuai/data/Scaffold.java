@@ -220,7 +220,7 @@ public class Scaffold {
         b.append("code{color:#4fe0b0}\n");
         b.append("</style>\n</head>\n<body>\n<main>\n");
         b.append("<h1>").append(n).append("</h1>\n");
-        b.append("<p id=\"sub\">页面已经跑起来了，改 <code>www/index.html</code> 就能变成你自己的。</p>\n");
+        b.append("<p id=\"sub\">页面已可运行，修改 <code>www/index.html</code> 即可替换为自定义内容。</p>\n");
         b.append("<button id=\"hi\">点我试试框架接口</button>\n");
         b.append("</main>\n<script>\n");
         b.append("(function(){\n");

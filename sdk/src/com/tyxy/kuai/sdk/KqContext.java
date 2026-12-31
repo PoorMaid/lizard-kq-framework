@@ -49,4 +49,50 @@ public final class KqContext {
     public JSONObject info() throws Exception {
         return callJson("app.info", new JSONObject());
     }
+
+    public JSONObject args() {
+        try {
+            return callJson("program.args", new JSONObject());
+        } catch (Throwable t) {
+            return new JSONObject();
+        }
+    }
+
+    public String arg() {
+        return args().optString("arg", "");
+    }
+
+    public String data() {
+        return args().optString("data", "");
+    }
+
+    public String from() {
+        return args().optString("from", "");
+    }
+
+    public JSONObject link(String target, String arg, Object data) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("target", target == null ? "" : target);
+        o.put("arg", arg == null ? "" : arg);
+        if (data != null) {
+            o.put("data", data);
+        }
+        return callJson("program.link", o);
+    }
+
+    public JSONObject linkable() {
+        try {
+            return callJson("program.linkable", new JSONObject());
+        } catch (Throwable t) {
+            return new JSONObject();
+        }
+    }
+
+    public JSONObject about(String target) {
+        try {
+            return callJson("program.info", new JSONObject().put("target", target == null ? "" : target));
+        } catch (Throwable t) {
+            return new JSONObject();
+        }
+    }
 }

@@ -2,12 +2,20 @@
 
 一页看完所有接口：接口名、需要的权限、参数、返回。完整说明见 `03-接口大全.md`。
 
-`—` 表示不需要权限。当前框架共 67 个接口。
+`—` 表示不需要权限。当前框架共 76 个接口。
 
 | 接口 | 权限 | 参数 | 返回 |
 |---|---|---|---|
 | `program.open` | `cap.ui` | `id` 目标程序 id、`arg` 可选字符串 | `{ok:true}` |
-| `program.list` | — | — | `{list:[{id,name,version,vcode,type,enabled}]}` |
+| `program.list` | — | — | `{list:[{id,name,version,vcode,type,enabled,ui,hidden,bg,startUrl,running,autostart}]}` |
+| `program.bg` | 目标 `cap.boot` | `id`、`action`（`start`/`stop`/`state`） | `{ok,id,running}` |
+| `runtime.state` | — | — | `{count,at,list:[{id,name,type,since,runningFor,bg,bgName}]}` |
+| `program.link` | `cap.link` | `target`、`data`（≤64KB）、`arg` | `{ok,pkg,name,bytes}` |
+| `program.linkable` | — | — | `{count,list:[{pkg,name,type,ui,desc,self}]}` |
+| `program.info` | — | `target` | `{pkg,name,version,type,ui,desc,hidden,enabled,running,perms,permCount}` |
+| `program.args` | — | — | `{arg,data,from,at}` |
+| `perm.levels` | — | — | `{count,list:[{key,name,group,level,mechanism,granted,host,usable}]}` |
+| `perm.state` | — | — | `{count,list:[{key,name,group,level,mechanism,host,granted}]}` |
 | `app.info` | — | — | `{id,name,appDir,dataDir,sharedDir,version,arg,perms:[{key,name,granted}]}` |
 | `sys.info` | — | — | 见下 |
 | `sys.apis` | — | — | `{apis:[...],count}` |
@@ -23,6 +31,7 @@
 | `file.write` | `path`、`scope`、`data` 或 `base64`、`append` | `{}`（单次最多 32MB） |
 | `file.delete` | `path`、`scope` | `{}`（`shared` 下另需 `cap.file_delete`） |
 | `file.exists` | `path`、`scope` | `{exists}` |
+| `file.size` | `path`、`scope` | `{path,exists,size,app,quota,free}`（每个程序 256MB 上限） |
 | `file.mkdir` | `path`、`scope` | `{}` |
 | `net.http` | `cap.net` | `url`、`method`（默认 GET）、`headers`、`body` 或 `base64`、`connectTimeout`（12000）、`timeout`（20000） | `{code,size,text,base64,headers}` |
 | `net.socket` | `cap.socket` | `host`、`port`（80）、`data` 或 `base64`、`connectTimeout`（10000）、`timeout`（8000） | `{size,text,base64,localPort}` |
@@ -84,6 +93,7 @@
 | `kq.setting(t)` | `sys.open` |
 | `kq.list(p,s)` / `kq.read(p,s)` / `kq.write(p,d,s)` / `kq.rm(p,s)` | 四个文件接口 |
 | `kq.size(p,s)` / `kq.chunk(p,o,l,s)` | `file.read` 的 `meta` / `offset+length` 形式 |
+| `kq.quota(p,s)` | `file.size`：查配额与已用量 |
 | `kq.http(u,o)` / `kq.socket(h,p,d)` | `net.http` / `net.socket` |
 | `kq.apps(f)` / `kq.exec(cmd,v)` / `kq.sha256(t)` | `app.list` / `shell.exec` / `hash.sha256` |
 | `kq.vpn(c)` / `kq.vpnClose()` | `vpn.open` / `vpn.close` |

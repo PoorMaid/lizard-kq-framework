@@ -1,6 +1,7 @@
 package com.tyxy.kuai.runtime;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,7 +33,13 @@ public class Bridge {
     public Bridge(Activity act, String pkg) {
         this.act = act;
         this.pkg = pkg;
-        this.api = new Api(act, pkg);
+        this.api = new Api((Context) act, pkg);
+    }
+
+    public Bridge(Context c, String pkg) {
+        this.act = c instanceof Activity ? (Activity) c : null;
+        this.pkg = pkg;
+        this.api = new Api(c, pkg);
     }
 
     public interface Hook {
@@ -76,6 +83,20 @@ public class Bridge {
                 }
             });
         }
+    }
+
+    @JavascriptInterface
+    public String peek(String name) {
+        try {
+            if ("args".equals(name)) {
+                return KqArg.info(pkg).toString();
+            }
+            if ("link".equals(name)) {
+                return com.tyxy.kuai.data.Reg.linkable(pkg) ? "1" : "0";
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
     @JavascriptInterface
@@ -209,11 +230,11 @@ public class Bridge {
     }
 
     public static final String SHIM =
-            "(function(){if(window.kq&&window.kq.__v===7)return;var i=0,cb={};" +
+            "(function(){if(window.kq&&window.kq.__v===9)return;var i=0,cb={};" +
                     "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
                     "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
                     "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
-                    "var api=function(m,p){return call(m,p)};api.__v=7;" +
+                    "var api=function(m,p){return call(m,p)};api.__v=9;" +
                     "api.call=function(m,p){return call(String(m),p||{})};" +
                     "api.storage=function(){return call('store.usage')};" +
                     "api.log=function(l,t){return call('log.write',{level:String(l||'info'),text:String(t)})};" +
@@ -230,6 +251,7 @@ public class Bridge {
                     "api.read=function(p,s){return call('file.read',{path:p,scope:s||'app'})};" +
                     "api.apis=function(){return call('sys.apis')};" +
                     "api.size=function(p,s){return call('file.read',{path:p,scope:s||'app',meta:true})};" +
+                    "api.quota=function(p,s){return call('file.size',{path:p||'',scope:s||'app'})};" +
                     "api.chunk=function(p,o,l,s){return call('file.read',{path:p,scope:s||'app',offset:o||0,length:l||0})};" +
                     "api.write=function(p,d,s){return call('file.write',{path:p,data:d,scope:s||'app'})};" +
                     "api.rm=function(p,s){return call('file.delete',{path:p,scope:s||'app'})};" +
@@ -277,7 +299,14 @@ public class Bridge {
                     "api.screenInfo=function(){return call('dev.screen')};" +
                     "api.open=function(id,arg){return call('program.open',{id:id,arg:arg===undefined?'':String(arg)})};" +
                     "api.programs=function(){return call('program.list')};" +
+                    "api.bg=function(id,action){return call('program.bg',{id:id||'',action:action||'state'})};" +
+                    "api.running=function(){return call('runtime.state')};" +
                     "api.launchArg=function(){return window.__kqArg||''};" +
+                    "api.args=function(){try{var s=window." + NAME + ".peek('args');if(s&&s.length>2)return JSON.parse(s)}catch(e){}return window.__kqArgs||{arg:window.__kqArg||'',data:'',from:'',at:0}};" +
+                    "api.link=function(t,d,a){return call('program.link',{target:String(t||''),data:d===undefined?'':d,arg:a===undefined?'':String(a)})};" +
+                    "api.linkable=function(){return call('program.linkable')};" +
+                    "api.about=function(t){return call('program.info',{target:String(t||'')})};" +
+                    "api.permLevels=function(){return call('perm.levels')};" +
                     "api.__err=function(m){return call('sys.erreport',{msg:String(m||'')})};" +
                     "window.addEventListener('error',function(e){try{api.__err('脚本错误 · '+(e.message||'')+' @'+(String(e.filename||'').replace('https://kq.local/',''))+':'+(e.lineno||0))}catch(x){}});" +
                     "window.addEventListener('unhandledrejection',function(e){var r=e.reason;try{api.__err('未处理的异步异常 · '+((r&&r.message)||r||''))}catch(x){}});" +

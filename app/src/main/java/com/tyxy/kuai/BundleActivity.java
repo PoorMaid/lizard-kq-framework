@@ -359,7 +359,7 @@ public class BundleActivity extends KqAct {
                     } catch (com.tyxy.kuai.data.Sign.Mismatch t) {
                         fail++;
                         String n = it.pv == null ? it.path : it.pv.spec.name;
-                        bad.append("· ").append(n).append("  签名不一致，已跳过（应用集里同名程序换了签名，请单独安装并确认来源）\n");
+                        bad.append("· ").append(n).append("  未通过签名校验，已跳过，可单独安装并确认来源\n");
                     } catch (Throwable t) {
                         fail++;
                         String n = it.pv == null ? it.path : it.pv.spec.name;

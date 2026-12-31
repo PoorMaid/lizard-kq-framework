@@ -97,7 +97,7 @@ public class EnvActivity extends KqAct {
         TextView chip = U.chip(this, sc + " 分", sc >= 90 ? T.OK : (sc >= 70 ? T.WARN : T.DANGER));
         h.addView(chip);
         v.addView(h);
-        TextView sub = T.text(this, "不同安卓版本能做的事不一样：30 起是全盘访问要单独授权，29 及以下走运行时读写权限；13 起通知还要单独给。这里按你手上的系统逐项判定，不用自己猜。", 10.5f, T.DIM, false);
+        TextView sub = T.text(this, "不同安卓版本的授权方式存在差异：Android 11 起全盘访问需单独授权，Android 10 及以下使用运行时读写权限；Android 13 起通知权限需单独授予。本页按当前系统逐项判定。", 10.5f, T.DIM, false);
         sub.setPadding(0, T.dp(this, 6), 0, 0);
         v.addView(sub);
         LinearLayout r = new LinearLayout(this);
@@ -189,6 +189,14 @@ public class EnvActivity extends KqAct {
             String err = HostPerms.open(this, it.page);
             if (err != null) {
                 toast(err);
+                try {
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle("系统页面打不开")
+                            .setMessage(err + "\n\n同一项权限在不同安卓版本、不同厂商系统里的名字和位置都不一样，这个版本上可能被改名或藏起来了。\n\n" + HostPerms.manualHint(it.page))
+                            .setPositiveButton("知道了", null)
+                            .show();
+                } catch (Throwable ignored) {
+                }
             } else {
                 toast("在系统页面里开好，回来点「重新检测」");
             }

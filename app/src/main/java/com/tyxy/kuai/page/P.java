@@ -47,7 +47,7 @@ public abstract class P extends FrameLayout {
             android.widget.LinearLayout v = new android.widget.LinearLayout(act);
             v.setOrientation(android.widget.LinearLayout.VERTICAL);
             v.addView(T.text(act, "这一块内容生成失败", 15, T.DANGER, true));
-            android.widget.TextView s = T.text(act, "框架继续运行，可以把下面的信息复制给作者定位问题。", 11.5f, T.DIM, false);
+            android.widget.TextView s = T.text(act, "框架继续运行，可将下面的信息复制给技术支持用于定位。", 11.5f, T.DIM, false);
             s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 10));
             v.addView(s);
             v.addView(U.mono(act, com.tyxy.kuai.MainActivity.trace(t), 9.5f, T.FAINT));

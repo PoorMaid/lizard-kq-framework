@@ -27,8 +27,16 @@ public class StoreView extends P {
     public static final int REQ_IMPORT = 4101;
     public static final int REQ_TREE = 4102;
 
+    private InstallFlow flow;
+
     public StoreView(KqAct a) {
         super(a);
+        flow = new InstallFlow(a).after(new InstallFlow.After() {
+            @Override
+            public void onDone(boolean ok, String msg) {
+                refresh();
+            }
+        });
         refresh();
     }
 
@@ -36,11 +44,42 @@ public class StoreView extends P {
     protected void render() {
         col.removeAllViews();
         col.addView(importCard());
+        col.addView(T.space(act, 9));
+        col.addView(U.section(act, "安装说明"));
+        col.addView(helpCard());
+        col.addView(T.space(act, 9));
         col.addView(U.section(act, "示例程序"));
         col.addView(exampleCard());
         col.addView(T.space(act, 9));
         col.addView(U.section(act, "开发者"));
         col.addView(devCard());
+    }
+
+    private View helpCard() {
+        Card c = new Card(act, 22, 6);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(helpItem("安装方式", "选择 .kqpg 快程序安装包即可安装；安装完成后出现在「快程序」列表，可长按排序、分组或卸载。"));
+        v.addView(T.hline(act, 0));
+        v.addView(helpItem("批量安装", "把多个 .kqpg 放入同一个压缩包，选择该压缩包后会列出其中全部程序，可勾选后一次性安装。"));
+        v.addView(T.hline(act, 0));
+        v.addView(helpItem("权限授予时机", "安装过程不会自动授予权限。程序首次调用相机、存储、通知、无障碍等能力时，会提示前往权限中心逐项开启。"));
+        v.addView(T.hline(act, 0));
+        v.addView(helpItem("签名与安全", "签名用于校验程序未被他人修改。未签名的程序会提示后继续安装；签名不一致的程序会被拦截，避免安装被篡改的版本。"));
+        c.addView(v);
+        return c;
+    }
+
+    private View helpItem(String title, String body) {
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setPadding(T.dp(act, 13), T.dp(act, 11), T.dp(act, 13), T.dp(act, 11));
+        v.addView(T.text(act, title, 13, T.TEXT, true));
+        TextView s = T.text(act, body, 10.8f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 3), 0, 0);
+        v.addView(s);
+        return v;
     }
 
     private View importCard() {
@@ -56,9 +95,9 @@ public class StoreView extends P {
         c.bg = g;
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        TextView t = T.text(act, "导入快程序包", 16, T.TEXT, true);
+        TextView t = T.text(act, "安装程序", 16, T.TEXT, true);
         v.addView(t);
-        TextView s = T.text(act, "单个 .kqpg 装一个；zip 里放多个 .kqpg 会当成应用集，可以勾选批量安装并批量配权限。", 11.5f, T.DIM, false);
+        TextView s = T.text(act, "选择 .kqpg 快程序安装包即可安装；压缩包内含多个程序时识别为应用集，可勾选后批量安装。", 11.5f, T.DIM, false);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
         v.addView(U.button(act, "选择安装包", true, T.ACCENT, new View.OnClickListener() {
@@ -72,6 +111,18 @@ public class StoreView extends P {
             @Override
             public void onClick(View x) {
                 urlInstall();
+            }
+        }));
+        v.addView(T.space(act, 8));
+        int n = com.tyxy.kuai.data.Reg.sources().size();
+        v.addView(U.button(act, n > 0 ? "应用源（" + n + " 个来源）" : "应用源", false, T.ACCENT2, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                try {
+                    act.startActivity(new Intent(act, com.tyxy.kuai.SourceActivity.class));
+                } catch (Throwable t) {
+                    act.toast("无法打开应用源：" + t.getMessage());
+                }
             }
         }));
         c.addView(v);
@@ -160,44 +211,8 @@ public class StoreView extends P {
     }
 
     private void doUrl(final String url) {
-        if (url.length() == 0) {
-            act.toast("先填链接");
-            return;
-        }
-        final ProgressDialog pd = new ProgressDialog(act);
-        pd.setMessage("正在下载…");
-        pd.setCancelable(false);
-        pd.show();
-        Task.io(new Runnable() {
-            @Override
-            public void run() {
-                final File f;
-                final com.tyxy.kuai.data.Installer.Preview pv;
-                try {
-                    f = KqApp.app.installer.stageUrl(url);
-                    pv = KqApp.app.installer.preview(f);
-                } catch (Throwable t) {
-                    final String m = "下载失败：" + t.getMessage();
-                    Task.ui(new Runnable() {
-                        @Override
-                        public void run() {
-                            pd.dismiss();
-                            act.toast(m);
-                        }
-                    });
-                    return;
-                }
-                Task.ui(new Runnable() {
-                    @Override
-                    public void run() {
-                        pd.dismiss();
-                        showPreview(f, pv);
-                    }
-                });
-            }
-        });
+        flow.url(url);
     }
-
 
     public void onResult(int code, int res, Intent data) {
         if (code == REQ_TREE) {
@@ -228,7 +243,6 @@ public class StoreView extends P {
         Task.io(new Runnable() {
             @Override
             public void run() {
-                final com.tyxy.kuai.data.Installer.Preview pv;
                 final File f;
                 try {
                     f = KqApp.app.installer.stageUri(u);
@@ -247,7 +261,6 @@ public class StoreView extends P {
                         f.delete();
                         throw new Exception("这个文件不是快程序安装包，里面没有 manifest.json");
                     }
-                    pv = KqApp.app.installer.preview(f);
                 } catch (Throwable t) {
                     final String m = "读取失败：" + (t.getMessage() == null ? "未知原因" : t.getMessage());
                     Task.ui(new Runnable() {
@@ -263,167 +276,23 @@ public class StoreView extends P {
                     @Override
                     public void run() {
                         pd.dismiss();
-                        showPreview(f, pv);
+                        flow.file(f);
                     }
                 });
             }
         });
     }
-
-    private void showPreview(final File f, final com.tyxy.kuai.data.Installer.Preview pv) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("名称  ").append(pv.spec.name).append('\n');
-        sb.append("标识  ").append(pv.spec.id).append('\n');
-        sb.append("版本  ").append(pv.spec.version).append(" (").append(pv.spec.vcode).append(")\n");
-        sb.append("作者  ").append(pv.spec.author == null || pv.spec.author.length() == 0 ? "未填写" : pv.spec.author).append('\n');
-        sb.append("类型  ").append(pv.spec.type.equals("native") ? "原生（classes.dex）" : "Web（网页资源）").append('\n');
-        sb.append("大小  ").append(pv.size < 1024 ? pv.size + " 字节" : (pv.size / 1024) + " KB").append('\n');
-        sb.append("声明  ").append(pv.spec.perms.size()).append(" 项权限，其中高危 ").append(pv.high).append(" 项\n");
-        if (pv.sig != null) {
-            sb.append("签名  ").append(pv.sig.label()).append('\n');
-        }
-        sb.append(pv.update ? "状态  覆盖升级已安装的版本\n" : "状态  全新安装\n");
-        if (!pv.spec.desc.isEmpty()) {
-            sb.append("简介  ").append(pv.spec.desc).append('\n');
-        }
-        if (com.tyxy.kuai.data.Installer.sigBlocked(pv)) {
-            sb.append("\n签名校验不通过，这个包已拒绝安装：\n").append(pv.sig.detail());
-            new android.app.AlertDialog.Builder(act)
-                    .setTitle("安装被拒绝")
-                    .setMessage(sb.toString())
-                    .setPositiveButton("知道了", new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            f.delete();
-                        }
-                    })
-                    .show();
-            return;
-        }
-        if (com.tyxy.kuai.data.Installer.sigConflict(pv)) {
-            sb.append('\n').append(pv.sigNote);
-            new android.app.AlertDialog.Builder(act)
-                    .setTitle("安装预检 · 签名不一致")
-                    .setMessage(sb.toString())
-                    .setPositiveButton("卸载并更新", new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            confirmReplace(f, pv);
-                        }
-                    })
-                    .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            f.delete();
-                        }
-                    })
-                    .show();
-            return;
-        }
-        if (pv.sig != null && pv.sigCode == com.tyxy.kuai.data.Sign.FIRST_SIGNED && pv.update) {
-            sb.append('\n').append(pv.sigNote);
-        }
-        sb.append("\n安装后不会自动获得权限，需要到权限中心逐项放行或信任此应用。");
-        new android.app.AlertDialog.Builder(act)
-                .setTitle("安装预检")
-                .setMessage(sb.toString())
-                .setPositiveButton("安装", new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        doInstall(f, false);
-                    }
-                })
-                .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        f.delete();
-                    }
-                })
-                .show();
-    }
-
-    private void confirmReplace(final File f, final com.tyxy.kuai.data.Installer.Preview pv) {
-        new android.app.AlertDialog.Builder(act)
-                .setTitle("确认卸载并更新？")
-                .setMessage("新的 " + pv.spec.name + " 与已装版本签名不同。\n\n继续会先删掉旧程序本体，再装新包；私有数据会保留在当前设备上。\n\n签名不同常见于：盗版、第三方改版、二次打包或病毒程序。只有你确定这个包的来源时再继续。")
-                .setNegativeButton("取消", new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        f.delete();
-                    }
-                })
-                .setPositiveButton("仍然安装", new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        doInstall(f, true);
-                    }
-                })
-                .show();
-    }
-
-    private void doInstall(final File f) {
-        doInstall(f, false);
-    }
-
-    private void doInstall(final File f, final boolean replace) {
-        final ProgressDialog pd = new ProgressDialog(act);
-        pd.setMessage("正在安装…");
-        pd.setCancelable(false);
-        pd.show();
-        Task.io(new Runnable() {
-            @Override
-            public void run() {
-                String msg;
-                boolean ok = false;
-                java.util.List<String> warns = new java.util.ArrayList<>();
-                try {
-                    com.tyxy.kuai.data.Installer.Result r = KqApp.app.installer.install(f, replace);
-                    msg = (r.update ? "已更新 " : "已安装 ") + r.spec.name + "\n请到「权限中心」按需开启权限";
-                    if (r.warn != null) {
-                        warns.addAll(r.warn);
-                    }
-                    ok = true;
-                } catch (Throwable t) {
-                    msg = "安装失败：" + t.getMessage();
-                } finally {
-                    f.delete();
-                }
-                final boolean fok = ok;
-                final String fm = msg;
-                final java.util.List<String> fw = warns;
-                Task.ui(new Runnable() {
-                    @Override
-                    public void run() {
-                        pd.dismiss();
-                        act.toast(fm);
-                        if (fok && act instanceof com.tyxy.kuai.MainActivity) {
-                            ((com.tyxy.kuai.MainActivity) act).go(0);
-                        }
-                        if (!fw.isEmpty()) {
-                            StringBuilder sb = new StringBuilder();
-                            for (String w : fw) {
-                                sb.append("· ").append(w).append('\n');
-                            }
-                            new android.app.AlertDialog.Builder(act).setTitle("安装提示").setMessage(sb.toString()).setPositiveButton("知道了", null).show();
-                        }
-                        refresh();
-                    }
-                });
-            }
-        });
-    }
-
 
     private View exampleCard() {
         Card c = new Card(act, 22, 16);
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(T.text(act, "六个示例 · 不进 APK", 15, T.TEXT, true));
-        TextView s = T.text(act, "sys / term / files / apps / notes / browser 六个示例和整套教程都在交付包里：示例程序/ 目录下有六个 .kqpg，还有 应用集-六个示例.zip 可以一次勾选批量装。装过一次就留在本机，升级框架不用重装。", 11.5f, T.DIM, false);
+        v.addView(T.text(act, "示例程序集", 15, T.TEXT, true));
+        TextView s = T.text(act, "随安装包提供六个示例快程序：系统信息、终端、文件管理、应用管理、笔记、浏览器。可逐个选择程序包安装，也可选择应用集压缩包后勾选批量安装；已安装的程序在框架升级后继续保留。", 11.5f, T.DIM, false);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
-        v.addView(U.button(act, "选择 kqpg 或示例集 zip", false, T.ACCENT, new View.OnClickListener() {
+        v.addView(U.button(act, "选择程序包或应用集", false, T.ACCENT, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 pick();
@@ -438,28 +307,28 @@ public class StoreView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(row("导出完整开发套件", "选一个目录，写出教程/模板/示例/SDK 的 zip", new View.OnClickListener() {
+        v.addView(row("导出完整开发套件", "导出到指定目录，含教程、模板、示例与 SDK", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 pickTree();
             }
         }));
         v.addView(T.hline(act, 0));
-        v.addView(row("查看快程序规范", "manifest.json 全字段与打包要求", new View.OnClickListener() {
+        v.addView(row("查看快程序规范", "manifest.json 字段说明与打包要求", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 act.startActivity(new Intent(act, SpecActivity.class));
             }
         }));
         v.addView(T.hline(act, 0));
-        v.addView(row("导出 manifest 模板", "写入 手机/Android/data/包名/files/kq-manifest.json", new View.OnClickListener() {
+        v.addView(row("导出 manifest 模板", "写入本应用目录，作为新程序的起点", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 exportTemplate();
             }
         }));
         v.addView(T.hline(act, 0));
-        v.addView(row("生成空壳工程说明", "handoff 文档含打包脚本与目录结构", new View.OnClickListener() {
+        v.addView(row("空壳工程说明", "目录结构、打包脚本与发布流程", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 act.startActivity(new Intent(act, SpecActivity.class).putExtra("tab", 1));
