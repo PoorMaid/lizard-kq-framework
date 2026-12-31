@@ -1,0 +1,22 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.urlparse",
+  "name": "URL 解析",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "拆解地址各组成部分，支持编码与解码",
+  "category": "开发",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui"
+  ],
+  "minHost": 1
+}

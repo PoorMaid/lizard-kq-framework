@@ -30,6 +30,23 @@ function bridge() {
   return null;
 }
 
+function waitBridge(ms) {
+  return new Promise(function (res) {
+    var t0 = Date.now();
+    (function tick() {
+      var b = null;
+      try {
+        b = bridge();
+      } catch (e) {
+        b = null;
+      }
+      if (b) return res(b);
+      if (Date.now() - t0 >= (ms || 6000)) return res(null);
+      setTimeout(tick, 50);
+    })();
+  });
+}
+
 function put(file, obj) {
   var text;
   try {
@@ -37,37 +54,44 @@ function put(file, obj) {
   } catch (e) {
     return Promise.resolve(false);
   }
-  var b = bridge();
-  if (!b) {
-    return writeJSON(file, obj == null ? {} : obj, 'app').then(function () {
+  return waitBridge(6000).then(function (k) {
+    if (!k) {
+      return writeJSON(file, obj == null ? {} : obj, 'app').then(function () {
+        return true;
+      }).catch(function () {
+        report();
+        return false;
+      });
+    }
+    var toKv = Promise.resolve(k.kvSet(file, text)).then(function () {
       return true;
     }).catch(function () {
+      return false;
+    });
+    var toFile = writeJSON(file, obj == null ? {} : obj, 'app').then(function () {
+      return true;
+    }).catch(function () {
+      return false;
+    });
+    return Promise.all([toKv, toFile]).then(function (r) {
+      if (r[0] || r[1]) return true;
       report();
       return false;
     });
-  }
-  var saved = false;
-  return Promise.resolve(b.kvSet(file, text)).then(function () {
-    saved = true;
-  }).catch(function () {
-  }).then(function () {
-    return writeJSON(file, obj == null ? {} : obj, 'app').then(function () {
-      return true;
-    }).catch(function () {
-      return saved;
-    });
-  }).then(function (ok) {
-    if (!ok) report();
-    return ok;
   });
 }
 
 function take(file) {
-  var fromKv = function () {
-    var b = bridge();
-    if (!b) return Promise.resolve(null);
-    return Promise.resolve(b.kvGet(file)).then(function (r) {
-      if (!r || !r.has || !r.v) return null;
+  return waitBridge(6000).then(function (k) {
+    if (!k) {
+      return readJSON(file, 'app').then(function (raw) {
+        return raw && typeof raw === 'object' ? raw : null;
+      }).catch(function () {
+        return null;
+      });
+    }
+    var fromKv = Promise.resolve(k.kvGet(file)).then(function (r) {
+      if (!r || !r.has || typeof r.v !== 'string' || r.v.length === 0) return null;
       try {
         var v = JSON.parse(r.v);
         return v && typeof v === 'object' ? v : null;
@@ -77,15 +101,14 @@ function take(file) {
     }).catch(function () {
       return null;
     });
-  };
-  return fromKv().then(function (v) {
-    if (v) return v;
-    return readJSON(file, 'app').then(function (raw) {
-      if (raw && typeof raw === 'object') {
-        put(file, raw);
-        return raw;
-      }
+    var fromFile = readJSON(file, 'app').then(function (raw) {
+      return raw && typeof raw === 'object' ? raw : null;
+    }).catch(function () {
       return null;
+    });
+    return Promise.all([fromKv, fromFile]).then(function (r) {
+      if (r[0] && r[1]) return r[0];
+      return r[0] || r[1];
     });
   });
 }
@@ -128,7 +151,7 @@ export function settings(name, defaults) {
     api.save();
     api.later();
   };
-  api.later = debounce(api.save, 320);
+  api.later = debounce(api.save, 150);
   return api;
 }
 
@@ -149,7 +172,7 @@ export function docStore(file, defaults) {
     api.save();
     api.later();
   };
-  api.later = debounce(api.save, 320);
+  api.later = debounce(api.save, 150);
   return api;
 }
 

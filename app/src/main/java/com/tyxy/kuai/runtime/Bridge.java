@@ -234,7 +234,7 @@ public class Bridge {
                     "window.__kqCb=function(id,ok,data){var f=cb[id];if(!f)return;delete cb[id];" +
                     "if(ok){var v=data;try{v=JSON.parse(data)}catch(e){};f[0](v)}else{var d=data;try{d=JSON.parse(data)}catch(e){};var e=new Error((d&&d.err)||'调用失败');e.data=d;f[1](e)}};" +
                     "function call(m,p){return new Promise(function(res,rej){var id=String(++i);cb[id]=[res,rej];try{window." + NAME + ".invoke(m,JSON.stringify(p||{}),id)}catch(e){delete cb[id];rej(e)}})}" +
-                    "var api=function(m,p){return call(m,p)};api.__v=9;" +
+                    "var api=function(m,p){return call(m,p)};api.__v=10;" +
                     "api.call=function(m,p){return call(String(m),p||{})};" +
                     "api.storage=function(){return call('store.usage')};" +
                     "api.log=function(l,t){return call('log.write',{level:String(l||'info'),text:String(t)})};" +

@@ -65,6 +65,18 @@ public class T {
         return t;
     }
 
+    public static TextView wrap(TextView t) {
+        t.setSingleLine(false);
+        t.setMaxLines(3);
+        t.setEllipsize(null);
+        return t;
+    }
+
+    public static TextView fit(TextView t, String s, float big, float small, int limit) {
+        t.setTextSize(s != null && s.length() > limit ? small : big);
+        return t;
+    }
+
     public static View space(Context c, int h) {
         View v = new View(c);
         v.setLayoutParams(new ViewGroup.LayoutParams(1, dp(c, h)));

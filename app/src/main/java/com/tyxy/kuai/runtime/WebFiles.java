@@ -43,8 +43,16 @@ public class WebFiles {
             Map<String, String> hd = new HashMap<>();
             hd.put("Access-Control-Allow-Origin", "*");
             hd.put("Cache-Control", "no-store");
-            InputStream in = new FileInputStream(f);
-            WebResourceResponse r = new WebResourceResponse(mime(f.getName()), "utf-8", in);
+            String mn = mime(f.getName());
+            InputStream in;
+            if ("text/html".equals(mn) && f.length() < 4194304L) {
+                byte[] raw = read(f);
+                String html = new String(raw, "UTF-8");
+                in = new ByteArrayInputStream(injectShim(html).getBytes("UTF-8"));
+            } else {
+                in = new FileInputStream(f);
+            }
+            WebResourceResponse r = new WebResourceResponse(mn, "utf-8", in);
             if (Build.VERSION.SDK_INT >= 21) {
                 r.setResponseHeaders(hd);
             }
@@ -52,6 +60,44 @@ public class WebFiles {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    private static byte[] read(File f) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        FileInputStream in = new FileInputStream(f);
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        in.close();
+        return out.toByteArray();
+    }
+
+    static String injectShim(String html) {
+        if (html == null || html.length() == 0) {
+            return "";
+        }
+        if (html.contains("window.kq=api")) {
+            return html;
+        }
+        String tag = "<script>" + Bridge.SHIM + "</script>";
+        String low = html.toLowerCase();
+        int i = low.indexOf("<head");
+        if (i >= 0) {
+            int gt = html.indexOf('>', i);
+            if (gt > 0) {
+                return html.substring(0, gt + 1) + tag + html.substring(gt + 1);
+            }
+        }
+        i = low.indexOf("<html");
+        if (i >= 0) {
+            int gt = html.indexOf('>', i);
+            if (gt > 0) {
+                return html.substring(0, gt + 1) + tag + html.substring(gt + 1);
+            }
+        }
+        return tag + html;
     }
 
     private static File resolve(Spec spec, File dir, File f) {

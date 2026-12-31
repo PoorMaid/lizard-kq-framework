@@ -23,6 +23,8 @@ import com.tyxy.kuai.ui.T;
 import com.tyxy.kuai.ui.U;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SourceActivity extends KqAct {
 
@@ -45,11 +47,22 @@ public class SourceActivity extends KqAct {
             + "  ]\n"
             + "}";
 
+    private static final int MODE_ALL = 0;
+    private static final int MODE_UPDATE = 1;
+    private static final int MODE_INSTALLED = 2;
+
     private LinearLayout col;
     private TextView head;
     private Source.State state = new Source.State();
     private InstallFlow flow;
     private boolean loading;
+    private LinearLayout introSlot;
+    private LinearLayout sourceSlot;
+    private LinearLayout listSlot;
+    private LinearLayout chipsRow;
+    private EditText search;
+    private String query = "";
+    private int mode = MODE_ALL;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -78,7 +91,159 @@ public class SourceActivity extends KqAct {
         sv.addView(col, new ScrollView.LayoutParams(-1, -2));
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         host.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
+
+        introSlot = new LinearLayout(this);
+        introSlot.setOrientation(LinearLayout.VERTICAL);
+        col.addView(introSlot, new LinearLayout.LayoutParams(-1, -2));
+
+        col.addView(U.section(this, "来源"));
+        sourceSlot = new LinearLayout(this);
+        sourceSlot.setOrientation(LinearLayout.VERTICAL);
+        col.addView(sourceSlot, new LinearLayout.LayoutParams(-1, -2));
+
+        col.addView(filterCard());
+
+        listSlot = new LinearLayout(this);
+        listSlot.setOrientation(LinearLayout.VERTICAL);
+        col.addView(listSlot, new LinearLayout.LayoutParams(-1, -2));
+
+        render();
         load(false);
+    }
+
+    private View filterCard() {
+        Card c = new Card(this, 20, 12);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        search = U.field(this, "搜索名称、标识或分类");
+        search.setText(query);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int d) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int d) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                query = e == null ? "" : e.toString().trim();
+                renderList();
+            }
+        });
+        v.addView(U.searchBox(this, search), new LinearLayout.LayoutParams(-1, -2));
+        chipsRow = new LinearLayout(this);
+        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = T.dp(this, 10);
+        v.addView(chipsRow, clp);
+        c.addView(v);
+        return c;
+    }
+
+    private int updateCount() {
+        int n = 0;
+        for (int i = 0; i < state.items.size(); i++) {
+            Source.Entry e = state.items.get(i);
+            if (Source.installed(e) && e.vcode > installedVcode(e)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private int installedCount() {
+        int n = 0;
+        for (int i = 0; i < state.items.size(); i++) {
+            if (Source.installed(state.items.get(i))) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private void renderChips() {
+        chipsRow.removeAllViews();
+        String[] labels = {"全部 " + state.items.size(), "可更新 " + updateCount(), "已安装 " + installedCount()};
+        for (int i = 0; i < labels.length; i++) {
+            final int m = i;
+            TextView t = U.chip(this, labels[i], mode == i ? T.ACCENT : T.DIM);
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (mode == m) {
+                        return;
+                    }
+                    mode = m;
+                    renderChips();
+                    renderList();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            if (i > 0) {
+                lp.leftMargin = T.dp(this, 8);
+            }
+            chipsRow.addView(t, lp);
+        }
+    }
+
+    private void render() {
+        introSlot.removeAllViews();
+        introSlot.addView(intro(), new LinearLayout.LayoutParams(-1, -2));
+        introSlot.addView(T.space(this, 10));
+        sourceSlot.removeAllViews();
+        sourceSlot.addView(sourceCard(), new LinearLayout.LayoutParams(-1, -2));
+        renderChips();
+        renderList();
+    }
+
+    private void renderList() {
+        if (listSlot == null) {
+            return;
+        }
+        listSlot.removeAllViews();
+        List<Source.Entry> list = filtered();
+        listSlot.addView(U.section(this, "程序"));
+        if (state.items.isEmpty()) {
+            listSlot.addView(hintCard(loading ? "正在读取索引…" : "索引里还没有程序。刷新来源后即可浏览。"));
+            return;
+        }
+        if (list.isEmpty()) {
+            listSlot.addView(hintCard("没有匹配的程序，换个关键词或切换到「全部」。"));
+            return;
+        }
+        listSlot.addView(itemCard(list), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private View hintCard(String s) {
+        Card c = new Card(this, 18, 14);
+        c.noPress();
+        c.addView(T.text(this, s, 12, T.FAINT, false), new android.widget.FrameLayout.LayoutParams(-1, -2));
+        return c;
+    }
+
+    private List<Source.Entry> filtered() {
+        List<Source.Entry> out = new ArrayList<Source.Entry>();
+        String q = query.toLowerCase();
+        for (int i = 0; i < state.items.size(); i++) {
+            Source.Entry e = state.items.get(i);
+            if (mode == MODE_UPDATE && !(Source.installed(e) && e.vcode > installedVcode(e))) {
+                continue;
+            }
+            if (mode == MODE_INSTALLED && !Source.installed(e)) {
+                continue;
+            }
+            if (q.length() > 0) {
+                String blob = (e.name + " " + e.pkg + " " + (e.category == null ? "" : e.category) + " " + e.note).toLowerCase();
+                if (!blob.contains(q)) {
+                    continue;
+                }
+            }
+            out.add(e);
+        }
+        return out;
     }
 
     private void load(final boolean net) {
@@ -116,19 +281,6 @@ public class SourceActivity extends KqAct {
                 });
             }
         });
-    }
-
-    private void render() {
-        col.removeAllViews();
-        col.addView(intro());
-        col.addView(T.space(this, 10));
-        col.addView(U.section(this, "来源"));
-        col.addView(sourceCard());
-        if (!state.items.isEmpty()) {
-            col.addView(T.space(this, 10));
-            col.addView(U.section(this, "可安装与可更新（" + state.items.size() + "）"));
-            col.addView(itemCard());
-        }
     }
 
     private View intro() {
@@ -279,14 +431,14 @@ public class SourceActivity extends KqAct {
         return c;
     }
 
-    private View itemCard() {
+    private View itemCard(List<Source.Entry> list) {
         Card c = new Card(this, 18, 6);
         c.noPress();
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         String cat = "";
-        for (int i = 0; i < state.items.size(); i++) {
-            final Source.Entry e = state.items.get(i);
+        for (int i = 0; i < list.size(); i++) {
+            final Source.Entry e = list.get(i);
             String g = e.category == null ? "" : e.category;
             if (g.length() > 0 && !g.equals(cat)) {
                 cat = g;

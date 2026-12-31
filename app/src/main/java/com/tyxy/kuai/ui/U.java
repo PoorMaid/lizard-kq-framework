@@ -45,11 +45,16 @@ public class U {
     }
 
     public static TextView button(Context c, String s, boolean filled, int color, View.OnClickListener l) {
-        TextView t = T.text(c, s, 14.5f, filled ? 0xFF04120F : T.TEXT, true);
+        int len = s == null ? 0 : s.length();
+        float size = len >= 10 ? 12f : (len >= 7 ? 12.8f : (len >= 5 ? 13.6f : 14.2f));
+        TextView t = T.text(c, s, size, filled ? 0xFF04120F : T.TEXT, true);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         t.setMaxLines(1);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if (len >= 8) {
+            t.setMinHeight(T.dp(c, 44));
+        }
         t.setPadding(T.dp(c, 12), T.dp(c, 14), T.dp(c, 12), T.dp(c, 14));
         GlassBg g;
         if (filled) {

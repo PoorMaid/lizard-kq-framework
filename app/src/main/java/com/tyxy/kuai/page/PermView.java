@@ -824,7 +824,7 @@ public class PermView extends P {
         low.setPadding(T.dp(act, 44), T.dp(act, 5), 0, 0);
         int g = KqApp.app.gate.count(s.id);
         int u = KqApp.app.gate.countUsable(s.id);
-        TextView sub = T.one(T.text(act, "已开 " + g + " / " + Catalog.count() + " · 可用 " + u, 10f, T.DIM, false));
+        TextView sub = T.wrap(T.text(act, g + "/" + Catalog.count() + " · 可用 " + u, 10f, T.DIM, false));
         low.addView(sub, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView grant = T.text(act, "全部授权", 11.5f, T.ACCENT2, true);
         grant.setSingleLine(true);

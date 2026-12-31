@@ -129,6 +129,9 @@ public class Gate {
         if (d == null) {
             throw new KqError(key, "未知权限 " + key);
         }
+        if (d.android == null && d.priv == null && d.special == null) {
+            return;
+        }
         if (!app(pkg, key)) {
             audit(pkg, key, "deny", "快程序未获得授权");
             com.tyxy.kuai.core.Notice.miss(pkg, key, "「" + d.name + "」未开启，相关功能与数据保存会失败");
