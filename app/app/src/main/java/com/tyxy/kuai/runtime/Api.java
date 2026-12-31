@@ -554,6 +554,12 @@ public class Api {
             o.put("vcode", s.vcode);
             o.put("type", s.type);
             o.put("enabled", s.enabled);
+            o.put("ui", s.ui);
+            o.put("hidden", com.tyxy.kuai.data.Reg.hidden(s.id));
+            o.put("bg", com.tyxy.kuai.data.Reg.bg(s.id));
+            o.put("bgName", com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
+            o.put("startUrl", com.tyxy.kuai.data.Reg.startPage(s.id));
+            o.put("running", com.tyxy.kuai.runtime.ProgramService.running(s.id));
             arr.put(o);
         }
         return new JSONObject().put("list", arr);

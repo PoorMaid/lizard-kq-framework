@@ -7,6 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.tyxy.kuai.DetailActivity;
+import com.tyxy.kuai.ProgramRouterActivity;
 import com.tyxy.kuai.KqApp;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.perm.Catalog;
@@ -124,7 +125,12 @@ public class HomeView extends P {
         List<Spec> all = KqApp.app.installer.list();
         java.util.ArrayList<Spec> hit = new java.util.ArrayList<>();
         String k = q == null ? "" : q.toLowerCase();
+        int hidden = 0;
         for (Spec s : all) {
+            if (com.tyxy.kuai.data.Reg.hidden(s.id)) {
+                hidden++;
+                continue;
+            }
             if (k.length() == 0) {
                 hit.add(s);
                 continue;
@@ -147,7 +153,7 @@ public class HomeView extends P {
             }
         });
         if (countView != null) {
-            countView.setText(k.length() == 0 ? all.size() + " 个" : hit.size() + " / " + all.size());
+            countView.setText((k.length() == 0 ? hit.size() + " 个" : hit.size() + " / " + (all.size() - hidden)) + (hidden > 0 ? " · 隐藏 " + hidden : ""));
         }
         if (hit.isEmpty()) {
             TextView t = T.text(act, "没有匹配「" + q + "」的快程序", 12, T.FAINT, false);
@@ -571,18 +577,14 @@ public class HomeView extends P {
     }
 
     private void menu(final Spec s) {
-        String[] items = {"打开", "详情与权限", s.enabled ? "停用" : "启用", "卸载"};
+        String[] items = {"打开", "详情与权限", s.enabled ? "停用" : "启用", "隐藏到隐私中心", "后台策略", "卸载"};
         new android.app.AlertDialog.Builder(act)
                 .setTitle(s.name)
                 .setItems(items, new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int w) {
                         if (w == 0) {
-                            try {
-                                act.startActivity(new Intent(act, s.type.equals("native") ? NativeProgramActivity.class : WebProgramActivity.class).putExtra("pkg", s.id));
-                            } catch (Throwable t) {
-                                act.toast("打不开：" + t.getMessage());
-                            }
+                            launch(s);
                             return;
                         }
                         if (w == 1) {
@@ -594,6 +596,18 @@ public class HomeView extends P {
                             KqApp.app.installer.list();
                             refresh();
                             act.toast(s.enabled ? "已停用" : "已启用");
+                            return;
+                        }
+                        if (w == 3) {
+                            com.tyxy.kuai.data.Reg.setHidden(s.id, true);
+                            refresh();
+                            act.toast("已隐藏，到「我的 · 隐私中心」可以找回");
+                            return;
+                        }
+                        if (w == 4) {
+                            com.tyxy.kuai.data.Reg.setBg(s.id, (com.tyxy.kuai.data.Reg.bg(s.id) + 1) % 3);
+                            refresh();
+                            act.toast("「" + s.name + "」后台策略：" + com.tyxy.kuai.data.Reg.bgName(com.tyxy.kuai.data.Reg.bg(s.id)));
                             return;
                         }
                         new android.app.AlertDialog.Builder(act)
@@ -640,7 +654,17 @@ public class HomeView extends P {
         mlp.leftMargin = T.dp(act, 12);
         TextView name = T.text(act, s.name, 15, T.TEXT, true);
         mid.addView(name);
-        TextView sub = T.text(act, s.author + " · v" + s.version + (s.type.equals("native") ? " · 原生" : " · Web"), 11, T.DIM, false);
+        String kind = s.type.equals("native") ? "原生" : "Web";
+        if (!s.ui) {
+            kind = "无界面";
+        } else if (s.external()) {
+            kind = "网址";
+        }
+        String stat = s.enabled ? "" : " · 已停用";
+        if (com.tyxy.kuai.runtime.ProgramService.running(s.id)) {
+            stat += " · 运行中";
+        }
+        TextView sub = T.text(act, s.author + " · v" + s.version + " · " + kind + stat, 11, s.enabled ? T.DIM : T.WARN, false);
         sub.setPadding(0, T.dp(act, 3), 0, 0);
         mid.addView(sub);
         h.addView(mid, mlp);
@@ -668,11 +692,10 @@ public class HomeView extends P {
 
     private void launch(Spec s) {
         if (!s.enabled) {
-            act.toast("该快程序已被停用");
+            act.toast("该快程序已被停用，可在详情页的「运行管理」里启用");
             return;
         }
-        KqApp.app.db.touch(s.id, System.currentTimeMillis());
-        Intent i = new Intent(act, s.type.equals("native") ? NativeProgramActivity.class : WebProgramActivity.class);
+        Intent i = new Intent(act, ProgramRouterActivity.class);
         i.putExtra("pkg", s.id);
         try {
             act.startActivity(i);

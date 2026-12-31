@@ -403,6 +403,33 @@ public class MeView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(row("使用情况", "今日 " + com.tyxy.kuai.data.Reg.dur(com.tyxy.kuai.data.Reg.todayAll()) + " · 占比饼图与近 7 天条形图，可切系统应用", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.UsageActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        int hid = 0;
+        for (com.tyxy.kuai.data.Spec s : KqApp.app.installer.list()) {
+            if (com.tyxy.kuai.data.Reg.hidden(s.id)) {
+                hid++;
+            }
+        }
+        v.addView(row("隐私中心", (com.tyxy.kuai.data.Reg.hasPpw() ? "已上锁" : "未设隐私密码") + " · 隐藏 " + hid + " 个 · 每程序进入密码与账号", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.PrivacyActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        v.addView(row("内存与清理", "系统内存 " + com.tyxy.kuai.data.Mem.info(act).usedMb + "/" + com.tyxy.kuai.data.Mem.info(act).totalMb + " MB · 一键清缓存、整理后台", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                act.startActivity(new android.content.Intent(act, com.tyxy.kuai.MemActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
         v.addView(row("运行日志", com.tyxy.kuai.data.Logs.count() + " 条 · 级别/程序/关键字可筛、可导出", new View.OnClickListener() {
             @Override
             public void onClick(View x) {

@@ -9,6 +9,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.tyxy.kuai.KqApp;
+import com.tyxy.kuai.data.Logs;
+import com.tyxy.kuai.data.Reg;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.sdk.IKqProgram;
 import com.tyxy.kuai.sdk.KqContext;
@@ -24,6 +26,8 @@ public class NativeProgramActivity extends KqAct {
     private Spec spec;
     private IKqProgram prog;
     private FrameLayout box;
+    private boolean tracked;
+    private boolean fg = true;
 
     @Override
     protected void onResume() {
@@ -38,6 +42,20 @@ public class NativeProgramActivity extends KqAct {
             toast("快程序不存在");
             finish();
             return;
+        }
+        if (!spec.enabled) {
+            toast("该快程序已被停用");
+            finish();
+            return;
+        }
+        if (!spec.ui) {
+            toast("该快程序没有界面，请从入口以后台方式运行");
+            finish();
+            return;
+        }
+        if (!tracked) {
+            tracked = true;
+            Reg.open(spec.id);
         }
         if (box == null) {
             build();
@@ -154,6 +172,50 @@ public class NativeProgramActivity extends KqAct {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        fg = true;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        fg = false;
+        if (!tracked || spec == null) {
+            return;
+        }
+        final String id = spec.id;
+        int mode = Reg.bg(id);
+        if (mode == Reg.BG_DENY) {
+            com.tyxy.kuai.core.Task.ui(new Runnable() {
+                @Override
+                public void run() {
+                    if (fg || isFinishing()) {
+                        return;
+                    }
+                    Reg.close(id);
+                    finish();
+                }
+            }, 800);
+            return;
+        }
+        if (mode == Reg.BG_ALLOW) {
+            return;
+        }
+        com.tyxy.kuai.core.Task.ui(new Runnable() {
+            @Override
+            public void run() {
+                if (fg || isFinishing()) {
+                    return;
+                }
+                long d = Reg.close(id);
+                Logs.write(Logs.INFO, Logs.S_SYS, id, "智能后台：5 分钟未回前台，已结束" + (d > 0 ? "，本次 " + Reg.dur(d) : ""));
+                finish();
+            }
+        }, 300000);
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         if (prog != null) {
@@ -166,6 +228,9 @@ public class NativeProgramActivity extends KqAct {
 
     @Override
     protected void onDestroy() {
+        if (tracked && spec != null) {
+            Reg.close(spec.id);
+        }
         if (prog != null) {
             try {
                 prog.onDestroy();

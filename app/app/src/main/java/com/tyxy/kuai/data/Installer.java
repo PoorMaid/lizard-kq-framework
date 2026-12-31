@@ -72,7 +72,7 @@ public class Installer {
             throw new Exception("已经装过 " + s.id + "，换一个包名");
         }
         if (s.type.equals("web")) {
-            if (!new File(dir, s.entry).isFile()) {
+            if (!s.external() && !new File(dir, s.entry).isFile()) {
                 throw new Exception("入口页面不存在：" + s.entry);
             }
         } else if (!new File(dir, "classes.dex").isFile()) {
@@ -163,7 +163,7 @@ public class Installer {
         String base = manName.length() > "manifest.json".length() ? manName.substring(0, manName.length() - "manifest.json".length()) : "";
         String entryPath = base + s.entry;
         if (s.type.equals("web")) {
-            if (zf.getEntry(entryPath) == null) {
+            if (!s.external() && zf.getEntry(entryPath) == null) {
                 zf.close();
                 throw new Exception("入口页面不存在：" + s.entry);
             }

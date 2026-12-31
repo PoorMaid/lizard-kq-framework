@@ -51,8 +51,18 @@ public class Parser {
             throw new Exception("type 仅支持 web 或 native");
         }
         s.entry = o.optString("entry", "").trim();
-        if (s.entry.length() == 0) {
-            throw new Exception("缺少 entry（web 填页面路径，native 填入口类名）");
+        s.url = o.optString("url", "").trim();
+        s.inject = o.optString("inject", "");
+        s.ui = o.optBoolean("ui", true);
+        if (s.entry.length() == 0 && s.url.length() == 0) {
+            throw new Exception("缺少 entry（web 填页面路径或网址，native 填入口类名）");
+        }
+        if (s.entry.length() > 0 && s.url.length() == 0 && (s.entry.startsWith("http://") || s.entry.startsWith("https://"))) {
+            s.url = s.entry;
+            s.entry = "";
+        }
+        if (s.type.equals("native") && s.url.length() > 0) {
+            throw new Exception("原生快程序不能用 url 字段，入口请用 entry 填类名");
         }
         JSONObject win = o.optJSONObject("window");
         if (win != null) {
@@ -156,6 +166,13 @@ public class Parser {
             }
             s.minHost = o.optInt("minHost", 1);
             s.homepage = o.optString("homepage", s.homepage);
+            s.url = o.optString("url", s.url);
+            s.inject = o.optString("inject", s.inject);
+            s.ui = o.optBoolean("ui", s.ui);
+            if (s.entry != null && (s.entry.startsWith("http://") || s.entry.startsWith("https://")) && (s.url == null || s.url.length() == 0)) {
+                s.url = s.entry;
+                s.entry = "";
+            }
             s.perms.clear();
             s.suggest.clear();
             org.json.JSONArray ps = o.optJSONArray("permissions");

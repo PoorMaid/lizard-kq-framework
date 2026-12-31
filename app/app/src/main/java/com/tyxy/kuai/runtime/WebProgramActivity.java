@@ -23,6 +23,7 @@ import android.widget.TextView;
 import com.tyxy.kuai.DetailActivity;
 import com.tyxy.kuai.KqApp;
 import com.tyxy.kuai.data.Logs;
+import com.tyxy.kuai.data.Reg;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.ui.GlassBg;
 import com.tyxy.kuai.ui.KqAct;
@@ -37,6 +38,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class WebProgramActivity extends KqAct {
+
+    private boolean fg = true;
+    private boolean tracked = false;
 
     public static final int REQ_FILE = 7301;
     public static final String SUFFIX = ".kq.local/";
@@ -134,9 +138,62 @@ public class WebProgramActivity extends KqAct {
             finish();
             return;
         }
+        if (!spec.enabled) {
+            toast("该快程序已被停用");
+            finish();
+            return;
+        }
+        if (!tracked) {
+            tracked = true;
+            Reg.open(spec.id);
+        }
         if (web == null) {
             build();
         }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        fg = true;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        fg = false;
+        if (!tracked || spec == null) {
+            return;
+        }
+        final String id = spec.id;
+        int mode = Reg.bg(id);
+        if (mode == Reg.BG_DENY) {
+            com.tyxy.kuai.core.Task.ui(new Runnable() {
+                @Override
+                public void run() {
+                    if (fg) {
+                        return;
+                    }
+                    Reg.close(id);
+                    finish();
+                }
+            }, 800);
+            return;
+        }
+        if (mode == Reg.BG_ALLOW) {
+            return;
+        }
+        com.tyxy.kuai.core.Task.ui(new Runnable() {
+            @Override
+            public void run() {
+                if (fg) {
+                    return;
+                }
+                long d = Reg.close(id);
+                Logs.write(Logs.INFO, Logs.S_SYS, id, "智能后台：5 分钟未回前台，已结束" + (d > 0 ? "，本次 " + Reg.dur(d) : ""));
+                finish();
+            }
+        }, 300000);
     }
 
     private void build() {
@@ -185,6 +242,9 @@ public class WebProgramActivity extends KqAct {
                 if (internal(url)) {
                     return false;
                 }
+                if (spec.external() && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    return false;
+                }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (Throwable ignored) {
@@ -214,6 +274,9 @@ public class WebProgramActivity extends KqAct {
                 try {
                     v.evaluateJavascript(Bridge.SHIM, null);
                     v.evaluateJavascript("window.__kqArg=" + org.json.JSONObject.quote(com.tyxy.kuai.runtime.KqArg.get()) + ";", null);
+                    if (spec.inject != null && spec.inject.trim().length() > 0) {
+                        v.evaluateJavascript(spec.inject, null);
+                    }
                     if ("1".equals(KqApp.app.db.kv("wclear:" + spec.id, ""))) {
                         v.evaluateJavascript("try{localStorage.clear();sessionStorage.clear();}catch(e){}", null);
                         KqApp.app.db.put("wclear:" + spec.id, "");
@@ -274,7 +337,7 @@ public class WebProgramActivity extends KqAct {
                 return true;
             }
         });
-        web.loadUrl(origin + spec.entry);
+        web.loadUrl(target());
         box.setPadding(0, 0, 0, navH);
         box.addView(web, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams elp = new FrameLayout.LayoutParams(-2, -2);
@@ -394,145 +457,26 @@ public class WebProgramActivity extends KqAct {
     }
 
     private WebResourceResponse file(String path) {
-        try {
-            int q = path.indexOf('?');
-            if (q >= 0) {
-                path = path.substring(0, q);
-            }
-            int h = path.indexOf('#');
-            if (h >= 0) {
-                path = path.substring(0, h);
-            }
-            try {
-                path = java.net.URLDecoder.decode(path, "UTF-8");
-            } catch (Throwable ignored) {
-            }
-            if (path.indexOf('\0') >= 0 || path.contains("..") || path.indexOf('\\') >= 0) {
-                return null;
-            }
-            while (path.startsWith("/")) {
-                path = path.substring(1);
-            }
-            File dir = new File(spec.dir);
-            File f = new File(dir, path);
-            String base = dir.getCanonicalPath();
-            if (!f.getCanonicalPath().startsWith(base)) {
-                return null;
-            }
-            if (f.isDirectory()) {
-                File i = new File(f, "index.html");
-                if (i.isFile()) {
-                    f = i;
-                } else {
-                    f = new File(spec.dir, spec.entry);
-                }
-            } else if (!f.isFile()) {
-                String name = f.getName();
-                File i = new File(f.getParentFile() == null ? dir : f.getParentFile(), "index.html");
-                if (name.length() == 0 && i.isFile()) {
-                    f = i;
-                } else if (name.indexOf('.') < 0 && i.isFile()) {
-                    f = i;
-                } else if (name.indexOf('.') < 0) {
-                    f = new File(spec.dir, spec.entry);
-                }
-            }
-            if (!f.isFile()) {
-                return new WebResourceResponse("text/plain", "utf-8", (InputStream) new java.io.ByteArrayInputStream("404".getBytes("UTF-8")));
-            }
-            String mime = mime(f.getName());
-            Map<String, String> hd = new HashMap<>();
-            hd.put("Access-Control-Allow-Origin", "*");
-            hd.put("Cache-Control", "no-store");
-            InputStream in = new FileInputStream(f);
-            WebResourceResponse r = new WebResourceResponse(mime, "utf-8", in);
-            if (Build.VERSION.SDK_INT >= 21) {
-                r.setResponseHeaders(hd);
-            }
-            return r;
-        } catch (Throwable t) {
-            return null;
+        return WebFiles.open(this, spec == null ? "" : spec.id, path);
+    }
+
+    private String target() {
+        String page = Reg.startPage(spec.id);
+        if (page != null && (page.startsWith("http://") || page.startsWith("https://"))) {
+            return page;
         }
+        if (spec.external()) {
+            if (page != null && (page.startsWith("http://") || page.startsWith("https://"))) {
+                return page;
+            }
+            return spec.target();
+        }
+        String p = page != null && page.length() > 0 ? page : spec.entry;
+        return originOf(spec.id) + p;
     }
 
     private String mime(String n) {
-        String s = n.toLowerCase();
-        if (s.endsWith(".html") || s.endsWith(".htm")) {
-            return "text/html";
-        }
-        if (s.endsWith(".js") || s.endsWith(".mjs")) {
-            return "application/javascript";
-        }
-        if (s.endsWith(".css")) {
-            return "text/css";
-        }
-        if (s.endsWith(".json")) {
-            return "application/json";
-        }
-        if (s.endsWith(".png")) {
-            return "image/png";
-        }
-        if (s.endsWith(".jpg") || s.endsWith(".jpeg")) {
-            return "image/jpeg";
-        }
-        if (s.endsWith(".svg")) {
-            return "image/svg+xml";
-        }
-        if (s.endsWith(".webp")) {
-            return "image/webp";
-        }
-        if (s.endsWith(".gif")) {
-            return "image/gif";
-        }
-        if (s.endsWith(".woff2")) {
-            return "font/woff2";
-        }
-        if (s.endsWith(".woff")) {
-            return "font/woff";
-        }
-        if (s.endsWith(".ttf")) {
-            return "font/ttf";
-        }
-        if (s.endsWith(".mp3")) {
-            return "audio/mpeg";
-        }
-        if (s.endsWith(".mp4")) {
-            return "video/mp4";
-        }
-        if (s.endsWith(".wasm")) {
-            return "application/wasm";
-        }
-        if (s.endsWith(".txt") || s.endsWith(".md") || s.endsWith(".log")) {
-            return "text/plain";
-        }
-        if (s.endsWith(".csv")) {
-            return "text/csv";
-        }
-        if (s.endsWith(".xml")) {
-            return "text/xml";
-        }
-        if (s.endsWith(".webmanifest") || s.endsWith(".webapp")) {
-            return "application/manifest+json";
-        }
-        if (s.endsWith(".webm")) {
-            return "video/webm";
-        }
-        if (s.endsWith(".wav")) {
-            return "audio/wav";
-        }
-        if (s.endsWith(".ogg") || s.endsWith(".opus")) {
-            return "audio/ogg";
-        }
-        if (s.endsWith(".ico")) {
-            return "image/x-icon";
-        }
-        if (s.endsWith(".otf")) {
-            return "font/otf";
-        }
-        if (s.endsWith(".pdf")) {
-            return "application/pdf";
-        }
-        return "application/octet-stream";
+        return WebFiles.mime(n);
     }
 
     private void download(String url, String mime) {
@@ -615,6 +559,9 @@ public class WebProgramActivity extends KqAct {
 
     @Override
     protected void onDestroy() {
+        if (tracked && spec != null) {
+            Reg.close(spec.id);
+        }
         if (dev != null) {
             dev.destroy();
         }

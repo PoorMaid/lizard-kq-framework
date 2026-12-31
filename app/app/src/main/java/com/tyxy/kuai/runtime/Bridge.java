@@ -1,6 +1,7 @@
 package com.tyxy.kuai.runtime;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,7 +33,13 @@ public class Bridge {
     public Bridge(Activity act, String pkg) {
         this.act = act;
         this.pkg = pkg;
-        this.api = new Api(act, pkg);
+        this.api = new Api((Context) act, pkg);
+    }
+
+    public Bridge(Context c, String pkg) {
+        this.act = c instanceof Activity ? (Activity) c : null;
+        this.pkg = pkg;
+        this.api = new Api(c, pkg);
     }
 
     public interface Hook {

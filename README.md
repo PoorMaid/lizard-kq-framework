@@ -3,18 +3,19 @@
 自研安卓快程序宿主：像小程序一样安装、运行、授权、卸载，所有能力都收口在一套权限系统里。
 
 - 包名：`com.tyxy.kuai`
-- 版本：1.0.0（versionCode 1）
+- 版本：2.4.0（versionCode 24000）
 - minSdk 24 / targetSdk 34
 - 纯系统 API 实现，无 AndroidX、无第三方运行时
 
 ## 能力
 
 1. 快程序安装器：`.kqpg`（zip + manifest.json）导入、校验、升级、卸载，私有目录按 id 隔离。
-2. 权限中心：45 项权限（系统权限 + 框架能力），宿主统一申请 + 每个快程序单独开关 + 权限矩阵 + 运行日志。
-3. 双运行时：`web`（WebView + `window.kq` JS API，沙箱隔离）与 `native`（classes.dex + `IKqProgram`，全 API）。
-4. 特权通道：Root（su）、Shizuku / Shevery（shell），通道自检与诊断。
-5. VPN 隧道：宿主 VpnService，按程序分流、路由与 DNS 由快程序声明。
-6. 界面：极光动态背景 + 玻璃卡片 + 自绘开关/导航/图标，全部代码绘制。
+2. 运行管理：每个程序独立的后台策略（智能/始终允许/禁止）、启用停用、隐藏与隐私中心、进入密码与账号、启动页指定；无界面程序由前台服务承载；使用情况统计（占比饼图 + 7 天条形图 + 系统应用）。
+3. 权限中心：54 项权限（系统权限 + 框架能力），宿主统一申请 + 每个快程序单独开关 + 权限矩阵 + 运行日志。
+4. 双运行时：`web`（WebView + `window.kq` JS API，沙箱隔离）与 `native`（classes.dex + `IKqProgram`，全 API）。
+5. 特权通道：Root（su）、Shizuku / Shevery（shell），通道自检与诊断。
+6. VPN 隧道：宿主 VpnService，按程序分流、路由与 DNS 由快程序声明。
+7. 界面：极光动态背景 + 玻璃卡片 + 自绘开关/导航/图标，全部代码绘制。
 
 ## 目录
 
