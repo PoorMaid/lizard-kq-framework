@@ -1,0 +1,30 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.rand",
+  "name": "随机工具",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "密码生成、随机数、抽签、掷骰子与抛硬币",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.clip_write",
+    "cap.vibrate"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "1a99b0e6edc6e30894d1a020245ad87be7c883cad748cf09391261f5d77350fd"
+  }
+}

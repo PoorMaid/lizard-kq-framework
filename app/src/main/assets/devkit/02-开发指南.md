@@ -1,6 +1,6 @@
 # 打包与开发指南（框架 2.8.0）
 
-框架「安装 → 导出完整开发套件」会写出一份自包含的 zip：教程、接口大全、模板工程、示例源码、kq-sdk.jar 都在里面。下面这份是速查版。
+框架「安装 → 导出完整开发套件」会写出一份自包含的 zip：教程、接口参考、模板工程、程序源码、kq-sdk.jar 都在里面。下面这份是速查版。
 
 ## 0. 渐进渲染与状态快照（2.7.0）
 
@@ -148,12 +148,12 @@ d8 --release --min-api 24 --lib android.jar --output dex $(find out -name "*.cla
 
 ```json
 {
-  "name": "示例应用源",
+  "name": "我的应用源",
   "updated": "2026-12-31",
   "items": [
     {
       "pkg": "com.example.demo",
-      "name": "示例程序",
+      "name": "程序名称",
       "version": "1.0.0",
       "vcode": 1,
       "size": 184320,

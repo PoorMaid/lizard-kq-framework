@@ -1,0 +1,29 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.formula",
+  "name": "理科公式",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "物理、化学、数学常用公式速查与代入计算",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.clip_write"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "c426be22c1c03796e609dbad8779c1d72cf9bcb0304491a07f3769e6b545eb3b"
+  }
+}

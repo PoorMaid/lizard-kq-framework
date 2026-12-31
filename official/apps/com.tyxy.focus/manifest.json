@@ -1,0 +1,31 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.focus",
+  "name": "专注时钟",
+  "version": "1.2.0",
+  "versionCode": 3,
+  "author": "田园蜥蜴工作室",
+  "desc": "番茄钟、秒表与专注统计，带白噪音和完成提醒",
+  "category": "效率",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.vibrate",
+    "cap.keepawake"
+  ],
+  "suggest": [],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "07a010d87854b3df72e6787098d1a3456c1187583b20ea9519c1191d1b81c0e1"
+  }
+}

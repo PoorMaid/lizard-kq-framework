@@ -477,7 +477,7 @@ public class DetailActivity extends KqAct {
                 boolean h = !Reg.hidden(spec.id);
                 Reg.setHidden(spec.id, h);
                 build();
-                toast(h ? "已隐藏，在「我的 · 隐私中心」里能找回" : "已取消隐藏");
+                toast(h ? "已隐藏，在「设置 · 隐私中心」里能找回" : "已取消隐藏");
             }
         });
 

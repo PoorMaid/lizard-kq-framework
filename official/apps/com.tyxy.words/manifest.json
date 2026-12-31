@@ -1,0 +1,29 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.words",
+  "name": "单词本",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "高频英语单词卡片记忆、四选一测验与间隔重复复习",
+  "category": "教育",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "sys.storage"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "714ff16b45b702dd725ceeaa6f5be66d0917b61d51ca6e326c5a2c4df51721f4"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.netprobe",
+  "name": "网络探测",
+  "version": "1.2.0",
+  "versionCode": 3,
+  "author": "田园蜥蜴工作室",
+  "desc": "单条与批量 HTTP 探测：状态码、耗时、大小、响应头与响应体预览，支持历史记录与结果导出",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.net",
+    "cap.file_app",
+    "sys.storage",
+    "cap.clip_write",
+    "cap.vibrate"
+  ],
+  "suggest": [
+    "cap.net",
+    "sys.storage"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "fbae9e87a8efea394d3a18ea3b0efe96eee86826958a80cb9b993315d0456410"
+  }
+}

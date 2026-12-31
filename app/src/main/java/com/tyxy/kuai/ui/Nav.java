@@ -12,7 +12,7 @@ public class Nav extends LinearLayout {
         void onPick(int i);
     }
 
-    private final String[] labels = {"快程序", "权限", "安装", "我的"};
+    private final String[] labels = {"快程序", "权限", "安装", "设置"};
     private final int[] glyphs = {Glyph.HOME, Glyph.SHIELD, Glyph.BOX, Glyph.USER};
     private final Glyph[] icons = new Glyph[4];
     private final TextView[] texts = new TextView[4];

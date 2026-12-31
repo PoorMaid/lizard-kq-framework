@@ -1,0 +1,30 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.calc",
+  "name": "科学计算器",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "科学函数计算、角度弧度制、历史记录",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "sys.storage",
+    "cap.vibrate"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "2cf79a53db3f7b9677eac7364c8946e8594066744cb3021d099667918af955b9"
+  }
+}

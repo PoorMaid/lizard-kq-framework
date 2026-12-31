@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>天气</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">天气</div>
+        <div class="hd-sub" id="city">未选择城市</div>
+      </div>
+      <button class="kq-btn ghost sm" id="searchBtn">换城市</button>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div class="row search-row" id="search" style="display:none">
+      <input class="kq-input grow" id="q" placeholder="输入城市，如 清远 / 北京 / 广州" autocomplete="off">
+      <button class="kq-btn sm" id="doSearch">搜索</button>
+    </div>
+
+    <div class="card" id="now">
+      <div class="kq-empty">选择城市后加载天气</div>
+    </div>
+
+    <div class="day-list" id="days"></div>
+    <div class="kq-hint">数据来源 Open-Meteo，需要网络请求权限；预报仅供参考。</div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

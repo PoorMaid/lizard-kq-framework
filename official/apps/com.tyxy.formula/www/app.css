@@ -1,0 +1,112 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+select.kq-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+}
+
+.formula-expr {
+  margin-top: 6px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 17px;
+  color: #5ee6c8;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.field-row:last-child {
+  margin-bottom: 0;
+}
+
+.field-row .label {
+  flex: 0 0 110px;
+  font-size: 13px;
+  color: var(--mut, #8fa0b5);
+}
+
+.field-row .kq-input {
+  flex: 1;
+}
+
+.formula-result {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 800;
+  word-break: break-all;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chips .kq-chip {
+  flex: 0 0 auto;
+}
+
+.formula-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.formula-card {
+  background: var(--card, rgba(255,255,255,0.045));
+  border: 1px solid var(--line, rgba(255,255,255,0.09));
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.formula-card .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.formula-card .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.cat-tag {
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: 8px;
+}
+
+.formula-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.formula-card .expr {
+  margin-top: 6px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+.formula-card .desc {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--mut, #8fa0b5);
+}

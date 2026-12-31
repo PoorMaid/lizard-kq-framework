@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>文件管家</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <button class="icon-btn" id="btnBack" title="上一级">‹</button>
+      <div class="hd-mid">
+        <div class="hd-title" id="title">文件管家</div>
+        <div class="hd-sub" id="sub">共享存储</div>
+      </div>
+      <div class="hd-actions">
+        <button class="icon-btn" id="btnSel" title="多选">选</button>
+        <button class="icon-btn" id="btnMore" title="更多">⋯</button>
+      </div>
+    </div>
+    <div class="crumb" id="crumb"></div>
+  </header>
+  <main class="content" id="main"></main>
+  <div class="selbar" id="selbar">
+    <button class="sel-btn" id="selAll" type="button">全选</button>
+    <span class="sel-count" id="selCount">未选择</span>
+    <button class="sel-btn danger" id="selDel" type="button">删除</button>
+    <button class="sel-btn" id="selCopy" type="button">复制路径</button>
+    <button class="sel-btn" id="selOff" type="button">取消</button>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

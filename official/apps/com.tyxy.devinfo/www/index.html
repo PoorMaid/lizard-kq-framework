@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>设备信息</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">设备信息</div>
+        <div class="hd-sub">机型 · 系统 · 硬件 · 授权状态</div>
+      </div>
+      <button class="kq-btn ghost sm" id="refresh">刷新</button>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div class="stat-grid two">
+      <div class="card">
+        <div class="kq-hint">设备型号</div>
+        <div class="big" id="model">读取中…</div>
+      </div>
+      <div class="card">
+        <div class="kq-hint">系统版本</div>
+        <div class="big" id="os">—</div>
+      </div>
+    </div>
+
+    <div class="card" id="kvbox">
+      <div class="kq-empty">读取中…</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">快捷跳转系统设置</div>
+      <div class="setting-grid" id="settings"></div>
+    </div>
+
+    <button class="btn" id="copy">复制全部信息</button>
+    <div class="kq-hint">信息来自框架系统信息接口；跳转设置需要「打开系统设置」权限。</div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

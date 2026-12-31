@@ -1,0 +1,30 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.devinfo",
+  "name": "设备信息",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "机型、系统、CPU、内存与授权状态一页看全",
+  "category": "系统",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.sysinfo",
+    "cap.settings",
+    "cap.clip_write"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "7a881aa3b106becf98cda662a0047b66728b68165a30f05d5785acccce9b7d34"
+  }
+}

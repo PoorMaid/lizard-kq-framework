@@ -1,0 +1,30 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.water",
+  "name": "习惯打卡",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "自定义习惯打卡、连续天数、近七天进度图表",
+  "category": "效率",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "sys.storage",
+    "cap.vibrate"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "47fbbdf93d1133e3ead7d88db86d1bee6177be2889482fd004111c10bb659816"
+  }
+}

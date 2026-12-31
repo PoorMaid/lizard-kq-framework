@@ -29,7 +29,7 @@ public class SpecActivity extends KqAct {
         LinearLayout tabs = new LinearLayout(this);
         tabs.setPadding(T.dp(this, 16), 0, T.dp(this, 16), T.dp(this, 8));
         tab1 = tab("manifest 规范");
-        tab2 = tab("打包与示例");
+        tab2 = tab("打包与模板");
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, T.dp(this, 40), 1f);
         lp.rightMargin = T.dp(this, 8);
         tabs.addView(tab1, lp);

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>屏幕检测</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">屏幕检测</div>
+        <div class="hd-sub">纯色 · 灰阶 · 坏点 · 触控</div>
+      </div>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div class="card">
+      <div class="section-title">纯色满屏</div>
+      <div class="color-grid" id="colors"></div>
+      <div class="kq-hint">点色块进入全屏，点任意位置退出；用于检查亮点、暗斑和漏光。</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">灰阶过渡</div>
+      <div class="gray-bar" id="gray"></div>
+      <div class="kq-hint">观察每一格是否平滑、有无色带或断层。</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">触控测试</div>
+      <div class="kq-hint">划过格子会点亮，检查断触和边缘死角。</div>
+      <div class="touch-grid" id="touch"></div>
+      <button class="kq-btn ghost sm" id="clearTouch" style="margin-top:10px">重置</button>
+    </div>
+
+    <div class="card" id="res">
+      <div class="kq-empty">读取屏幕信息…</div>
+    </div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

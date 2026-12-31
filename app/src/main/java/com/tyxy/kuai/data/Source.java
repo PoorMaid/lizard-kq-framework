@@ -22,6 +22,7 @@ import java.util.List;
 public final class Source {
 
     public static final long MAX_BYTES = 2L * 1024 * 1024;
+    public static final String BUILTIN = "asset://official/index.json";
     public static final long STALE_MS = 6L * 3600 * 1000;
 
     public static class Entry {
@@ -36,6 +37,7 @@ public final class Source {
         public String category = "";
         public String author = "";
         public String from = "";
+        public boolean builtin;
         public final List<String> mirror = new ArrayList<>();
 
         public List<String> urls() {
@@ -76,6 +78,7 @@ public final class Source {
         public int count;
         public long at;
         public long fetched;
+        public boolean builtin;
         public final List<Entry> items = new ArrayList<>();
 
         public String label() {
@@ -100,6 +103,23 @@ public final class Source {
     private Source() {
     }
 
+    public static boolean builtin(String url) {
+        return url != null && url.startsWith("asset://");
+    }
+
+    public static List<String> all(Context c) {
+        List<String> out = new ArrayList<String>();
+        out.add(BUILTIN);
+        List<String> user = Reg.sources();
+        for (int i = 0; i < user.size(); i++) {
+            String u = user.get(i);
+            if (u != null && u.length() > 0 && !out.contains(u)) {
+                out.add(u);
+            }
+        }
+        return out;
+    }
+
     public static File dir(Context c) {
         File d = new File(c.getFilesDir(), "source");
         if (!d.exists()) {
@@ -114,12 +134,13 @@ public final class Source {
 
     public static State cached(Context c) {
         State st = new State();
-        List<String> urls = Reg.sources();
+        List<String> urls = all(c);
         for (int i = 0; i < urls.size(); i++) {
             Src s = new Src();
             s.url = urls.get(i);
+            s.builtin = builtin(s.url);
             try {
-                String json = read(cache(c, s.url));
+                String json = s.builtin ? fetch(s.url) : read(cache(c, s.url));
                 if (json == null || json.length() == 0) {
                     s.err = "尚未拉取";
                     st.failed++;
@@ -144,16 +165,20 @@ public final class Source {
 
     public static State refresh(Context c) {
         State st = new State();
-        List<String> urls = Reg.sources();
+        List<String> urls = all(c);
         long now = System.currentTimeMillis();
         for (int i = 0; i < urls.size(); i++) {
             Src s = new Src();
             s.url = urls.get(i);
+            s.builtin = builtin(s.url);
             File f = cache(c, s.url);
-            boolean fresh = f.isFile() && now - f.lastModified() < STALE_MS;
+            boolean fresh = !s.builtin && f.isFile() && now - f.lastModified() < STALE_MS;
             try {
                 String json;
-                if (fresh) {
+                if (s.builtin) {
+                    json = fetch(s.url);
+                    s.fetched = now;
+                } else if (fresh) {
                     json = read(f);
                 } else {
                     json = fetch(s.url);
@@ -166,7 +191,7 @@ public final class Source {
                     st.items.add(s.items.get(k));
                 }
             } catch (Throwable t) {
-                String cache = f.isFile() ? read(f) : null;
+                String cache = (!s.builtin && f.isFile()) ? read(f) : null;
                 s.err = t.getMessage() == null ? "拉取失败" : t.getMessage();
                 if (cache != null && cache.length() > 0) {
                     try {
@@ -229,6 +254,7 @@ public final class Source {
             e.category = it.optString("category", "");
             e.author = it.optString("author", "");
             e.from = s.url;
+            e.builtin = s.builtin;
             JSONArray m = it.optJSONArray("mirror");
             if (m != null) {
                 for (int k = 0; k < m.length(); k++) {
@@ -273,7 +299,7 @@ public final class Source {
         for (int i = 0; i < urls.size(); i++) {
             File f = null;
             try {
-                f = KqApp.app.installer.stageUrl(urls.get(i));
+                f = builtin(urls.get(i)) ? KqApp.app.installer.stageAsset(urls.get(i).substring("asset://".length())) : KqApp.app.installer.stageUrl(urls.get(i));
                 if (e.sha.length() > 0) {
                     String got = Hash.file(f);
                     if (!got.equalsIgnoreCase(e.sha)) {
@@ -299,6 +325,32 @@ public final class Source {
     }
 
     private static String fetch(String url) throws Exception {
+        if (builtin(url)) {
+            String path = url.substring("asset://".length());
+            InputStream in = null;
+            try {
+                in = KqApp.app.getAssets().open(path);
+                ByteArrayOutputStream os = new ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int n;
+                while ((n = in.read(b)) > 0) {
+                    os.write(b, 0, n);
+                    if (os.size() > MAX_BYTES) {
+                        throw new Exception("索引超过 2MB");
+                    }
+                }
+                return new String(os.toByteArray(), "UTF-8");
+            } catch (java.io.IOException e) {
+                throw new Exception("内置源缺失：" + path);
+            } finally {
+                try {
+                    if (in != null) {
+                        in.close();
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
             throw new Exception("只支持 http/https 来源");
         }

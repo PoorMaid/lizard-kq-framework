@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070c">
+<title>媒体库</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="hd">
+  <div class="logo">▶</div>
+  <div class="brand">
+    <b>媒体库</b>
+    <span id="sub">正在连接框架…</span>
+  </div>
+  <button class="icon-btn accent" id="btnScan" aria-label="扫描">⟳</button>
+  <button class="icon-btn" id="btnSet" aria-label="设置">⚙</button>
+</header>
+
+<div class="banner" id="banner">
+  <span id="bannerTxt"></span>
+  <button id="bannerBtn">知道了</button>
+</div>
+
+<div class="scanbar" id="scanbar">
+  <div class="track"><div class="fill" id="scanFill"></div></div>
+  <div class="txt" id="scanTxt"></div>
+</div>
+
+<nav class="tabs">
+  <div class="tab on" data-tab="media">媒体</div>
+  <div class="tab" data-tab="dir">目录</div>
+  <div class="tab" data-tab="find">检索</div>
+</nav>
+
+<section class="pane on" id="pane-media">
+  <div class="toolrow">
+    <div class="chips grow" id="kindChips">
+      <div class="chip on" data-kind="all">全部</div>
+      <div class="chip" data-kind="image">图片</div>
+      <div class="chip" data-kind="video">视频</div>
+      <div class="chip" data-kind="audio">音频</div>
+      <div class="chip" data-kind="fav">收藏</div>
+    </div>
+    <button class="toolbtn" id="btnSort">最新</button>
+  </div>
+  <div class="rowbar">
+    <div class="search">
+      <span style="color:#5c6a7e">⌕</span>
+      <input id="q" type="search" placeholder="按文件名筛选" autocomplete="off">
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="pane" id="pane-dir">
+  <div class="dirbar" id="crumbs"></div>
+  <div class="rowbar">
+    <div class="chip on" id="onlyMedia" style="flex:1;text-align:center">只看媒体</div>
+    <div class="chip" id="scanHere" style="flex:1;text-align:center">扫描此目录</div>
+  </div>
+  <div class="dirlist" id="dirlist"></div>
+</section>
+
+<section class="pane" id="pane-find">
+  <div class="toolrow">
+    <button class="toolbtn filt" id="btnFilters">筛选<i id="fBadge"></i></button>
+    <div class="search grow">
+      <span style="color:#5c6a7e">⌕</span>
+      <input id="fq" type="search" placeholder="文件名关键词，空格分隔" autocomplete="off">
+    </div>
+    <button class="toolbtn go" id="btnFind">检索</button>
+  </div>
+  <div class="resultsum" id="findSum"></div>
+  <div class="dirlist" id="findList"></div>
+</section>
+
+<div class="sheet" id="filters">
+  <div class="sheet-in"></div>
+</div>
+
+<div class="sheet" id="settings">
+  <div class="sheet-in" id="settingsIn"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

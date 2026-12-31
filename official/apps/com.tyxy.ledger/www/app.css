@@ -1,0 +1,160 @@
+.sum {
+  display: flex;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(150deg, rgba(55, 230, 208, 0.14), rgba(74, 168, 255, 0.06) 60%, rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(55, 230, 208, 0.2);
+}
+
+.sum-item {
+  flex: 1;
+}
+
+.sum-item + .sum-item {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  padding-left: 12px;
+}
+
+.sum-k {
+  color: #8b9bb4;
+  font-size: 11.5px;
+}
+
+.sum-v {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 3px;
+  letter-spacing: 0.3px;
+}
+
+.sum-v.small {
+  font-size: 15px;
+}
+
+.rec {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.rec:last-child {
+  border-bottom: 0;
+}
+
+.rec-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  margin-right: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.rec-mid {
+  flex: 1;
+  min-width: 0;
+}
+
+.rec-t {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-s {
+  color: #7e8ea6;
+  font-size: 11.5px;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-v {
+  font-size: 15px;
+  font-weight: 650;
+  margin-left: 8px;
+  flex: 0 0 auto;
+}
+
+.rec-v.out {
+  color: #e9f0fa;
+}
+
+.rec-v.in {
+  color: #37e6d0;
+}
+
+.day-hd {
+  display: flex;
+  justify-content: space-between;
+  margin: 16px 2px 4px;
+  color: #8b9bb4;
+  font-size: 12px;
+}
+
+.chart {
+  width: 100%;
+  height: 168px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 12px 6px 0;
+  color: #9fb0c7;
+  font-size: 12px;
+}
+
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  margin-right: 5px;
+  display: inline-block;
+}
+
+.budget {
+  margin-top: 8px;
+}
+
+.amount-line {
+  display: flex;
+  align-items: baseline;
+  padding: 10px 0 4px;
+}
+
+.amount-line b {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.amount-line span {
+  color: #8b9bb4;
+  font-size: 13px;
+  margin-left: 8px;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.quick button {
+  margin: 0 8px 8px 0;
+}

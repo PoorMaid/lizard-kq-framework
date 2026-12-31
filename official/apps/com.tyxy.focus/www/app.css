@@ -1,0 +1,192 @@
+.dial-wrap {
+  position: relative;
+  width: 250px;
+  height: 250px;
+  margin: 8px auto 4px;
+}
+
+.dial-wrap canvas {
+  width: 250px;
+  height: 250px;
+  display: block;
+}
+
+.dial-center {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 250px;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.dial-time {
+  font-size: 46px;
+  font-weight: 300;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dial-phase {
+  color: #9fb0c6;
+  font-size: 12.5px;
+  margin-top: 4px;
+}
+
+.dial-rounds {
+  color: #37e6d0;
+  font-size: 11.5px;
+  margin-top: 6px;
+  letter-spacing: 1px;
+}
+
+.ctrl {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 4px;
+}
+
+.ctrl .btn {
+  min-width: 108px;
+  margin: 0 5px;
+}
+
+.mode-tabs {
+  margin-top: 6px;
+}
+
+.preset {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 6px -4px 0;
+}
+
+.preset .kq-chip {
+  margin: 4px;
+}
+
+.sw-line {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.sw-line .mid {
+  flex: 1;
+  min-width: 0;
+}
+
+.sw-line .t {
+  font-size: 14px;
+}
+
+.sw-line .s {
+  color: #7e8ea6;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.sw-line .v {
+  color: #37e6d0;
+  font-size: 13px;
+  margin-right: 8px;
+}
+
+.sw {
+  width: 46px;
+  height: 27px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.sw::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #aebcd2;
+  transition: left 0.18s ease, background 0.18s ease;
+}
+
+.sw.on {
+  background: rgba(55, 230, 208, 0.28);
+  border-color: rgba(55, 230, 208, 0.6);
+}
+
+.sw.on::after {
+  left: 22px;
+  background: #37e6d0;
+}
+
+.sw-time {
+  font-size: 34px;
+  font-weight: 300;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  margin: 4px 0 2px;
+}
+
+.laps {
+  margin-top: 8px;
+}
+
+.lap-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lap-row .d {
+  color: #8b9bb4;
+}
+
+.stat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -5px;
+}
+
+.stat-cell {
+  width: 50%;
+  padding: 5px;
+  box-sizing: border-box;
+}
+
+.stat-in {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.stat-in .k {
+  color: #8b9bb4;
+  font-size: 11.5px;
+}
+
+.stat-in .v {
+  font-size: 23px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.stat-in .v small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #8b9bb4;
+  margin-left: 3px;
+}

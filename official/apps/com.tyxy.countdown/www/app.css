@@ -1,0 +1,73 @@
+.cd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cd-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card, rgba(255,255,255,0.045));
+  border: 1px solid var(--line, rgba(255,255,255,0.09));
+  border-radius: 18px;
+  padding: 14px 12px;
+}
+
+.cd-num {
+  text-align: center;
+  min-width: 74px;
+}
+
+.cd-num .big {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-num .unit {
+  font-size: 11px;
+  color: var(--mut, #8fa0b5);
+  margin-top: 3px;
+}
+
+.cd-mid {
+  flex: 1;
+  min-width: 0;
+}
+
+.cd-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cd-meta {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--mut, #8fa0b5);
+}
+
+.cd-kind {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: rgba(59, 227, 194, 0.14);
+  color: #5ee6c8;
+  font-size: 11px;
+}
+
+.edit-field {
+  margin-bottom: 10px;
+}
+
+.edit-field .kq-input {
+  width: 100%;
+}
+
+.type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}

@@ -1,0 +1,52 @@
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.row .grow {
+  flex: 1;
+}
+
+.mono,
+.term-out {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+select#via {
+  width: 104px;
+  flex: 0 0 104px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.term-out {
+  flex: 1;
+  min-height: 220px;
+  margin: 0;
+  padding: 12px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid var(--line, rgba(255,255,255,0.09));
+  border-radius: 16px;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #c9f7e8;
+  overflow-y: auto;
+}
+
+.chips {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chips .kq-chip {
+  flex: 0 0 auto;
+}

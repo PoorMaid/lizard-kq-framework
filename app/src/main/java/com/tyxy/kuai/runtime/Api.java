@@ -948,7 +948,7 @@ public class Api {
             want = total - off;
         }
         if (want > cap) {
-            throw new KqError("单次最多读 " + (cap / 1024 / 1024) + "MB，本次要读 " + (want / 1024 / 1024) + "MB：用 offset/length 分段读，或到「我的」打开解除单次读取上限");
+            throw new KqError("单次最多读 " + (cap / 1024 / 1024) + "MB，本次要读 " + (want / 1024 / 1024) + "MB：用 offset/length 分段读，或到「设置」打开解除单次读取上限");
         }
         int len = (int) Math.min(want, total - off);
         byte[] b = new byte[len];

@@ -1,0 +1,29 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.screen",
+  "name": "屏幕检测",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "纯色、灰阶、坏点与触控测试",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.screen",
+    "cap.vibrate"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "39f0f89cacf67374ea6efef231e9339d47080876932d3d872867666fc42a7e34"
+  }
+}

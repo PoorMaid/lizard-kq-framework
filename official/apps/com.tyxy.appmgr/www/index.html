@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>应用管理</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">应用管理</div>
+        <div class="hd-sub" id="cnt">读取中…</div>
+      </div>
+      <button class="kq-btn ghost sm" id="refresh">刷新</button>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <input class="kq-input" id="q" placeholder="搜索应用名或包名" autocomplete="off">
+    <div class="kq-seg" id="filter">
+      <button class="kq-seg-item on" data-f="all">全部</button>
+      <button class="kq-seg-item" data-f="user">第三方</button>
+      <button class="kq-seg-item" data-f="sys">系统</button>
+    </div>
+    <div class="app-list" id="list">
+      <div class="kq-empty">读取中…</div>
+    </div>
+    <div class="kq-hint">卸载 / 停止需要对应高危权限，操作会弹系统确认；系统应用请谨慎处理。</div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

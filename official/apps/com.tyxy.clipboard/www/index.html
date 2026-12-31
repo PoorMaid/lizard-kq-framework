@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>剪贴板</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div>
+        <div class="hd-title">剪贴板</div>
+        <div class="hd-sub" id="sub">等待第一条复制</div>
+      </div>
+      <div class="hd-actions">
+        <button class="icon-btn" id="btnSet" title="设置">⚙</button>
+        <button class="icon-btn" id="btnMore" title="更多">⋯</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;margin-top:10px">
+      <input class="kq-input" id="q" placeholder="搜内容" style="flex:1">
+      <button class="btn small" id="btnPaste" style="margin-left:8px;min-height:44px">读剪贴板</button>
+    </div>
+    <div id="chips" style="margin-top:10px;display:flex;flex-wrap:wrap"></div>
+  </header>
+  <main class="content" id="main"></main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

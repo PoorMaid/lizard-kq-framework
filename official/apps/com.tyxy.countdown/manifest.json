@@ -1,0 +1,29 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.countdown",
+  "name": "纪念日",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "生日、考试、假期等倒计时，支持周年重复提醒",
+  "category": "生活",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "sys.storage"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "3a6a41319711330d7808b50b0fdb08db96087fa159200c60ff0ccefdec8a025f"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.files",
+  "name": "文件管家",
+  "version": "1.2.0",
+  "versionCode": 3,
+  "author": "田园蜥蜴工作室",
+  "desc": "浏览共享存储、按类型排序与搜索，文本和图片直接预览，支持新建、重命名与受控删除",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "sys.storage",
+    "cap.file_delete",
+    "cap.clip_write",
+    "cap.vibrate"
+  ],
+  "suggest": [
+    "sys.storage",
+    "cap.file_delete"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "c21f48a250a0959e3cc5cef948f515bc4f6f9fa502c927373d28d2c89e260c6d"
+  }
+}

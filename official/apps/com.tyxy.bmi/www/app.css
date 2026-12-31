@@ -1,0 +1,104 @@
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.edit-field {
+  margin-bottom: 10px;
+}
+
+.edit-field .kq-input {
+  width: 100%;
+}
+
+.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+select.kq-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+}
+
+.bmi-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bmi-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 14px;
+}
+
+.bmi-num {
+  font-size: 36px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bmi-tag {
+  padding: 3px 12px;
+  border-radius: 10px;
+  background: rgba(59, 227, 194, 0.14);
+  color: #5ee6c8;
+  font-size: 12px;
+}
+
+.bmi-scale {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #4fd1ff 0%, #5ee6c8 35%, #ffc07a 65%, #ff8fa8 100%);
+}
+
+.bmi-scale i {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.advice {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.bmi-hist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hist-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card, rgba(255,255,255,0.045));
+  border: 1px solid var(--line, rgba(255,255,255,0.09));
+  border-radius: 14px;
+  padding: 11px 12px;
+}
+
+.hist-item .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.hist-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hist-meta {
+  font-size: 11px;
+  color: var(--mut, #8fa0b5);
+}

@@ -27,12 +27,12 @@ import java.io.File;
 public class SourceActivity extends KqAct {
 
     private static final String SAMPLE = "{\n"
-            + "  \"name\": \"示例应用源\",\n"
+            + "  \"name\": \"我的应用源\",\n"
             + "  \"updated\": \"2026-12-31\",\n"
             + "  \"items\": [\n"
             + "    {\n"
             + "      \"pkg\": \"com.example.demo\",\n"
-            + "      \"name\": \"示例程序\",\n"
+            + "      \"name\": \"程序名称\",\n"
             + "      \"version\": \"1.0.0\",\n"
             + "      \"vcode\": 1,\n"
             + "      \"size\": 184320,\n"
@@ -165,7 +165,7 @@ public class SourceActivity extends KqAct {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         if (state.sources.isEmpty()) {
-            v.addView(T.text(this, "还没有添加来源。框架不会访问任何服务器，只有手动添加的地址会在刷新时读取。", 10.5f, T.FAINT, false));
+            v.addView(T.text(this, "还没有可用来源。内置官方源随框架提供，离线也能浏览与安装。", 10.5f, T.FAINT, false));
         }
         for (int i = 0; i < state.sources.size(); i++) {
             final Source.Src s = state.sources.get(i);
@@ -178,9 +178,13 @@ public class SourceActivity extends KqAct {
             LinearLayout t1 = new LinearLayout(this);
             t1.setGravity(Gravity.CENTER_VERTICAL);
             t1.addView(T.text(this, s.label(), 13f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            if (s.builtin) {
+                t1.addView(U.chip(this, "内置", T.ACCENT2));
+                t1.addView(T.space(this, 6));
+            }
             t1.addView(U.chip(this, s.ok ? s.count + " 项" : "不可用", s.ok ? T.OK : T.DANGER));
             row.addView(t1);
-            row.addView(T.text(this, s.url, 9.5f, T.FAINT, false));
+            row.addView(T.text(this, s.builtin ? "随框架提供，无需联网，删除后不可恢复" : s.url, 9.5f, T.FAINT, false));
             if (s.err != null && s.err.length() > 0) {
                 row.addView(T.text(this, s.err, 10, T.WARN, false));
             } else if (s.updated != null && s.updated.length() > 0) {
@@ -195,14 +199,16 @@ public class SourceActivity extends KqAct {
                 }
             }), new LinearLayout.LayoutParams(T.dp(this, 92), -2));
             ops.addView(T.space(this, 8));
-            ops.addView(U.button(this, "删除", false, T.DANGER, new View.OnClickListener() {
-                @Override
-                public void onClick(View x) {
-                    Reg.removeSource(s.url);
-                    Source.cache(SourceActivity.this, s.url).delete();
-                    load(false);
-                }
-            }), new LinearLayout.LayoutParams(T.dp(this, 92), -2));
+            if (!s.builtin) {
+                ops.addView(U.button(this, "删除", false, T.DANGER, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View x) {
+                        Reg.removeSource(s.url);
+                        Source.cache(SourceActivity.this, s.url).delete();
+                        load(false);
+                    }
+                }), new LinearLayout.LayoutParams(T.dp(this, 92), -2));
+            }
             row.addView(ops);
             v.addView(row);
         }

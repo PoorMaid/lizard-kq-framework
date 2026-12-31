@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>科学计算器</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">科学计算器</div>
+        <div class="hd-sub" id="mode">角度制 DEG</div>
+      </div>
+      <div class="hd-actions">
+        <button class="icon-btn" id="histBtn" title="历史">史</button>
+      </div>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div class="calc-display">
+      <div class="calc-expr" id="expr"></div>
+      <div class="calc-disp" id="disp">0</div>
+    </div>
+    <div class="keys" id="keys"></div>
+    <div class="calc-hist" id="hist" style="display:none"></div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

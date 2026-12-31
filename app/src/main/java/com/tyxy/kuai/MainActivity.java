@@ -215,7 +215,7 @@ public class MainActivity extends KqAct {
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
         v.addView(T.text(this, "这一页加载失败了", 16, T.DANGER, true));
-        TextView sub = T.text(this, "框架没有退出，其他页面可以继续用。错误已经记录到「我的 - 崩溃记录」。", 11.5f, T.DIM, false);
+        TextView sub = T.text(this, "框架没有退出，其他页面可以继续用。错误已经记录到「设置 · 崩溃记录」。", 11.5f, T.DIM, false);
         sub.setPadding(0, T.dp(this, 6), 0, T.dp(this, 10));
         v.addView(sub);
         TextView tr = U.mono(this, trace(t), 10, T.FAINT);

@@ -1,0 +1,29 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.unit",
+  "name": "单位换算",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "长度、质量、面积、体积、温度、速度、数据、时间、货币换算",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.clip_write"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "20ef83b72d48e53cf4742c3f0541e7d2aa99a92dfb85dbfbd4fe86d6cc47ad59"
+  }
+}

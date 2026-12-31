@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>健康计算</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">健康计算</div>
+        <div class="hd-sub">BMI · 基础代谢 · 每日所需热量</div>
+      </div>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div class="card">
+      <div class="grid2">
+        <div class="edit-field">
+          <div class="kq-field-label">身高 cm</div>
+          <input class="kq-input mono" id="h" type="number" value="170">
+        </div>
+        <div class="edit-field">
+          <div class="kq-field-label">体重 kg</div>
+          <input class="kq-input mono" id="w" type="number" value="65">
+        </div>
+        <div class="edit-field">
+          <div class="kq-field-label">年龄</div>
+          <input class="kq-input mono" id="age" type="number" value="20">
+        </div>
+        <div class="edit-field">
+          <div class="kq-field-label">性别</div>
+          <select class="kq-input" id="sex">
+            <option value="m">男</option>
+            <option value="f">女</option>
+          </select>
+        </div>
+      </div>
+      <div class="edit-field">
+        <div class="kq-field-label">活动量</div>
+        <select class="kq-input" id="act"></select>
+      </div>
+      <button class="btn" id="calc">计算</button>
+    </div>
+
+    <div id="result" class="bmi-result" style="display:none">
+      <div class="card bmi-main">
+        <div class="bmi-num" id="bmi">0.0</div>
+        <div>
+          <span class="bmi-tag" id="bmiTag">正常</span>
+        </div>
+        <div class="bmi-scale"><i id="marker"></i></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-k">基础代谢</div><div class="stat-v" id="bmr">—</div></div>
+        <div class="stat"><div class="stat-k">每日总消耗</div><div class="stat-v" id="tdee">—</div></div>
+        <div class="stat"><div class="stat-k">建议饮水</div><div class="stat-v" id="water">—</div></div>
+        <div class="stat"><div class="stat-k">蛋白质</div><div class="stat-v" id="protein">—</div></div>
+      </div>
+      <div class="card advice" id="advice"></div>
+      <button class="btn ghost" id="save">保存本次记录</button>
+    </div>
+
+    <div class="section-title">历史记录</div>
+    <div id="history" class="bmi-hist"></div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

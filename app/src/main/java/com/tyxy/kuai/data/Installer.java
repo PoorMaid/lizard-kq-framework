@@ -349,6 +349,47 @@ public class Installer {
         return tmp;
     }
 
+    public File stageAsset(String path) throws Exception {
+        if (path == null || path.length() == 0) {
+            throw new Exception("内置程序路径为空");
+        }
+        File tmp = new File(Paths.tmp(c), "asset-" + System.currentTimeMillis() + ".kqpg");
+        InputStream in = null;
+        FileOutputStream os = null;
+        try {
+            in = c.getAssets().open(path);
+            os = new FileOutputStream(tmp);
+            byte[] b = new byte[32768];
+            long total = 0;
+            int n;
+            while ((n = in.read(b)) > 0) {
+                os.write(b, 0, n);
+                total += n;
+                if (total > 256L * 1024 * 1024) {
+                    throw new Exception("内置程序超过 256MB");
+                }
+            }
+            os.flush();
+            return tmp;
+        } catch (java.io.IOException e) {
+            tmp.delete();
+            throw new Exception("内置程序缺失：" + path);
+        } finally {
+            try {
+                if (os != null) {
+                    os.close();
+                }
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     public Preview preview(File zip) throws Exception {
         if (zip == null || !zip.exists()) {
             throw new Exception("安装包不存在");

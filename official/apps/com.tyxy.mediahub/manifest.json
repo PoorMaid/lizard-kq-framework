@@ -1,0 +1,39 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.mediahub",
+  "name": "媒体库",
+  "version": "1.5.0",
+  "versionCode": 6,
+  "author": "田园蜥蜴工作室",
+  "desc": "扫描共享存储建媒体索引，抽屉式筛选检索，缩略图与图片/视频/音频内置查看",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.vibrate",
+    "cap.clip_write",
+    "sys.storage",
+    "sys.wallpaper"
+  ],
+  "suggest": [
+    "cap.ui",
+    "cap.file_app",
+    "cap.vibrate",
+    "sys.storage",
+    "sys.wallpaper"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "c34f68f6b21f8ccca2ca64985a29e035d7652fbe12636e1ca6418548a78ed848"
+  }
+}

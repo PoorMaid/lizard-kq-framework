@@ -1,0 +1,27 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.hub",
+  "name": "合集中心",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "一屏看全已安装的快程序，点一下直接打开",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "2d6b4731be25e6c426a8dad4a95818ab937f565f585aa846a60e219a598ba1ea"
+  }
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>习惯打卡</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">习惯打卡</div>
+        <div class="hd-sub" id="weekSum">7 天共 0 次</div>
+      </div>
+      <div class="hd-actions">
+        <button class="icon-btn" id="btnAdd" title="新建习惯">＋</button>
+      </div>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div class="card">
+      <canvas id="chart" width="320" height="120"></canvas>
+    </div>
+    <div id="list" class="habit-list"></div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

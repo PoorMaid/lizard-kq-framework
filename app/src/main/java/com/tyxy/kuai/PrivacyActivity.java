@@ -38,21 +38,33 @@ public class PrivacyActivity extends KqAct {
         sv.addView(col, new ScrollView.LayoutParams(-1, -2));
         page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
         host.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        if (Reg.hasPpw() && !Reg.unlocked()) {
+        if (Reg.hasPpw() && !com.tyxy.kuai.data.Auth.ok(com.tyxy.kuai.data.Auth.PRIVACY)) {
             col.addView(T.text(this, "这一页需要隐私密码", 12, T.DIM, false));
             Lock.prompt(this, "隐私中心", "输入隐私密码后才能查看隐藏的程序", false, new Lock.Check() {
                 @Override
                 public boolean ok(String user, String pw) {
-                    return Reg.checkPpw(pw);
+                    boolean r = Reg.checkPpw(pw);
+                    if (r) {
+                        com.tyxy.kuai.data.Auth.pass(com.tyxy.kuai.data.Auth.PRIVACY);
+                    } else {
+                        com.tyxy.kuai.data.Auth.fail(com.tyxy.kuai.data.Auth.PRIVACY);
+                    }
+                    return r;
                 }
 
                 @Override
                 public String hint() {
-                    return "隐私密码不对";
+                    long lk = com.tyxy.kuai.data.Auth.lockedFor(com.tyxy.kuai.data.Auth.PRIVACY);
+                    if (lk > 0) {
+                        return com.tyxy.kuai.data.Auth.lockText(lk);
+                    }
+                    int n = com.tyxy.kuai.data.Auth.fails(com.tyxy.kuai.data.Auth.PRIVACY);
+                    return n > 0 ? "隐私密码不对，还可以试 " + (com.tyxy.kuai.data.Auth.MAX_FAIL - n) + " 次" : "隐私密码不对";
                 }
             }, new Lock.Ok() {
                 @Override
                 public void run() {
+                    com.tyxy.kuai.data.Auth.mark(com.tyxy.kuai.data.Auth.PRIVACY);
                     Reg.unlock();
                     build();
                 }

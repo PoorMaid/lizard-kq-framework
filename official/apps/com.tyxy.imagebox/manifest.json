@@ -1,0 +1,31 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.imagebox",
+  "name": "图片工坊",
+  "version": "1.2.0",
+  "versionCode": 3,
+  "author": "田园蜥蜴工作室",
+  "desc": "浏览本地图片，旋转裁剪调色加水印，批量压缩导出",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.file_app",
+    "sys.storage",
+    "cap.vibrate"
+  ],
+  "suggest": [],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "2d56f6d08bd41c9689e80af6e9cbe25ae68ea89bb3f73ef77d83451f16ecea15"
+  }
+}

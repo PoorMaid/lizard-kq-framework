@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
+import com.tyxy.kuai.data.Auth;
 import com.tyxy.kuai.data.Reg;
 import com.tyxy.kuai.data.Spec;
 import com.tyxy.kuai.runtime.NativeProgramActivity;
@@ -44,16 +45,32 @@ public class ProgramRouterActivity extends Activity {
                 return;
             }
             arg = getIntent().getStringExtra("arg");
-            if (spec.ui && Reg.hasAcc(spec.id)) {
+            if (spec.ui && !Auth.ok(spec.id) && Auth.lockedFor(spec.id) > 0) {
+                tip(Auth.lockText(Auth.lockedFor(spec.id)));
+                finish();
+                return;
+            }
+            if (spec.ui && !Auth.ok(spec.id) && Reg.hasAcc(spec.id)) {
                 Lock.prompt(this, "登录「" + spec.name + "」", "该快程序需要账号和密码才能进入", true, new Lock.Check() {
                     @Override
                     public boolean ok(String user, String pw) {
-                        return Reg.checkAcc(spec.id, user, pw);
+                        boolean r = Reg.checkAcc(spec.id, user, pw);
+                        if (r) {
+                            Auth.pass(spec.id);
+                        } else {
+                            Auth.fail(spec.id);
+                        }
+                        return r;
                     }
 
                     @Override
                     public String hint() {
-                        return "账号或密码不对，再试一次";
+                        long lock = Auth.lockedFor(spec.id);
+                        if (lock > 0) {
+                            return Auth.lockText(lock);
+                        }
+                        int n = Auth.fails(spec.id);
+                        return n > 0 ? "账号或密码不对，还可以试 " + (Auth.MAX_FAIL - n) + " 次" : "账号或密码不对，再试一次";
                     }
                 }, new Lock.Ok() {
                     @Override
@@ -76,16 +93,27 @@ public class ProgramRouterActivity extends Activity {
     }
 
     private void gatePw() {
-        if (spec.ui && Reg.hasPw(spec.id)) {
+        if (spec.ui && !Auth.ok(spec.id) && Reg.hasPw(spec.id)) {
             Lock.prompt(this, "进入「" + spec.name + "」", "这是该快程序的进入密码", false, new Lock.Check() {
                 @Override
                 public boolean ok(String user, String pw) {
-                    return Reg.checkPw(spec.id, pw);
+                    boolean r = Reg.checkPw(spec.id, pw);
+                    if (r) {
+                        Auth.pass(spec.id);
+                    } else {
+                        Auth.fail(spec.id);
+                    }
+                    return r;
                 }
 
                 @Override
                 public String hint() {
-                    return "密码不对，再试一次";
+                    long lock = Auth.lockedFor(spec.id);
+                    if (lock > 0) {
+                        return Auth.lockText(lock);
+                    }
+                    int n = Auth.fails(spec.id);
+                    return n > 0 ? "密码不对，还可以试 " + (Auth.MAX_FAIL - n) + " 次" : "密码不对，再试一次";
                 }
             }, new Lock.Ok() {
                 @Override
@@ -105,6 +133,9 @@ public class ProgramRouterActivity extends Activity {
 
     private void open() {
         try {
+            if (spec.ui && (Reg.hasAcc(spec.id) || Reg.hasPw(spec.id))) {
+                Auth.mark(spec.id);
+            }
             KqApp.app.db.touch(spec.id, System.currentTimeMillis());
             if (!getIntent().getBooleanExtra("_kqLink", false)) {
                 com.tyxy.kuai.runtime.KqArg.set(spec.id, arg == null ? "" : arg, "", "");

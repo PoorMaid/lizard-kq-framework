@@ -1,0 +1,32 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.devkit",
+  "name": "开发者工具箱",
+  "version": "1.2.0",
+  "versionCode": 3,
+  "author": "田园蜥蜴工作室",
+  "desc": "Base64、URL、JSON、SHA-256、时间戳、UUID、颜色、正则与文本统计，全部本地离线计算",
+  "category": "工具",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.clip_write",
+    "cap.vibrate"
+  ],
+  "suggest": [
+    "cap.clip_write"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "c5e57fd28ced2a8692e0e6c500edafd56ed997eb9170d652d5353624774b405f"
+  }
+}

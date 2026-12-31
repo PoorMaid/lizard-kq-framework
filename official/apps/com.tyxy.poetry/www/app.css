@@ -1,0 +1,74 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+select.kq-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+}
+
+.poem-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.poem-body {
+  margin: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.9;
+  font-size: 16px;
+}
+
+.poem-body div {
+  white-space: pre-wrap;
+}
+
+.hideline {
+  filter: blur(6px);
+  cursor: pointer;
+}
+
+.poem-note {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line, rgba(255,255,255,0.09));
+  font-size: 12px;
+  color: var(--mut, #8fa0b5);
+  line-height: 1.7;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+.row .kq-btn {
+  flex: 1;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+.toolbar .kq-btn {
+  flex: 1;
+}
+
+#score {
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.score-line {
+  margin-top: 8px;
+  line-height: 1.9;
+  font-size: 13px;
+  word-break: break-all;
+}

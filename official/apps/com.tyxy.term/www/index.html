@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>终端</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">终端</div>
+        <div class="hd-sub" id="status">就绪 · 应用身份</div>
+      </div>
+      <button class="kq-btn ghost sm" id="clear">清屏</button>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div class="card">
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <pre id="out" class="term-out"></pre>
+
+    <div class="row">
+      <select id="via" class="kq-input">
+        <option value="auto">auto</option>
+        <option value="app">app</option>
+        <option value="shizuku">shizuku</option>
+        <option value="root">root</option>
+      </select>
+      <input class="kq-input mono grow" id="cmd" placeholder="输入命令，如 getprop ro.product.model" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="kq-btn" id="run">执行</button>
+    </div>
+    <div class="row">
+      <button class="kq-btn ghost sm" id="prev">↑ 上一条</button>
+      <button class="kq-btn ghost sm" id="copy">复制输出</button>
+      <span class="kq-hint grow" id="meta"></span>
+    </div>
+    <div class="kq-hint">可用身份：auto（自动挑最高权限）/ app / shizuku / root。命令权限需在权限中心授予。</div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>理科公式</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">理科公式</div>
+        <div class="hd-sub">物理 · 化学 · 数学，能查也能算</div>
+      </div>
+    </div>
+    <div class="kq-seg" id="tabs">
+      <button class="kq-seg-item on" data-t="calc">代入计算</button>
+      <button class="kq-seg-item" data-t="sheet">公式速查</button>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div id="calcPane" class="panel">
+      <select class="kq-input" id="pick"></select>
+      <div class="card">
+        <div class="kq-hint" id="fdesc">选择一个公式</div>
+        <div class="formula-expr" id="fexpr"></div>
+      </div>
+      <div class="card" id="fields"></div>
+      <button class="btn" id="go">计算</button>
+      <div class="card" id="result" style="display:none">
+        <div class="kq-hint">结果</div>
+        <div class="formula-result" id="rval">—</div>
+        <div class="kq-hint" id="rnote" style="margin-top:6px"></div>
+        <button class="kq-btn ghost sm" id="copyRes" style="margin-top:9px">复制结果</button>
+      </div>
+    </div>
+    <div id="sheetPane" class="panel" style="display:none">
+      <div class="chips" id="cats"></div>
+      <div id="cards" class="formula-list"></div>
+    </div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

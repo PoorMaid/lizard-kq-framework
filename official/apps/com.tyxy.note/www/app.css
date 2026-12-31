@@ -1,0 +1,90 @@
+.search-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.search-row .kq-input {
+  flex: 1;
+}
+
+.note-card {
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.note-card .note-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.note-card .note-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-card .note-time {
+  flex: 0 0 auto;
+  color: var(--mut, #8fa0b5);
+  font-size: 11px;
+}
+
+.note-card .note-body {
+  margin-top: 6px;
+  color: var(--dim, #b7c4d4);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 68px;
+  overflow: hidden;
+}
+
+.note-tags {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.note-tag {
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: rgba(59, 227, 194, 0.14);
+  color: #5ee6c8;
+  font-size: 11px;
+}
+
+.edit-field {
+  margin-bottom: 10px;
+}
+
+.edit-field .kq-input {
+  width: 100%;
+}
+
+.edit-field textarea.kq-input.area {
+  min-height: 180px;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.edit-actions .btn {
+  flex: 1;
+}
+
+.edit-saved {
+  margin-top: 8px;
+  color: var(--mut, #8fa0b5);
+  font-size: 11px;
+}

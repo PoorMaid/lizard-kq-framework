@@ -61,7 +61,7 @@ public class TunnelService extends VpnService {
 
     public static JSONObject open(Context c, JSONObject a) throws Exception {
         if (VpnService.prepare(c) != null) {
-            throw new KqError("需要先在「我的 - VPN 隧道授权」中允许框架创建 VPN");
+            throw new KqError("需要先在「设置 · VPN 隧道授权」中允许框架创建 VPN");
         }
         if (tun != null && tun.getFd() >= 0) {
             JSONObject o = status();

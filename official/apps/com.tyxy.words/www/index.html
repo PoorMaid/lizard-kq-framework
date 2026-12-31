@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>单词本</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">单词本</div>
+        <div class="hd-sub" id="sub">加载中…</div>
+      </div>
+      <button class="kq-btn ghost sm" id="reset">重置进度</button>
+    </div>
+    <div class="kq-seg" id="modes">
+      <button class="kq-seg-item on" data-m="card">记忆卡</button>
+      <button class="kq-seg-item" data-m="quiz">选择测验</button>
+      <button class="kq-seg-item" data-m="list">全部单词</button>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <div id="cardPane" class="panel">
+      <div class="card word-card" id="card">
+        <div class="word" id="word">—</div>
+        <div class="kq-hint" id="phon"></div>
+        <div class="meaning" id="meaning">点击卡片查看释义</div>
+        <div class="example" id="example"></div>
+      </div>
+      <div class="row">
+        <button class="kq-btn ghost grow" id="unknown">不认识</button>
+        <button class="kq-btn grow" id="known">认识</button>
+      </div>
+      <div class="row">
+        <span class="kq-hint grow" id="pos">1 / 1</span>
+        <button class="kq-btn ghost sm" id="prevw">上一个</button>
+        <button class="kq-btn ghost sm" id="nextw">下一个</button>
+      </div>
+      <div class="kq-hint">「认识」会把复习时间往后推，不认识的明天再来。</div>
+    </div>
+
+    <div id="quizPane" class="panel" style="display:none">
+      <div class="card" style="text-align:center;padding:22px 14px">
+        <div class="word" id="qword">—</div>
+        <div class="kq-hint" id="qpos" style="margin-top:6px"></div>
+      </div>
+      <div class="col" id="options"></div>
+      <div class="kq-hint" id="qres"></div>
+    </div>
+
+    <div id="listPane" class="panel" style="display:none">
+      <input class="kq-input" id="filter" placeholder="搜索英文或中文…">
+      <div class="word-list" id="allwords"></div>
+    </div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

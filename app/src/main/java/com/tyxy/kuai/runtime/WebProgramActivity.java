@@ -48,6 +48,7 @@ public class WebProgramActivity extends KqAct {
     private Spec spec;
     private WebView web;
     private TextView errBar;
+    private boolean recoverShown;
     private Runnable errHide;
     private Bridge bridge;
     private ProgressBar bar;
@@ -322,7 +323,7 @@ public class WebProgramActivity extends KqAct {
         if (box == null) {
             return;
         }
-        String pkg = spec == null ? "" : spec.id;
+        final String pkg = spec == null ? "" : spec.id;
         Logs.write(Logs.ERROR, Logs.S_WEB, pkg, "页面不可用：" + msg);
         dead = true;
         hideFail();
@@ -336,9 +337,23 @@ public class WebProgramActivity extends KqAct {
         if (bar != null) {
             bar.setVisibility(View.GONE);
         }
+        if (spec != null && !recoverShown) {
+            int n = com.tyxy.kuai.data.Recover.fail(pkg);
+            if (com.tyxy.kuai.data.Recover.shouldPrompt(pkg, n)) {
+                recoverShown = true;
+                com.tyxy.kuai.data.Recover.prompt(this, spec, new Runnable() {
+                    @Override
+                    public void run() {
+                        recoverShown = false;
+                        retry();
+                    }
+                });
+            }
+        }
     }
 
     private void retry() {
+        recoverShown = false;
         hideFail();
         if (dead) {
             dead = false;
@@ -413,6 +428,9 @@ public class WebProgramActivity extends KqAct {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+                if (!dead && spec != null) {
+                    com.tyxy.kuai.data.Recover.ok(spec.id);
+                }
                 revives = 0;
                 dead = false;
                 try {

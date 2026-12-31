@@ -134,6 +134,7 @@ public class NativeProgramActivity extends KqAct {
                             });
                             View v = p.onCreate(NativeProgramActivity.this, ctx);
                             prog = p;
+                            com.tyxy.kuai.data.Recover.ok(spec.id);
                             if (v == null) {
                                 box.addView(errView("入口类 onCreate 返回了空视图"));
                             } else {
@@ -142,6 +143,15 @@ public class NativeProgramActivity extends KqAct {
                         } catch (Throwable t) {
                             KqApp.crash(t, "原生快程序 onCreate");
                             box.addView(errView(t.getClass().getSimpleName() + "：" + t.getMessage()));
+                            int n = com.tyxy.kuai.data.Recover.fail(spec.id);
+                            if (com.tyxy.kuai.data.Recover.shouldPrompt(spec.id, n)) {
+                                com.tyxy.kuai.data.Recover.prompt(NativeProgramActivity.this, spec, new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        recreate();
+                                    }
+                                });
+                            }
                         }
                     }
                 });

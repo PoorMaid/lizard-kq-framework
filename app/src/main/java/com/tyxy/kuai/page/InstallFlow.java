@@ -143,7 +143,7 @@ public final class InstallFlow {
         if (pv.sig != null) {
             sb.append("签名  ").append(pv.sig.label()).append('\n');
         }
-        sb.append(pv.update ? "状态  覆盖升级已安装的版本\n" : "状态  全新安装\n");
+        sb.append(pv.update ? "状态  覆盖升级已安装的版本（程序本体替换，数据保留）\n" : "状态  全新安装\n");
         if (!pv.spec.desc.isEmpty()) {
             sb.append("简介  ").append(pv.spec.desc).append('\n');
         }
@@ -252,7 +252,7 @@ public final class InstallFlow {
                 final List<String> warns = new ArrayList<>();
                 try {
                     Installer.Result r = KqApp.app.installer.install(f, replace);
-                    msg = (r.update ? "已更新 " : "已安装 ") + r.spec.name + "\n请到权限中心按需开启权限";
+                    msg = (r.update ? "已更新 " : "已安装 ") + r.spec.name + (r.update ? "\n程序本体已替换，原有数据保留" : "\n请到权限中心按需开启权限");
                     if (r.warn != null) {
                         warns.addAll(r.warn);
                     }

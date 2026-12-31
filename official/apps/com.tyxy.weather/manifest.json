@@ -1,0 +1,30 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.weather",
+  "name": "天气",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "author": "田园蜥蜴工作室",
+  "desc": "实时天气与 7 天预报，城市可搜索并记住",
+  "category": "生活",
+  "icon": "res/icon.png",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui",
+    "cap.net",
+    "cap.file_app",
+    "sys.storage"
+  ],
+  "minHost": 1,
+  "sig": {
+    "v": 1,
+    "key": "kq1",
+    "h": "e7ecd75d52a136a702e2f07631b2c70ca92801cc9cb17c9211ccfd2d7ce2aa02"
+  }
+}

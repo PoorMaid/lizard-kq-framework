@@ -1,0 +1,104 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mono {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.opt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.opt-row .kq-input {
+  flex: 1;
+}
+
+.opt-row .label {
+  flex: 0 0 64px;
+  color: var(--mut, #8fa0b5);
+  font-size: 13px;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.check-grid label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.range-row .val {
+  min-width: 34px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  flex: 1;
+}
+
+.result-card {
+  text-align: center;
+  padding: 18px 14px;
+}
+
+.pw-out {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 19px;
+  word-break: break-all;
+  line-height: 1.6;
+}
+
+.num-out {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 17px;
+  line-height: 1.9;
+  word-break: break-all;
+}
+
+.big-result {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.dice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dice-card {
+  text-align: center;
+  padding: 20px 10px;
+}
+
+.dice-icon {
+  font-size: 52px;
+  line-height: 1;
+}
+
+.dice-card .btn {
+  margin-top: 10px;
+}
+
+textarea.kq-input.area {
+  min-height: 120px;
+}

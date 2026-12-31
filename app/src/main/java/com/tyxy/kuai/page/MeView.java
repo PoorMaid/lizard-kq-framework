@@ -418,11 +418,19 @@ public class MeView extends P {
             }
         }));
         v.addView(T.hline(act, 0));
-        int srcN = com.tyxy.kuai.data.Reg.sources().size();
-        v.addView(row("应用源", (srcN > 0 ? srcN + " 个来源" : "未添加来源") + " · 索引比对版本、校验指纹后再预检安装", new View.OnClickListener() {
+        int srcN = com.tyxy.kuai.data.Source.all(act).size();
+        int selfN = com.tyxy.kuai.data.Reg.sources().size();
+        v.addView(row("应用源与官方程序集", srcN + " 个来源（内置 " + (srcN - selfN) + " · 自建 " + selfN + "）· 索引比对版本、校验指纹后再预检安装", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 act.startActivity(new android.content.Intent(act, com.tyxy.kuai.SourceActivity.class));
+            }
+        }));
+        v.addView(T.hline(act, 0));
+        v.addView(row("解锁有效期", "进入密码与账号验证通过后 " + com.tyxy.kuai.data.Auth.window() + " 分钟内不再重复输入", new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                pickAuthWindow();
             }
         }));
         v.addView(T.hline(act, 0));
@@ -516,7 +524,7 @@ public class MeView extends P {
     }
 
     private void selfTest() {
-        String[] name = {"快程序", "权限", "安装", "我的"};
+        String[] name = {"快程序", "权限", "安装", "设置"};
         StringBuilder sb = new StringBuilder();
         sb.append("版本 ").append(KqApp.VERSION).append("\n");
         sb.append("权限项 ").append(Catalog.count()).append(" 条\n");
@@ -567,6 +575,26 @@ public class MeView extends P {
         });
         l.addView(sw);
         return l;
+    }
+
+    private void pickAuthWindow() {
+        final int[] mins = {5, 15, 30, 60};
+        String[] txt = new String[mins.length];
+        int cur = com.tyxy.kuai.data.Auth.window();
+        for (int i = 0; i < mins.length; i++) {
+            txt[i] = mins[i] + " 分钟" + (mins[i] == cur ? "（当前）" : "");
+        }
+        new android.app.AlertDialog.Builder(act)
+                .setTitle("解锁有效期")
+                .setItems(txt, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        com.tyxy.kuai.data.Auth.setWindow(mins[w]);
+                        refresh();
+                        act.toast("已设为 " + mins[w] + " 分钟");
+                    }
+                })
+                .show();
     }
 
     private View row(String title, String sub, View.OnClickListener l) {

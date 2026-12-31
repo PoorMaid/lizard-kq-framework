@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>古诗文背诵</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title">古诗文背诵</div>
+        <div class="hd-sub" id="sub">加载中…</div>
+      </div>
+    </div>
+    <div class="kq-seg" id="modes">
+      <button class="kq-seg-item on" data-m="read">阅读</button>
+      <button class="kq-seg-item" data-m="hide">遮罩</button>
+      <button class="kq-seg-item" data-m="write">默写</button>
+    </div>
+  </header>
+  <main class="content" id="main">
+    <select class="kq-input" id="sel"></select>
+    <div class="card">
+      <div class="poem-title" id="ptitle"></div>
+      <div class="kq-hint" id="pmeta"></div>
+      <div class="poem-body" id="body"></div>
+      <div class="poem-note" id="pnote"></div>
+    </div>
+    <div id="writeBox" class="panel" style="display:none">
+      <textarea class="kq-input area" id="input" rows="5" placeholder="凭记忆默写，写完点检查…"></textarea>
+      <div class="row">
+        <button class="kq-btn ghost" id="hintBtn">给首句</button>
+        <button class="kq-btn" id="check">检查</button>
+      </div>
+      <div id="score"></div>
+    </div>
+    <div class="toolbar">
+      <button class="kq-btn ghost" id="prev">‹ 上一首</button>
+      <button class="kq-btn ghost" id="rand">随机</button>
+      <button class="kq-btn ghost" id="next">下一首 ›</button>
+    </div>
+    <button class="btn" id="done">标记已背</button>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>网络探测</title>
+<link rel="stylesheet" href="js/kit/kit.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="hd">
+    <div class="hd-top">
+      <div class="hd-mid">
+        <div class="hd-title" id="title">网络探测</div>
+        <div class="hd-sub" id="sub">检查站点可达性与响应</div>
+      </div>
+      <div class="hd-actions">
+        <button class="icon-btn" id="btnMore" title="更多">⋯</button>
+      </div>
+    </div>
+    <div class="kq-seg" id="tabs" style="margin-top:10px">
+      <button class="kq-seg-item on" data-tab="one">单条</button>
+      <button class="kq-seg-item" data-tab="batch">批量</button>
+      <button class="kq-seg-item" data-tab="history">历史</button>
+    </div>
+  </header>
+  <main class="content" id="main"></main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -43,13 +43,13 @@ public class StoreView extends P {
     @Override
     protected void render() {
         col.removeAllViews();
+        col.addView(officialCard());
+        col.addView(T.space(act, 9));
+        col.addView(U.section(act, "从文件安装"));
         col.addView(importCard());
         col.addView(T.space(act, 9));
         col.addView(U.section(act, "安装说明"));
         col.addView(helpCard());
-        col.addView(T.space(act, 9));
-        col.addView(U.section(act, "示例程序"));
-        col.addView(exampleCard());
         col.addView(T.space(act, 9));
         col.addView(U.section(act, "开发者"));
         col.addView(devCard());
@@ -95,12 +95,12 @@ public class StoreView extends P {
         c.bg = g;
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        TextView t = T.text(act, "安装程序", 16, T.TEXT, true);
+        TextView t = T.text(act, "选择文件安装", 16, T.TEXT, true);
         v.addView(t);
-        TextView s = T.text(act, "选择 .kqpg 快程序安装包即可安装；压缩包内含多个程序时识别为应用集，可勾选后批量安装。", 11.5f, T.DIM, false);
+        TextView s = T.text(act, "支持单个 .kqpg 程序包，也支持内含多个程序包的 zip 应用集；应用集会列出全部程序，可勾选后批量安装。", 11.5f, T.DIM, false);
         s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
         v.addView(s);
-        v.addView(U.button(act, "选择安装包", true, T.ACCENT, new View.OnClickListener() {
+        v.addView(U.button(act, "选择程序包或应用集", true, T.ACCENT, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 pick();
@@ -114,14 +114,73 @@ public class StoreView extends P {
             }
         }));
         v.addView(T.space(act, 8));
-        int n = com.tyxy.kuai.data.Reg.sources().size();
-        v.addView(U.button(act, n > 0 ? "应用源（" + n + " 个来源）" : "应用源", false, T.ACCENT2, new View.OnClickListener() {
+        int n = com.tyxy.kuai.data.Source.all(act).size();
+        v.addView(U.button(act, n > 0 ? "应用源管理（" + n + " 个来源）" : "应用源管理", false, T.ACCENT2, new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 try {
                     act.startActivity(new Intent(act, com.tyxy.kuai.SourceActivity.class));
                 } catch (Throwable t) {
                     act.toast("无法打开应用源：" + t.getMessage());
+                }
+            }
+        }));
+        c.addView(v);
+        return c;
+    }
+
+    private View officialCard() {
+        Card c = new Card(act, 22, 16);
+        c.noPress();
+        LinearLayout v = new LinearLayout(act);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(act, "官方程序集", 15, T.TEXT, true));
+        int total = 0;
+        int up = 0;
+        StringBuilder names = new StringBuilder();
+        try {
+            com.tyxy.kuai.data.Source.State st = com.tyxy.kuai.data.Source.cached(act);
+            for (int i = 0; i < st.items.size(); i++) {
+                com.tyxy.kuai.data.Source.Entry e = st.items.get(i);
+                if (!e.builtin) {
+                    continue;
+                }
+                total++;
+                String s2 = com.tyxy.kuai.data.Source.status(e);
+                if (s2.startsWith("可更新")) {
+                    up++;
+                }
+                if (names.length() < 40) {
+                    if (names.length() > 0) {
+                        names.append(" · ");
+                    }
+                    names.append(e.name);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        String sub = total == 0
+                ? "内置源随框架提供，无需联网即可浏览与安装官方程序。"
+                : (up > 0
+                ? "内置 " + total + " 款官方程序，其中 " + up + " 款可更新；离线也能安装。"
+                : "内置 " + total + " 款官方程序，离线也能安装，随框架升级同步更新。");
+        TextView s = T.text(act, sub, 11.5f, T.DIM, false);
+        s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 4));
+        v.addView(s);
+        if (names.length() > 0) {
+            TextView nl = T.text(act, names.toString() + (total > 4 ? " 等" : ""), 10.2f, T.FAINT, false);
+            nl.setPadding(0, 0, 0, T.dp(act, 12));
+            v.addView(nl);
+        } else {
+            v.addView(T.space(act, 10));
+        }
+        v.addView(U.button(act, "浏览与安装", true, T.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                try {
+                    act.startActivity(new Intent(act, com.tyxy.kuai.SourceActivity.class));
+                } catch (Throwable t) {
+                    act.toast("无法打开程序集：" + t.getMessage());
                 }
             }
         }));
@@ -283,31 +342,12 @@ public class StoreView extends P {
         });
     }
 
-    private View exampleCard() {
-        Card c = new Card(act, 22, 16);
-        c.noPress();
-        LinearLayout v = new LinearLayout(act);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(T.text(act, "示例程序集", 15, T.TEXT, true));
-        TextView s = T.text(act, "随安装包提供六个示例快程序：系统信息、终端、文件管理、应用管理、笔记、浏览器。可逐个选择程序包安装，也可选择应用集压缩包后勾选批量安装；已安装的程序在框架升级后继续保留。", 11.5f, T.DIM, false);
-        s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 14));
-        v.addView(s);
-        v.addView(U.button(act, "选择程序包或应用集", false, T.ACCENT, new View.OnClickListener() {
-            @Override
-            public void onClick(View x) {
-                pick();
-            }
-        }));
-        c.addView(v);
-        return c;
-    }
-
     private View devCard() {
         Card c = new Card(act, 22, 6);
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.addView(row("导出完整开发套件", "导出到指定目录，含教程、模板、示例与 SDK", new View.OnClickListener() {
+        v.addView(row("导出完整开发套件", "导出到指定目录，含教程、接口参考、模板工程与 SDK", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
                 pickTree();
