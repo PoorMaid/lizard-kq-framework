@@ -374,7 +374,7 @@ public class PermView extends P {
             LinearLayout mid = new LinearLayout(act);
             mid.setOrientation(LinearLayout.VERTICAL);
             mid.addView(T.one(T.text(act, d.name, 13, T.TEXT, false)));
-            TextView sub = T.text(act, d.key, 9.5f, T.FAINT, false);
+            TextView sub = T.text(act, d.key, 10.2f, T.FAINT, false);
             sub.setPadding(0, T.dp(act, 2), 0, 0);
             mid.addView(sub);
             row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));

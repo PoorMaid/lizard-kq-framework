@@ -67,7 +67,7 @@ public class DetailActivity extends KqAct {
             LinearLayout v = new LinearLayout(this);
             v.setOrientation(LinearLayout.VERTICAL);
             v.addView(T.text(this, "这一页没能画出来", 15, T.DANGER, true));
-            v.addView(U.mono(this, MainActivity.trace(t), 9.5f, T.FAINT));
+            v.addView(U.mono(this, MainActivity.trace(t), 10.2f, T.FAINT));
             v.addView(T.space(this, 10));
             v.addView(U.button(this, "重试", true, T.ACCENT, new View.OnClickListener() {
                 @Override
@@ -148,7 +148,7 @@ public class DetailActivity extends KqAct {
         wrap.setOrientation(LinearLayout.VERTICAL);
         com.tyxy.kuai.core.Vw.add(wrap, h);
         wrap.addView(desc);
-        TextView meta = T.text(this, spec.id + "  ·  " + (spec.size / 1024) + " KB  ·  SHA256 " + (spec.sha.length() > 16 ? spec.sha.substring(0, 16) : spec.sha) + "…", 9.5f, T.FAINT, false);
+        TextView meta = T.text(this, spec.id + "  ·  " + (spec.size / 1024) + " KB  ·  SHA256 " + (spec.sha.length() > 16 ? spec.sha.substring(0, 16) : spec.sha) + "…", 10.2f, T.FAINT, false);
         meta.setPadding(0, T.dp(this, 8), 0, 0);
         wrap.addView(meta);
         com.tyxy.kuai.core.Vw.add(c, wrap);
@@ -965,7 +965,7 @@ public class DetailActivity extends KqAct {
             for (String l : ls) {
                 String[] p = l.split("\\|", -1);
                 v.addView(T.text(this, (p.length > 3 ? p[3] : "") + "  " + (p.length > 2 ? p[2] : ""), 11.5f, T.TEXT, false));
-                TextView d = U.mono(this, p.length > 4 ? p[4] : "", 9.5f, T.FAINT);
+                TextView d = U.mono(this, p.length > 4 ? p[4] : "", 10.2f, T.FAINT);
                 d.setSingleLine(true);
                 v.addView(d);
             }

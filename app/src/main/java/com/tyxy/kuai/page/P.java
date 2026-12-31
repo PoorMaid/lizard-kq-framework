@@ -54,7 +54,7 @@ public abstract class P extends FrameLayout {
             android.widget.TextView s = T.text(act, "框架继续运行，可将下面的信息复制给技术支持用于定位。", 11.5f, T.DIM, false);
             s.setPadding(0, T.dp(act, 6), 0, T.dp(act, 10));
             v.addView(s);
-            v.addView(U.mono(act, com.tyxy.kuai.MainActivity.trace(t), 9.5f, T.FAINT));
+            v.addView(U.mono(act, com.tyxy.kuai.MainActivity.trace(t), 10.2f, T.FAINT));
             v.addView(T.space(act, 10));
             v.addView(U.button(act, "重试", true, T.ACCENT, new android.view.View.OnClickListener() {
                 @Override

@@ -134,7 +134,7 @@ public class ReportActivity extends KqAct {
         LinearLayout bv = new LinearLayout(this);
         bv.setOrientation(LinearLayout.VERTICAL);
         bv.addView(T.text(this, "报告正文", 12.5f, T.TEXT, true));
-        body = U.mono(this, "…", 9.5f, T.DIM);
+        body = U.mono(this, "…", 10.2f, T.DIM);
         body.setPadding(0, T.dp(this, 6), 0, 0);
         bv.addView(body);
         bc.addView(bv);
@@ -203,7 +203,7 @@ public class ReportActivity extends KqAct {
             return;
         }
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
-        TextView tv = U.mono(this, body, 9.5f, T.TEXT);
+        TextView tv = U.mono(this, body, 10.2f, T.TEXT);
         int p = T.dp(this, 14);
         tv.setPadding(p, p, p, p);
         sv.addView(tv);

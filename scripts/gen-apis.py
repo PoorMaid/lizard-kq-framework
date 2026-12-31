@@ -1,7 +1,12 @@
+import glob
 import re
 
-src = open('app/src/main/java/com/tyxy/kuai/runtime/Api.java', encoding='utf-8').read()
-names = set(re.findall(r'api\.equals\("([^"]+)"\)', src))
+files = ['app/src/main/java/com/tyxy/kuai/runtime/Api.java']
+files += sorted(glob.glob('app/src/main/java/com/tyxy/kuai/runtime/api/*.java'))
+names = set()
+for one in files:
+    src = open(one, encoding='utf-8').read()
+    names |= set(re.findall(r'api\.equals\("([^"]+)"\)', src))
 dev = open('app/src/main/java/com/tyxy/kuai/runtime/DevApi.java', encoding='utf-8').read()
 for n in set(re.findall(r'name\.equals\("([^"]+)"\)', dev)):
     names.add('dev.' + n)

@@ -24,6 +24,7 @@ public final class Store {
         public long cache;
         public long kvBytes;
         public int kvKeys;
+        public long kvAt;
 
         public long total() {
             return data + cache + kvBytes;
@@ -104,6 +105,7 @@ public final class Store {
             Row r = row(s);
             r.kvBytes = db.appKvBytes(s.id);
             r.kvKeys = db.appKvCount(s.id);
+            r.kvAt = db.appKvTime(s.id);
             l.add(r);
         }
         Collections.sort(l, new Comparator<Row>() {

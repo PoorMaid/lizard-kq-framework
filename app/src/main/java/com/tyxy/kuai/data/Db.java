@@ -338,6 +338,16 @@ public class Db extends SQLiteOpenHelper {
         return n;
     }
 
+    public long appKvTime(String pkg) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(MAX(ts),0) FROM appkv WHERE pkg=?", new String[]{pkg});
+        long n = 0;
+        if (c.moveToNext()) {
+            n = c.getLong(0);
+        }
+        c.close();
+        return n;
+    }
+
     public int appKvCount(String pkg) {
         Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(1) FROM appkv WHERE pkg=?", new String[]{pkg});
         int n = 0;

@@ -496,18 +496,91 @@ public class StorageActivity extends KqAct {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
         mlp.leftMargin = T.dp(this, 10);
         mid.addView(T.one(T.text(this, r.name, 13.5f, T.TEXT, true)));
-        mid.addView(T.one(T.text(this, "数据 " + mb(r.data) + " · 键值 " + (r.kvKeys > 0 ? r.kvKeys + " 项 " + mb(r.kvBytes) : "无") + " · 缓存 " + mb(r.cache), 10.5f, T.DIM, false)));
+        mid.addView(T.wrap(T.text(this, "数据 " + mb(r.data) + " · 缓存 " + mb(r.cache) + " · 键值 " + (r.kvKeys > 0 ? r.kvKeys + " 项 " + mb(r.kvBytes) : "无"), 10.5f, T.DIM, false)));
+        mid.addView(T.one(T.text(this, r.kvAt > 0 ? "最近写入 " + stamp(r.kvAt) : "还没有写入过数据", 10.2f, r.kvAt > 0 ? T.FAINT : T.WARN, false)));
         h.addView(mid, mlp);
-        TextView b = U.chip(this, "清理", T.WARN);
+        TextView b = U.chip(this, "自检", T.ACCENT2);
         b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                audit(r);
+            }
+        });
+        h.addView(b);
+        TextView m = U.chip(this, "清理", T.WARN);
+        m.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 ask(r);
             }
         });
-        h.addView(b);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+        clp.leftMargin = T.dp(this, 6);
+        h.addView(m, clp);
         c.addView(h);
         return c;
+    }
+
+    private String stamp(long t) {
+        try {
+            return new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA).format(new java.util.Date(t));
+        } catch (Throwable x) {
+            return "未知时间";
+        }
+    }
+
+    private void audit(final Store.Row r) {
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final int files = count(KqApp.app.installer.dataDir(r.pkg));
+                final long quota = com.tyxy.kuai.runtime.api.DataApi.QUOTA;
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        StringBuilder sb = new StringBuilder();
+                        sb.append("标识  ").append(r.pkg).append('\n');
+                        sb.append("数据目录  ").append(files).append(" 个文件 · ").append(mb(r.data)).append('\n');
+                        sb.append("键值  ").append(r.kvKeys).append(" 项 · ").append(mb(r.kvBytes)).append('\n');
+                        sb.append("缓存  ").append(mb(r.cache)).append('\n');
+                        sb.append("最近写入  ").append(r.kvAt > 0 ? stamp(r.kvAt) : "从未写入").append("\n\n");
+                        sb.append("配额  ").append(mb(quota)).append(" · 剩余 ").append(mb(Math.max(0L, quota - r.data))).append('\n');
+                        sb.append(r.kvAt > 0 || r.data > 0
+                                ? "结论  这个程序写过数据，读写通道正常。"
+                                : "结论  还没有写过任何数据。若是刚装好还没用过属正常；用过却仍为空，去「权限中心」确认「私有目录」对这个程序是开着的。");
+                        new AlertDialog.Builder(StorageActivity.this)
+                                .setTitle(r.name + " 的数据自检")
+                                .setMessage(sb.toString())
+                                .setPositiveButton("知道了", null)
+                                .setNeutralButton("导出", new android.content.DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(android.content.DialogInterface d, int w) {
+                                        exportOne(r.pkg);
+                                    }
+                                })
+                                .show();
+                    }
+                });
+            }
+        });
+    }
+
+    private int count(java.io.File f) {
+        if (f == null || !f.exists()) {
+            return 0;
+        }
+        if (f.isFile()) {
+            return 1;
+        }
+        int n = 0;
+        java.io.File[] cs = f.listFiles();
+        if (cs == null) {
+            return 0;
+        }
+        for (java.io.File x : cs) {
+            n += count(x);
+        }
+        return n;
     }
 
     private void ask(final Store.Row r) {

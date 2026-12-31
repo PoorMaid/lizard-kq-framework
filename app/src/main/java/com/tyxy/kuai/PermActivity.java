@@ -112,7 +112,7 @@ public class PermActivity extends KqAct {
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.addView(T.one(T.text(this, d.name, 13.5f, T.TEXT, true)));
-        TextView s = T.text(this, d.key + (wait ? " · 正在检测" : (host ? "" : " · 宿主未授权")), 9.5f, wait ? T.FAINT : (host ? T.FAINT : T.WARN), false);
+        TextView s = T.text(this, d.key + (wait ? " · 正在检测" : (host ? "" : " · 宿主未授权")), 10.2f, wait ? T.FAINT : (host ? T.FAINT : T.WARN), false);
         s.setPadding(0, T.dp(this, 2), 0, 0);
         mid.addView(s);
         h.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));

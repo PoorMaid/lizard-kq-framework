@@ -15,7 +15,7 @@ public class Err {
         v.setOrientation(LinearLayout.VERTICAL);
         v.addView(T.text(c, "这一页没能画出来", 14.5f, T.DANGER, true));
         v.addView(T.space(c, 8));
-        v.addView(U.mono(c, MainActivity.trace(t), 9.5f, T.FAINT));
+        v.addView(U.mono(c, MainActivity.trace(t), 10.2f, T.FAINT));
         if (retry != null) {
             v.addView(T.space(c, 10));
             v.addView(U.button(c, "重试", true, T.ACCENT, new View.OnClickListener() {

@@ -147,7 +147,7 @@ public class MainActivity extends KqAct {
         vlp.leftMargin = T.dp(this, 12);
         TextView t = T.text(this, "蜥蜴快程序框架", 17.5f, T.TEXT, true);
         v.addView(t);
-        TextView s = T.text(this, "QUICK PROGRAM FRAMEWORK", 8.5f, T.FAINT, true);
+        TextView s = T.text(this, "QUICK PROGRAM FRAMEWORK", 10f, T.FAINT, true);
         s.setLetterSpacing(0.16f);
         s.setPadding(0, T.dp(this, 2), 0, 0);
         v.addView(s);

@@ -297,7 +297,7 @@ public class HomeView extends P {
         c.noPress();
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
-        TextView tag = T.text(act, "QUICK  PROGRAM  FRAMEWORK", 9.5f, T.alpha(0xFFFFFFFF, 160), true);
+        TextView tag = T.text(act, "QUICK  PROGRAM  FRAMEWORK", 10.2f, T.alpha(0xFFFFFFFF, 160), true);
         tag.setLetterSpacing(0.18f);
         v.addView(tag);
         TextView big = T.text(act, String.valueOf(n), 46, 0xFFFFFFFF, true);

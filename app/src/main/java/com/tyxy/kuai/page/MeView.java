@@ -305,7 +305,7 @@ public class MeView extends P {
         LinearLayout v = new LinearLayout(act);
         v.setOrientation(LinearLayout.VERTICAL);
         v.addView(T.text(act, "上次崩溃记录", 13.5f, T.DANGER, true));
-        TextView t = U.mono(act, KqApp.lastCrash(), 9.5f, T.DIM);
+        TextView t = U.mono(act, KqApp.lastCrash(), 10.2f, T.DIM);
         t.setPadding(0, T.dp(act, 8), 0, T.dp(act, 8));
         v.addView(t);
         LinearLayout h = new LinearLayout(act);

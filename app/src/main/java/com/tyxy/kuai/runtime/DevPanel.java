@@ -120,7 +120,7 @@ public class DevPanel {
         head.addView(close);
         col.addView(head);
 
-        url = T.text(act, "", 9.5f, T.FAINT, false);
+        url = T.text(act, "", 10.2f, T.FAINT, false);
         url.setSingleLine(true);
         url.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         url.setPadding(0, T.dp(act, 5), 0, 0);
@@ -176,7 +176,7 @@ public class DevPanel {
         }), new LinearLayout.LayoutParams(T.dp(act, 66), -2));
         col.addView(ex);
 
-        TextView tip = T.text(act, "console.* 自动进来；执行框的结果也会记一条日志，方便回看。", 9.5f, T.FAINT, false);
+        TextView tip = T.text(act, "console.* 自动进来；执行框的结果也会记一条日志，方便回看。", 10.2f, T.FAINT, false);
         tip.setPadding(0, T.dp(act, 5), 0, 0);
         col.addView(tip);
 

@@ -40,6 +40,9 @@ public final class Aligner {
         if (busy || !due()) {
             return;
         }
+        if (blocked()) {
+            return;
+        }
         busy = true;
         com.tyxy.kuai.core.Task.io(new Runnable() {
             @Override
@@ -52,6 +55,41 @@ public final class Aligner {
                 }
             }
         });
+    }
+
+
+    static boolean blocked() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    KqApp.app.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return false;
+            }
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            if (ni == null || !ni.isConnected()) {
+                return true;
+            }
+            if (cm.isActiveNetworkMetered()) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            android.content.IntentFilter f = new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED);
+            android.content.Intent it = KqApp.app.registerReceiver(null, f);
+            if (it != null) {
+                int st = it.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+                boolean charging = st == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                        || st == android.os.BatteryManager.BATTERY_STATUS_FULL;
+                int lv = it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                int sc = it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1);
+                if (!charging && lv >= 0 && sc > 0 && lv * 100 / sc < 20) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static void sweep() {

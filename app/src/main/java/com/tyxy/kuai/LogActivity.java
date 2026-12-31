@@ -361,7 +361,7 @@ public class LogActivity extends KqAct {
         h.addView(U.chip(this, Logs.labelOf(r.level), color));
         v.addView(h);
         if (r.pkg != null && r.pkg.length() > 0) {
-            TextView p = T.text(this, r.pkg, 9.5f, T.DIM, false);
+            TextView p = T.text(this, r.pkg, 10.2f, T.DIM, false);
             p.setPadding(0, T.dp(this, 3), 0, 0);
             v.addView(p);
         }

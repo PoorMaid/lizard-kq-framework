@@ -399,7 +399,7 @@ public class SourceActivity extends KqAct {
             }
             t1.addView(U.chip(this, s.ok ? s.count + " 项" : "不可用", s.ok ? T.OK : T.DANGER));
             row.addView(t1);
-            row.addView(T.one(T.text(this, s.builtin ? "内置来源 · 随版本更新" : s.url, 9.5f, T.FAINT, false)));
+            row.addView(T.one(T.text(this, s.builtin ? "内置来源 · 随版本更新" : s.url, 10.2f, T.FAINT, false)));
             if (s.err != null && s.err.length() > 0) {
                 row.addView(T.two(T.text(this, s.err, 10, T.WARN, false)));
             } else if (s.updated != null && s.updated.length() > 0) {

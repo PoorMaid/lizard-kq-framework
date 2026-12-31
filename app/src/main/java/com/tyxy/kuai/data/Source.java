@@ -261,6 +261,84 @@ public final class Source {
             s.items.add(e);
             s.count++;
         }
+        scanBuiltin(s);
+    }
+
+    private static void scanBuiltin(Src s) {
+        if (!s.builtin) {
+            return;
+        }
+        java.util.HashSet<String> have = new java.util.HashSet<String>();
+        for (int i = 0; i < s.items.size(); i++) {
+            have.add(s.items.get(i).pkg);
+        }
+        String[] names;
+        try {
+            names = KqApp.app.getAssets().list("official/pkgs");
+        } catch (Throwable t) {
+            return;
+        }
+        if (names == null) {
+            return;
+        }
+        java.util.Arrays.sort(names);
+        for (int i = 0; i < names.length; i++) {
+            String n = names[i];
+            if (!n.endsWith(".kqpg")) {
+                continue;
+            }
+            String pkg = n.substring(0, n.length() - 5);
+            if (have.contains(pkg)) {
+                continue;
+            }
+            Entry e = manifestOf("official/pkgs/" + n, pkg);
+            if (e == null) {
+                continue;
+            }
+            e.from = s.url;
+            e.builtin = true;
+            s.items.add(e);
+            s.count++;
+        }
+    }
+
+    private static Entry manifestOf(String asset, String pkg) {
+        java.util.zip.ZipInputStream z = null;
+        try {
+            z = new java.util.zip.ZipInputStream(KqApp.app.getAssets().open(asset));
+            java.util.zip.ZipEntry en;
+            while ((en = z.getNextEntry()) != null) {
+                if (!en.getName().endsWith("manifest.json")) {
+                    continue;
+                }
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                int k;
+                while ((k = z.read(b)) > 0) {
+                    bo.write(b, 0, k);
+                }
+                JSONObject it = new JSONObject(bo.toString("UTF-8"));
+                Entry e = new Entry();
+                e.pkg = it.optString("pkg", it.optString("id", pkg));
+                e.name = it.optString("name", e.pkg);
+                e.version = it.optString("version", "1.0.0");
+                e.vcode = it.optInt("versionCode", it.optInt("vcode", 1));
+                e.category = it.optString("category", "");
+                e.author = it.optString("author", "");
+                e.note = it.optString("desc", it.optString("note", ""));
+                e.url = "asset://" + asset;
+                return e;
+            }
+        } catch (Throwable t) {
+        } finally {
+            if (z != null) {
+                try {
+                    z.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
     }
 
     public static String status(Entry e) {
