@@ -147,7 +147,7 @@ public class StoreView extends P {
                 }
                 total++;
                 String s2 = com.tyxy.kuai.data.Source.status(e);
-                if (s2.startsWith("可更新")) {
+                if (s2.contains("可更新")) {
                     up++;
                 }
                 if (names.length() < 40) {

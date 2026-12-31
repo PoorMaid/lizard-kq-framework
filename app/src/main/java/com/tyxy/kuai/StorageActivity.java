@@ -495,8 +495,8 @@ public class StorageActivity extends KqAct {
         mid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
         mlp.leftMargin = T.dp(this, 10);
-        mid.addView(T.text(this, r.name, 13.5f, T.TEXT, true));
-        mid.addView(T.text(this, "数据 " + mb(r.data) + " · 缓存 " + mb(r.cache), 10.5f, T.DIM, false));
+        mid.addView(T.one(T.text(this, r.name, 13.5f, T.TEXT, true)));
+        mid.addView(T.one(T.text(this, "数据 " + mb(r.data) + " · 缓存 " + mb(r.cache), 10.5f, T.DIM, false)));
         h.addView(mid, mlp);
         TextView b = U.chip(this, "清理", T.WARN);
         b.setOnClickListener(new View.OnClickListener() {

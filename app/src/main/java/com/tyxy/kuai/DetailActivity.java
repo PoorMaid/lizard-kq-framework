@@ -244,7 +244,7 @@ public class DetailActivity extends KqAct {
         h.setPadding(0, T.dp(this, 7), 0, T.dp(this, 7));
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
-        mid.addView(T.text(this, name, 13, T.TEXT, true));
+        mid.addView(T.one(T.text(this, name, 13, T.TEXT, true)));
         TextView sub = T.text(this, (hostOk ? "框架已获得 · " : "框架未获得 · ") + note, 10, hostOk ? T.OK : T.WARN, false);
         sub.setPadding(0, T.dp(this, 2), 0, 0);
         mid.addView(sub);
@@ -643,7 +643,7 @@ public class DetailActivity extends KqAct {
         r.setPadding(0, T.dp(this, 9), 0, 0);
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
-        mid.addView(T.text(this, name, 12.5f, T.TEXT, true));
+        mid.addView(T.one(T.text(this, name, 12.5f, T.TEXT, true)));
         TextView sub = T.text(this, val, 10, T.DIM, false);
         sub.setPadding(0, T.dp(this, 2), 0, 0);
         mid.addView(sub);

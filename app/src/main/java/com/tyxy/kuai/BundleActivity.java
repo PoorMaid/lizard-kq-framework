@@ -234,7 +234,7 @@ public class BundleActivity extends KqAct {
         mid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
         mlp.leftMargin = T.dp(this, 11);
-        mid.addView(T.text(this, name, 13.5f, T.TEXT, true));
+        mid.addView(T.one(T.text(this, name, 13.5f, T.TEXT, true)));
         TextView sv = T.text(this, sub, 10.5f, it.pv == null ? T.DANGER : T.DIM, false);
         sv.setPadding(0, T.dp(this, 3), 0, 0);
         mid.addView(sv);
@@ -282,7 +282,7 @@ public class BundleActivity extends KqAct {
             mid.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
             mlp.leftMargin = T.dp(this, 10);
-            mid.addView(T.text(this, POLICIES[i][0], 12.5f, T.TEXT, true));
+            mid.addView(T.one(T.text(this, POLICIES[i][0], 12.5f, T.TEXT, true)));
             TextView d = T.text(this, POLICIES[i][1], 10, T.FAINT, false);
             d.setPadding(0, T.dp(this, 2), 0, 0);
             mid.addView(d);

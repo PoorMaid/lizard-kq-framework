@@ -215,8 +215,8 @@ public class PrivacyActivity extends KqAct {
         mid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
         mlp.leftMargin = T.dp(this, 10);
-        mid.addView(T.text(this, s.name, 12.5f, T.TEXT, true));
-        mid.addView(T.text(this, s.id, 9.5f, T.FAINT, false));
+        mid.addView(T.one(T.text(this, s.name, 12.5f, T.TEXT, true)));
+        mid.addView(T.one(T.text(this, s.id, 9.5f, T.FAINT, false)));
         r.addView(mid, mlp);
         TextView open = U.button(this, "打开", false, T.ACCENT2, new View.OnClickListener() {
             @Override
@@ -267,9 +267,9 @@ public class PrivacyActivity extends KqAct {
                 mid.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
                 mlp.leftMargin = T.dp(this, 10);
-                mid.addView(T.text(this, s.name, 12.5f, T.TEXT, true));
+                mid.addView(T.one(T.text(this, s.name, 12.5f, T.TEXT, true)));
                 String sub = Reg.hasAcc(s.id) ? "账号登录 · " + Reg.acc(s.id) : "进入密码";
-                mid.addView(T.text(this, sub, 10, T.DIM, false));
+                mid.addView(T.one(T.text(this, sub, 10, T.DIM, false)));
                 r.addView(mid, mlp);
                 TextView un = U.button(this, "解除", false, T.WARN, new View.OnClickListener() {
                     @Override

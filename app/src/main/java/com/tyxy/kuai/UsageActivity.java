@@ -230,14 +230,14 @@ public class UsageActivity extends KqAct {
         mid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
         mlp.leftMargin = T.dp(this, 10);
-        mid.addView(T.text(this, r.name, 13, T.TEXT, true));
+        mid.addView(T.one(T.text(this, r.name, 13, T.TEXT, true)));
         String when = "";
         long f = Reg.firstToday(r.id);
         long l = Reg.lastToday(r.id);
         if (f > 0) {
             when = " · " + Reg.clock(f) + (l > f ? "–" + Reg.clock(l) : "");
         }
-        mid.addView(T.text(this, "今日 " + Reg.dur(Reg.today(r.id)) + when + " · 累计 " + Reg.dur(r.ms) + " · 占 " + r.pct + "%", 10, T.DIM, false));
+        mid.addView(T.one(T.text(this, "今日 " + Reg.dur(Reg.today(r.id)) + when + " · 累计 " + Reg.dur(r.ms) + " · 占 " + r.pct + "%", 10, T.DIM, false)));
         h.addView(mid, mlp);
         boolean live = com.tyxy.kuai.runtime.ProgramService.running(r.id);
         h.addView(U.chip(this, live ? "运行中" : Reg.bgName(Reg.bg(r.id)), live ? T.OK : T.FAINT));

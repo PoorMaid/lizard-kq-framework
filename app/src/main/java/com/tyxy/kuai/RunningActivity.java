@@ -147,10 +147,10 @@ public class RunningActivity extends KqAct {
             mid.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
             mlp.leftMargin = T.dp(this, 10);
-            mid.addView(T.text(this, st.name, 13.5f, T.TEXT, true));
+            mid.addView(T.one(T.text(this, st.name, 13.5f, T.TEXT, true)));
             long d = st.since <= 0 ? 0 : System.currentTimeMillis() - st.since;
-            mid.addView(T.text(this, (st.type.equals("native") ? "原生程序" : "网页程序") + " · 已运行 " + Reg.dur(d), 10, T.DIM, false));
-            mid.addView(T.text(this, "后台策略 " + Reg.bgName(st.bg) + " · 启动于 " + Reg.clock(st.since), 10, T.FAINT, false));
+            mid.addView(T.one(T.text(this, (st.type.equals("native") ? "原生程序" : "网页程序") + " · 已运行 " + Reg.dur(d), 10, T.DIM, false)));
+            mid.addView(T.one(T.text(this, "后台策略 " + Reg.bgName(st.bg) + " · 启动于 " + Reg.clock(st.since), 10, T.FAINT, false)));
             row.addView(mid, mlp);
             TextView log = T.text(this, "日志", 11, T.ACCENT2, true);
             log.setPadding(T.dp(this, 8), T.dp(this, 6), T.dp(this, 8), T.dp(this, 6));

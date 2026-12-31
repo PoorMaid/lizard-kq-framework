@@ -28,6 +28,10 @@ public abstract class P extends FrameLayout {
         addView(sv, new FrameLayout.LayoutParams(-1, -1));
     }
 
+    public void bottomPad(int dp) {
+        col.setPadding(T.dp(act, 16), T.dp(act, 4), T.dp(act, 16), T.dp(act, dp));
+    }
+
     public final void refresh() {
         try {
             render();

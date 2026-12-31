@@ -177,18 +177,18 @@ public class SourceActivity extends KqAct {
             row.setPadding(0, T.dp(this, 9), 0, T.dp(this, 9));
             LinearLayout t1 = new LinearLayout(this);
             t1.setGravity(Gravity.CENTER_VERTICAL);
-            t1.addView(T.text(this, s.label(), 13f, T.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            t1.addView(T.one(T.text(this, s.label(), 13f, T.TEXT, true)), new LinearLayout.LayoutParams(0, -2, 1f));
             if (s.builtin) {
                 t1.addView(U.chip(this, "内置", T.ACCENT2));
                 t1.addView(T.space(this, 6));
             }
             t1.addView(U.chip(this, s.ok ? s.count + " 项" : "不可用", s.ok ? T.OK : T.DANGER));
             row.addView(t1);
-            row.addView(T.text(this, s.builtin ? "随框架提供，无需联网，删除后不可恢复" : s.url, 9.5f, T.FAINT, false));
+            row.addView(T.one(T.text(this, s.builtin ? "随框架提供，无需联网，删除后不可恢复" : s.url, 9.5f, T.FAINT, false)));
             if (s.err != null && s.err.length() > 0) {
-                row.addView(T.text(this, s.err, 10, T.WARN, false));
+                row.addView(T.two(T.text(this, s.err, 10, T.WARN, false)));
             } else if (s.updated != null && s.updated.length() > 0) {
-                row.addView(T.text(this, "索引更新 " + s.updated, 10, T.DIM, false));
+                row.addView(T.one(T.text(this, "索引更新 " + s.updated, 10, T.DIM, false)));
             }
             LinearLayout ops = new LinearLayout(this);
             ops.setPadding(0, T.dp(this, 6), 0, 0);
@@ -242,11 +242,11 @@ public class SourceActivity extends KqAct {
             mid.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
             mlp.leftMargin = T.dp(this, 10);
-            mid.addView(T.text(this, e.name, 13.5f, T.TEXT, true));
+            mid.addView(T.one(T.text(this, e.name, 13.5f, T.TEXT, true)));
             String sub = "v" + e.version + (e.sizeText().length() > 0 ? " · " + e.sizeText() : "");
-            mid.addView(T.text(this, sub, 10, T.DIM, false));
+            mid.addView(T.one(T.text(this, sub, 10, T.DIM, false)));
             String st = Source.status(e);
-            mid.addView(T.text(this, st + (e.note.length() > 0 ? " · " + e.note : ""), 10, st.startsWith("可更新") ? T.WARN : T.FAINT, false));
+            mid.addView(T.one(T.text(this, st + (e.note.length() > 0 ? " · " + e.note : ""), 10, st.contains("可更新") ? T.WARN : T.FAINT, false)));
             row.addView(mid, mlp);
             boolean can = e.vcode >= installedVcode(e);
             row.addView(U.button(this, Source.installed(e) ? (can ? "更新" : "已装") : "安装", true, can ? T.ACCENT : T.DIM, new View.OnClickListener() {
@@ -258,7 +258,7 @@ public class SourceActivity extends KqAct {
                     }
                     confirm(e);
                 }
-            }), new LinearLayout.LayoutParams(T.dp(this, 78), T.dp(this, 36)));
+            }), new LinearLayout.LayoutParams(T.dp(this, 70), T.dp(this, 36)));
             v.addView(row);
         }
         c.addView(v);

@@ -133,6 +133,16 @@ public class Db extends SQLiteOpenHelper {
         return g;
     }
 
+    public Boolean grantOf(String pkg, String key) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT granted FROM perm WHERE pkg=? AND key=?", new String[]{pkg, key});
+        Boolean g = null;
+        if (c.moveToNext()) {
+            g = c.getInt(0) == 1;
+        }
+        c.close();
+        return g;
+    }
+
     public Map<String, Boolean> grants(String pkg) {
         Map<String, Boolean> m = new HashMap<>();
         Cursor c = getReadableDatabase().rawQuery("SELECT key,granted FROM perm WHERE pkg=?", new String[]{pkg});

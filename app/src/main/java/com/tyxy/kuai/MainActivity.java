@@ -184,6 +184,7 @@ public class MainActivity extends KqAct {
         try {
             if (pages[i] == null) {
                 pages[i] = create(i);
+                pages[i].bottomPad(112);
             }
             box.removeAllViews();
             com.tyxy.kuai.core.Vw.add(box, pages[i], new FrameLayout.LayoutParams(-1, -1));

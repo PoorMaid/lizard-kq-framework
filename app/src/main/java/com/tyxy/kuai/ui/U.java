@@ -19,6 +19,10 @@ import java.io.File;
 
 public class U {
 
+    public static TextView text1(Context c, String s, float size, int color, boolean bold) {
+        return T.one(T.text(c, s, size, color, bold));
+    }
+
     public static TextView section(Context c, String s) {
         TextView t = T.text(c, s, 12.5f, T.FAINT, true);
         t.setLetterSpacing(0.06f);
@@ -43,7 +47,10 @@ public class U {
     public static TextView button(Context c, String s, boolean filled, int color, View.OnClickListener l) {
         TextView t = T.text(c, s, 14.5f, filled ? 0xFF04120F : T.TEXT, true);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(T.dp(c, 10), T.dp(c, 14), T.dp(c, 10), T.dp(c, 14));
+        t.setSingleLine(true);
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(T.dp(c, 12), T.dp(c, 14), T.dp(c, 12), T.dp(c, 14));
         GlassBg g;
         if (filled) {
             g = GlassBg.solid(T.alpha(color, 235), T.alpha(color, 255));

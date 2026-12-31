@@ -169,7 +169,7 @@ public class MemActivity extends KqAct {
             mid.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
             mlp.leftMargin = T.dp(this, 10);
-            mid.addView(T.text(this, s.name, 12.5f, T.TEXT, true));
+            mid.addView(T.one(T.text(this, s.name, 12.5f, T.TEXT, true)));
             final TextView sub = T.text(this, "统计中…", 10, T.DIM, false);
             mid.addView(sub);
             row.addView(mid, mlp);

@@ -281,12 +281,12 @@ public final class Source {
             return "未安装";
         }
         if (e.vcode > s.vcode) {
-            return "可更新 " + s.version + " → " + e.version;
+            return "已装 " + s.version + " · 可更新至 " + e.version;
         }
         if (e.vcode == s.vcode) {
-            return "已是最新 " + e.version;
+            return "已是最新";
         }
-        return "已装 " + s.version + "（比来源新）";
+        return "已装 " + s.version + " · 高于来源";
     }
 
     public static boolean installed(Entry e) {

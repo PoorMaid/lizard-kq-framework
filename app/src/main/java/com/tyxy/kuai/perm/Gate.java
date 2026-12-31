@@ -26,10 +26,22 @@ public class Gate {
     }
 
     public boolean app(String pkg, String key) {
-        if (db.granted(pkg, key)) {
-            return true;
+        Boolean rec = db.grantOf(pkg, key);
+        if (rec != null) {
+            return rec.booleanValue() && usableHost(key);
         }
-        return trusted(pkg) && host(key);
+        if (Catalog.basic(key)) {
+            return usableHost(key);
+        }
+        return trusted(pkg) && usableHost(key);
+    }
+
+    private boolean usableHost(String key) {
+        PermDef d = Catalog.byKey(key);
+        if (d == null) {
+            return false;
+        }
+        return Snap.sure(c, d);
     }
 
     public boolean trusted(String pkg) {
@@ -65,6 +77,7 @@ public class Gate {
         }
         if (!app(pkg, key)) {
             audit(pkg, key, "deny", "快程序未获得授权");
+            com.tyxy.kuai.core.Notice.miss(pkg, key, "「" + d.name + "」未开启，相关功能与数据保存会失败");
             throw new KqError(key, "「" + d.name + "」未对该快程序开启，请到权限中心打开");
         }
         if (!PermApi.usable(c, d)) {
@@ -73,6 +86,7 @@ public class Gate {
         }
         if (!host(key)) {
             audit(pkg, key, "deny", "宿主未获得系统权限");
+            com.tyxy.kuai.core.Notice.miss(pkg, key, "框架本体缺少「" + d.name + "」授权，相关功能会失败");
             throw new KqError(key, "宿主未获得「" + d.name + "」，请先在权限中心授权给框架本体");
         }
     }
@@ -92,9 +106,8 @@ public class Gate {
 
     public int count(String pkg) {
         int n = 0;
-        Map<String, Boolean> m = db.grants(pkg);
-        for (String k : m.keySet()) {
-            if (m.get(k)) {
+        for (PermDef d : Catalog.all()) {
+            if (app(pkg, d.key)) {
                 n++;
             }
         }
@@ -103,9 +116,8 @@ public class Gate {
 
     public int countUsable(String pkg) {
         int n = 0;
-        Map<String, Boolean> m = db.grants(pkg);
-        for (String k : m.keySet()) {
-            if (m.get(k) && host(k)) {
+        for (PermDef d : Catalog.all()) {
+            if (app(pkg, d.key) && PermApi.usable(c, d)) {
                 n++;
             }
         }
@@ -137,11 +149,40 @@ public class Gate {
         }
     }
 
+    public void fixBasic() {
+        try {
+            if ("1".equals(db.kv("mig:basic", "0"))) {
+                return;
+            }
+            for (Spec s : com.tyxy.kuai.KqApp.app.installer.list()) {
+                if (s == null) {
+                    continue;
+                }
+                for (String k : Catalog.basicKeys()) {
+                    if (Boolean.FALSE.equals(db.grantOf(s.id, k))) {
+                        db.setGrant(s.id, k, true);
+                    }
+                }
+            }
+            db.put("mig:basic", "1");
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public void seedDefaults(String pkg) {
+        for (String k : Catalog.basicKeys()) {
+            if (db.grantOf(pkg, k) == null) {
+                db.setGrant(pkg, k, true);
+            }
+        }
+    }
+
     public void revokeAll(String pkg) {
         for (String k : new ArrayList<>(db.grants(pkg).keySet())) {
-            set(pkg, k, false);
+            set(pkg, k, Catalog.basic(k));
         }
         setTrust(pkg, false);
+        seedDefaults(pkg);
     }
 
     public List<String> denied(Spec s) {

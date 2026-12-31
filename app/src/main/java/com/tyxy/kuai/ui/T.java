@@ -45,6 +45,23 @@ public class T {
             t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
         t.setIncludeFontPadding(false);
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            t.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+            t.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        }
+        return t;
+    }
+
+    public static TextView one(TextView t) {
+        t.setSingleLine(true);
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    public static TextView two(TextView t) {
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         return t;
     }
 

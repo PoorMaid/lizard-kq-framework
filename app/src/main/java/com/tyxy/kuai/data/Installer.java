@@ -85,6 +85,10 @@ public class Installer {
         s.enabled = true;
         s.raw = json;
         db.save(s);
+        try {
+            com.tyxy.kuai.KqApp.app.gate.seedDefaults(s.id);
+        } catch (Throwable ignored) {
+        }
         Result r = new Result();
         r.spec = s;
         r.warn = pr.warn;

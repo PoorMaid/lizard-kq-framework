@@ -119,6 +119,30 @@ public class Catalog {
         return out;
     }
 
+    public static boolean basic(String key) {
+        if (key == null) {
+            return false;
+        }
+        PermDef d = byKey(key);
+        if (d == null) {
+            return false;
+        }
+        if (d.level <= 0) {
+            return true;
+        }
+        return "cap.link".equals(key);
+    }
+
+    public static java.util.List<String> basicKeys() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (PermDef d : all()) {
+            if (basic(d.key)) {
+                out.add(d.key);
+            }
+        }
+        return out;
+    }
+
     public static PermDef byKey(String k) {
         return MAP.get(k);
     }

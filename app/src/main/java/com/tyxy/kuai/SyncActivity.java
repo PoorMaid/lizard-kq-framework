@@ -626,7 +626,7 @@ public class SyncActivity extends KqAct {
             h.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout mid = new LinearLayout(this);
             mid.setOrientation(LinearLayout.VERTICAL);
-            mid.addView(T.text(this, s.name, 14, T.TEXT, true));
+            mid.addView(T.one(T.text(this, s.name, 14, T.TEXT, true)));
             TextView sub = T.text(this, "数据读取中…", 10.5f, T.FAINT, false);
             sub.setPadding(0, T.dp(this, 3), 0, 0);
             mid.addView(sub);

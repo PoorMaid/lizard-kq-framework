@@ -373,7 +373,7 @@ public class PermView extends P {
             row.setPadding(0, T.dp(act, 9), 0, T.dp(act, 9));
             LinearLayout mid = new LinearLayout(act);
             mid.setOrientation(LinearLayout.VERTICAL);
-            mid.addView(T.text(act, d.name, 13, T.TEXT, false));
+            mid.addView(T.one(T.text(act, d.name, 13, T.TEXT, false)));
             TextView sub = T.text(act, d.key, 9.5f, T.FAINT, false);
             sub.setPadding(0, T.dp(act, 2), 0, 0);
             mid.addView(sub);
@@ -804,23 +804,17 @@ public class PermView extends P {
                 act.startActivity(new Intent(act, DetailActivity.class).putExtra("pkg", s.id));
             }
         });
-        LinearLayout h = new LinearLayout(act);
-        h.setGravity(Gravity.CENTER_VERTICAL);
-        h.addView(U.appIcon(act, s.iconPath(), s.name, 34));
-        LinearLayout mid = new LinearLayout(act);
-        mid.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        mlp.leftMargin = T.dp(act, 10);
-        mid.addView(T.text(act, s.name, 13.5f, T.TEXT, true));
-        int g = KqApp.app.gate.count(s.id);
-        int u = KqApp.app.gate.countUsable(s.id);
-        TextView sub = T.text(act, "已开 " + g + " · 可用 " + u + " 项", 10f, T.DIM, false);
-        sub.setMaxLines(1);
-        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        sub.setPadding(0, T.dp(act, 2), 0, 0);
-        mid.addView(sub);
-        h.addView(mid, mlp);
-        h.addView(U.button(act, "全部授权", false, T.ACCENT2, new View.OnClickListener() {
+        LinearLayout box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(T.dp(act, 14), T.dp(act, 11), T.dp(act, 12), T.dp(act, 11));
+        LinearLayout top = new LinearLayout(act);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(U.appIcon(act, s.iconPath(), s.name, 34));
+        TextView name = T.one(T.text(act, s.name, 13.5f, T.TEXT, true));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        nlp.leftMargin = T.dp(act, 10);
+        top.addView(name, nlp);
+        TextView grant = U.button(act, "全部授权", false, T.ACCENT2, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 java.util.List<String> blocked = KqApp.app.gate.oneTap(s);
@@ -828,9 +822,21 @@ public class PermView extends P {
                         : ("已授予 " + s.name + " 可用权限，" + blocked.size() + " 项需先补齐框架本体权限"));
                 refresh();
             }
-        }));
+        });
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, T.dp(act, 34));
+        glp.leftMargin = T.dp(act, 8);
+        top.addView(grant, glp);
+        box.addView(top);
+        LinearLayout low = new LinearLayout(act);
+        low.setGravity(Gravity.CENTER_VERTICAL);
+        low.setPadding(T.dp(act, 44), T.dp(act, 3), 0, 0);
+        int g = KqApp.app.gate.count(s.id);
+        int u = KqApp.app.gate.countUsable(s.id);
+        TextView sub = T.one(T.text(act, "已开 " + g + " · 可用 " + u + " 项", 10f, T.DIM, false));
+        low.addView(sub, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView clear = T.text(act, "撤销", 11.5f, T.DANGER, true);
-        clear.setPadding(T.dp(act, 10), T.dp(act, 6), T.dp(act, 10), T.dp(act, 6));
+        clear.setSingleLine(true);
+        clear.setPadding(T.dp(act, 10), T.dp(act, 5), T.dp(act, 10), T.dp(act, 5));
         clear.setClickable(true);
         clear.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -850,9 +856,13 @@ public class PermView extends P {
                         .show();
             }
         });
-        h.addView(clear);
-        h.addView(T.text(act, "›", 18, T.FAINT, false));
-        c.addView(h);
+        low.addView(clear);
+        TextView arrow = T.text(act, "›", 17, T.FAINT, false);
+        arrow.setSingleLine(true);
+        arrow.setPadding(T.dp(act, 4), 0, 0, 0);
+        low.addView(arrow);
+        box.addView(low);
+        c.addView(box);
         return c;
     }
 }
