@@ -20,8 +20,15 @@ export function clear(node) {
 }
 
 export function on(node, ev, fn, opt) {
-  if (!node) return;
+  if (!node || !fn) return function () {
+  };
   node.addEventListener(ev, fn, opt || false);
+  return function () {
+    try {
+      node.removeEventListener(ev, fn, opt || false);
+    } catch (e) {
+    }
+  };
 }
 
 export function off(node, ev, fn) {

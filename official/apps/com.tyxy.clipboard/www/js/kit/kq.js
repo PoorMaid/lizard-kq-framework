@@ -16,7 +16,7 @@ export function ready(timeout) {
       (function tick() {
         if (typeof window.kq === 'function') return resolve(window.kq);
         if (window.kq && typeof window.kq.call === 'function') return resolve(window.kq.call);
-        if (Date.now() - t0 > timeout) return reject(new Error('框架桥未注入，请退出后重新打开'));
+        if (Date.now() - t0 > timeout) return reject(new Error('框架连接未就绪，退出后重新打开本程序即可'));
         setTimeout(tick, 60);
       })();
     });
@@ -205,6 +205,58 @@ export async function readJSON(path, scope) {
   }
 }
 
+export async function kvGet(key) {
+  return call('kv.get', { key: String(key) });
+}
+
+export async function kvSet(key, value) {
+  var v = value === undefined || value === null ? '' : (typeof value === 'string' ? value : JSON.stringify(value));
+  return call('kv.set', { key: String(key), value: v });
+}
+
+export async function kvDel(key) {
+  return call('kv.del', { key: String(key) });
+}
+
+export async function kvKeys() {
+  var r = await call('kv.keys');
+  return r && r.keys ? r.keys : [];
+}
+
+export async function kvAll() {
+  var r = await call('kv.all');
+  return r && r.data ? r.data : {};
+}
+
+export async function kvSize() {
+  return call('kv.size');
+}
+
+export function onHide(fn) {
+  if (typeof fn !== 'function') return;
+  if (typeof document === 'undefined') return;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      try {
+        fn();
+      } catch (e) {
+      }
+    }
+  });
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', function () {
+      try {
+        fn();
+      } catch (e) {
+      }
+    });
+  }
+}
+
+export async function link(target, data, arg) {
+  return call('program.link', { target: String(target || ''), data: data === undefined ? '' : data, arg: arg === undefined ? '' : String(arg) });
+}
+
 export async function writeJSON(path, obj, scope) {
   await call('file.write', { path: path, data: JSON.stringify(obj), scope: scope || 'app' });
 }
@@ -261,10 +313,6 @@ export async function appList(filter) {
 
 export async function programList() {
   return call('program.list');
-}
-
-export async function link(target, data, arg) {
-  return call('program.link', { target: String(target || ''), data: data === undefined ? '' : data, arg: arg === undefined ? '' : String(arg) });
 }
 
 export async function programOpen(id, arg) {

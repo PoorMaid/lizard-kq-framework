@@ -30,30 +30,48 @@ export function closeSheet(node) {
 
 export function bindSheet(node) {
   var inNode = sheetBody(node);
+  if (!inNode) return;
+  var handle = node.querySelector ? (node.querySelector('.kq-grip') || node.querySelector('.kq-sheet-head') || node.querySelector('.kq-sheet-title')) : null;
+  var target = handle || inNode;
+  var zone = handle ? 100000 : 56;
   var startY = 0;
   var dy = 0;
   var drag = false;
+  function reset() {
+    drag = false;
+    dy = 0;
+    inNode.style.transform = '';
+  }
   on(node, 'click', function (e) {
     if (e.target === node) closeSheet(node);
   });
-  on(inNode, 'touchstart', function (e) {
+  on(target, 'touchstart', function (e) {
+    if (!e.touches || !e.touches.length) return;
+    if (!handle) {
+      var top = inNode.getBoundingClientRect().top;
+      if (e.touches[0].clientY - top > zone) return;
+    }
     if (inNode.scrollTop > 0) return;
     drag = true;
     dy = 0;
     startY = e.touches[0].clientY;
   }, { passive: true });
-  on(inNode, 'touchmove', function (e) {
-    if (!drag) return;
+  on(target, 'touchmove', function (e) {
+    if (!drag || !e.touches || !e.touches.length) return;
     dy = e.touches[0].clientY - startY;
-    if (dy > 0) inNode.style.transform = 'translateY(' + Math.min(dy, 240) + 'px)';
+    if (dy > 0) {
+      inNode.style.transform = 'translateY(' + Math.min(dy, 240) + 'px)';
+    } else if (inNode.style.transform) {
+      inNode.style.transform = '';
+    }
   }, { passive: true });
-  on(inNode, 'touchend', function () {
+  on(target, 'touchend', function () {
     if (!drag) return;
-    drag = false;
-    inNode.style.transform = '';
-    if (dy > 88) closeSheet(node);
-    dy = 0;
+    var close = dy > 96;
+    reset();
+    if (close) closeSheet(node);
   });
+  on(target, 'touchcancel', reset);
 }
 
 export function buildSheet(cls) {

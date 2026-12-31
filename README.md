@@ -3,7 +3,7 @@
 自研安卓快程序宿主：像小程序一样安装、运行、授权、卸载，所有能力都收口在一套权限系统里。
 
 - 包名：`com.tyxy.kuai`
-- 版本：2.12.0（versionCode 30020）
+- 版本：2.13.0（versionCode 30030）
 - minSdk 24 / targetSdk 34
 - 纯系统 API 实现，无 AndroidX、无第三方运行时
 

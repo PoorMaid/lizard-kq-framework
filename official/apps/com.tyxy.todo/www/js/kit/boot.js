@@ -1,5 +1,5 @@
-import { ready, errText } from './kq.js';
-import { el, clear, $ } from './dom.js';
+import { ready, errText, call } from './kq.js';
+import { el, clear, $, on } from './dom.js';
 import { toast } from './sheet.js';
 
 var installed = false;
@@ -15,7 +15,22 @@ function showFail(title, sub) {
   box.appendChild(el('div', 'kq-empty-icon', '!'));
   box.appendChild(el('div', 'kq-empty-title', title));
   if (sub) box.appendChild(el('div', 'kq-empty-sub', sub));
+  var btn = el('button', 'kq-btn', '重新加载');
+  btn.type = 'button';
+  btn.style.marginTop = '14px';
+  on(btn, 'click', function () {
+    location.reload();
+  });
+  box.appendChild(btn);
   host.appendChild(box);
+  report('启动失败：' + title + (sub ? ' · ' + sub : ''));
+}
+
+function report(text) {
+  try {
+    call('log.write', { level: 'error', text: String(text).slice(0, 400) });
+  } catch (e) {
+  }
 }
 
 function installGlobalError() {
@@ -23,12 +38,17 @@ function installGlobalError() {
   installed = true;
   window.addEventListener('error', function (e) {
     if (!e || !e.message) return;
-    toast('脚本异常：' + e.message);
+    var where = String(e.filename || '').replace('https://kq.local/', '');
+    var text = '脚本异常：' + e.message + (where ? ' @' + where + ':' + (e.lineno || 0) : '');
+    toast(text);
+    report(text);
   });
   window.addEventListener('unhandledrejection', function (e) {
     var r = e && e.reason;
     if (!r) return;
-    toast('异步异常：' + (r.data && r.data.err ? r.data.err : (r.message || String(r))));
+    var msg = r.data && r.data.err ? r.data.err : (r.message || String(r));
+    toast('未完成的调用：' + msg);
+    report('异步异常：' + msg);
   });
 }
 

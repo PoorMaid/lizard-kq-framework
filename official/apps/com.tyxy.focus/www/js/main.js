@@ -13,10 +13,27 @@ var timeEl = null;
 async function boot() {
   await init();
   render();
-  setInterval(function () {
+  var timer = 0;
+  function tick() {
     if (tab === 'stopwatch') paintStopwatch();
     if (tab === 'focus') paintDial();
-  }, 200);
+  }
+  function startTick() {
+    stopTick();
+    timer = setInterval(tick, 200);
+  }
+  function stopTick() {
+    if (timer) {
+      clearInterval(timer);
+      timer = 0;
+    }
+  }
+  startTick();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopTick();
+    else startTick();
+  });
+  window.addEventListener('pagehide', stopTick);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
       paintDial();

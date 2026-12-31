@@ -155,8 +155,71 @@ public class SourceActivity extends KqAct {
             }
         }), new LinearLayout.LayoutParams(0, -2, 1f));
         v.addView(r);
+        int pend = com.tyxy.kuai.data.Updater.pending(state.items).size();
+        if (pend > 0) {
+            LinearLayout r2 = new LinearLayout(this);
+            r2.setPadding(0, T.dp(this, 8), 0, 0);
+            r2.addView(U.button(this, "全部更新（" + pend + "）", true, T.OK, new View.OnClickListener() {
+                @Override
+                public void onClick(View x) {
+                    updateAll();
+                }
+            }), new LinearLayout.LayoutParams(0, -2, 1f));
+            v.addView(r2);
+        }
         c.addView(v);
         return c;
+    }
+
+    private void updateAll() {
+        final int n = com.tyxy.kuai.data.Updater.pending(state.items).size();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("更新 " + n + " 个程序")
+                .setMessage("逐个下载并校验指纹，通过后覆盖安装，程序数据保留。\n中途失败的程序会跳过并记入日志。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("开始", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        runUpdate(n);
+                    }
+                })
+                .show();
+    }
+
+    private void runUpdate(int total) {
+        final android.app.ProgressDialog pd = new android.app.ProgressDialog(this);
+        pd.setTitle("正在更新");
+        pd.setMax(total);
+        pd.setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL);
+        pd.setCancelable(true);
+        pd.setOnCancelListener(new android.content.DialogInterface.OnCancelListener() {
+            @Override
+            public void onCancel(android.content.DialogInterface d) {
+                com.tyxy.kuai.data.Updater.cancel();
+            }
+        });
+        pd.show();
+        com.tyxy.kuai.data.Updater.run(state.items, new com.tyxy.kuai.data.Updater.Cb() {
+            @Override
+            public void at(int index, int total, String name, boolean ok, String msg) {
+                pd.setProgress(index);
+                pd.setMessage((ok ? "已完成 " : "已跳过 ") + name);
+            }
+
+            @Override
+            public void done(int ok, int fail, int skipped, boolean stopped) {
+                try {
+                    pd.dismiss();
+                } catch (Throwable ignored) {
+                }
+                if (stopped) {
+                    toast("已停止，完成 " + ok + " 个");
+                } else {
+                    toast(fail == 0 ? "已更新 " + ok + " 个程序" : "更新完成 " + ok + " 个，失败 " + fail + " 个");
+                }
+                load(true);
+            }
+        });
     }
 
     private View sourceCard() {
