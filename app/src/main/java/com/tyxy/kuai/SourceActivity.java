@@ -383,7 +383,7 @@ public class SourceActivity extends KqAct {
     private void askInstallAll(final List<Source.Entry> list, String source) {
         new android.app.AlertDialog.Builder(this)
                 .setTitle("安装这一来源的 " + list.size() + " 个程序？")
-                .setMessage("来自「" + source + "」，已安装的程序会跳过；逐个下载并校验指纹，通过后安装。")
+                .setMessage("来自「" + source + "」。没装的装上，装过但来源更新的升上去，已是最新的不动；逐个下载并校验指纹，通过后安装。")
                 .setNegativeButton("取消", null)
                 .setPositiveButton("开始安装", new android.content.DialogInterface.OnClickListener() {
                     @Override
@@ -531,6 +531,7 @@ public class SourceActivity extends KqAct {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, T.dp(this, 10), 0, T.dp(this, 10));
             row.addView(U.letterTile(this, e.name.length() > 0 ? e.name.substring(0, 1) : "程", T.ACCENT, 36), new LinearLayout.LayoutParams(T.dp(this, 36), T.dp(this, 36)));
+            row.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
             LinearLayout mid = new LinearLayout(this);
             mid.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -541,20 +542,24 @@ public class SourceActivity extends KqAct {
             String st = Source.status(e);
             mid.addView(T.one(T.text(this, st + (e.note.length() > 0 ? " · " + e.note : ""), 10, st.contains("可更新") ? T.WARN : T.FAINT, false)));
             row.addView(mid, mlp);
-            boolean can = e.vcode >= installedVcode(e);
-            row.addView(U.button(this, Source.installed(e) ? (can ? "更新" : "已装") : "安装", true, can ? T.ACCENT : T.DIM, new View.OnClickListener() {
+            boolean can = e.vcode > Source.hostVcode(e);
+            boolean latest = e.vcode == Source.hostVcode(e);
+            String label = !Source.installed(e) ? "安装" : (can ? "更新" : "已装");
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+            blp.leftMargin = T.dp(this, 6);
+            row.addView(U.button(this, label, can || !Source.installed(e), can || !Source.installed(e) ? T.ACCENT : T.DIM, new View.OnClickListener() {
                 @Override
                 public void onClick(View x) {
-                    if (Source.installed(e) && e.vcode < installedVcode(e)) {
-                        toast("已装版本比来源更新，无需安装");
+                    if (Source.installed(e) && e.vcode <= Source.hostVcode(e)) {
+                        toast(e.vcode < Source.hostVcode(e) ? "本机这份比来源新，不需要动它" : "已经是最新的了");
                         return;
                     }
                     confirm(e);
                 }
-            }), new LinearLayout.LayoutParams(T.dp(this, e.vcode >= installedVcode(e) ? 78 : 72), T.dp(this, 42)));
-            v.addView(row);
+            }), blp);
+            v.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        c.addView(v);
+        c.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -2));
         return c;
     }
 

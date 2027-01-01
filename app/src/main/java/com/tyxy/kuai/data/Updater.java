@@ -33,8 +33,24 @@ public final class Updater {
             if (e == null) {
                 continue;
             }
-            Spec s = KqApp.app.db.get(e.pkg);
-            if (s != null && e.vcode > s.vcode) {
+            if (KqApp.app.db.get(e.pkg) != null && e.vcode > com.tyxy.kuai.data.Source.hostVcode(e)) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+
+    public static List<Source.Entry> actionable(List<Source.Entry> items) {
+        List<Source.Entry> out = new ArrayList<>();
+        if (items == null) {
+            return out;
+        }
+        for (Source.Entry e : items) {
+            if (e == null) {
+                continue;
+            }
+            if (KqApp.app.db.get(e.pkg) == null || e.vcode > com.tyxy.kuai.data.Source.hostVcode(e)) {
                 out.add(e);
             }
         }
@@ -58,7 +74,7 @@ public final class Updater {
     }
 
     public static void installAll(final List<Source.Entry> list, final Cb cb) {
-        final List<Source.Entry> todo = missing(list);
+        final List<Source.Entry> todo = actionable(list);
         final int total = todo.size();
         if (total == 0) {
             if (cb != null) {

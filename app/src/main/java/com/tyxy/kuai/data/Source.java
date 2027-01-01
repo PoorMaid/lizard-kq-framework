@@ -375,6 +375,82 @@ public final class Source {
         return null;
     }
 
+
+    public static int hostVcode(Entry e) {
+        if (e == null) {
+            return 0;
+        }
+        Spec s = KqApp.app.db.get(e.pkg);
+        if (s == null) {
+            return 0;
+        }
+        String t = rawManifest(s);
+        if (t.length() > 0) {
+            try {
+                int v = new JSONObject(t).optInt("versionCode", 0);
+                if (v > 0) {
+                    return v;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return s.vcode;
+    }
+
+    public static String hostVersion(Entry e) {
+        if (e == null) {
+            return "";
+        }
+        Spec s = KqApp.app.db.get(e.pkg);
+        if (s == null) {
+            return "";
+        }
+        String t = rawManifest(s);
+        if (t.length() > 0) {
+            try {
+                String v = new JSONObject(t).optString("version", "");
+                if (v.length() > 0) {
+                    return v;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return s.version;
+    }
+
+    private static String rawManifest(Spec s) {
+        if (s == null || s.dir == null) {
+            return "";
+        }
+        java.io.File f = new java.io.File(s.dir, "manifest.json");
+        if (!f.exists() || f.length() > 262144) {
+            return "";
+        }
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(f);
+            byte[] b = new byte[(int) f.length()];
+            int off = 0;
+            while (off < b.length) {
+                int n = in.read(b, off, b.length - off);
+                if (n < 0) {
+                    break;
+                }
+                off += n;
+            }
+            return new String(b, 0, off, "UTF-8");
+        } catch (Throwable t) {
+            return "";
+        } finally {
+            try {
+                if (in != null) {
+                    in.close();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     public static String status(Entry e) {
         if (e == null) {
             return "";
@@ -383,13 +459,15 @@ public final class Source {
         if (s == null) {
             return "未安装";
         }
-        if (e.vcode > s.vcode) {
-            return "已装 " + s.version + " · 可更新至 " + e.version;
+        int hv = hostVcode(e);
+        String hvs = hostVersion(e);
+        if (e.vcode > hv) {
+            return "已装 " + hvs + " · 可更新至 " + e.version;
         }
-        if (e.vcode == s.vcode) {
+        if (e.vcode == hv) {
             return "已是最新";
         }
-        return "已装 " + s.version + " · 高于来源";
+        return "已装 " + hvs + " · 高于来源";
     }
 
     public static boolean installed(Entry e) {
