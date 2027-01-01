@@ -324,6 +324,120 @@ public final class SysApps {
         return r;
     }
 
+    public static Priv.R freeze(String pkg, boolean on) {
+        if (pkg == null || pkg.length() == 0) {
+            Priv.R r = new Priv.R();
+            r.code = -1;
+            r.err = "缺少包名";
+            return r;
+        }
+        String cmd = on ? ("pm enable " + pkg) : ("pm disable-user --user 0 " + pkg);
+        Priv.R r = Priv.exec(cmd, null, 20000);
+        if (r.code >= 0) {
+            Reg.put("sys:last", cmd);
+        }
+        return r;
+    }
+
+    public static Priv.R uninstall(String pkg) {
+        if (pkg == null || pkg.length() == 0) {
+            Priv.R r = new Priv.R();
+            r.code = -1;
+            r.err = "缺少包名";
+            return r;
+        }
+        String cmd = "pm uninstall --user 0 " + pkg;
+        Priv.R r = Priv.exec(cmd, null, 30000);
+        if (r.code >= 0) {
+            Reg.put("sys:last", cmd);
+        }
+        return r;
+    }
+
+    public static List<String[]> appops(String pkg) {
+        List<String[]> out = new ArrayList<String[]>();
+        if (pkg == null || pkg.length() == 0) {
+            return out;
+        }
+        Priv.R r = Priv.exec("appops get " + pkg, null, 15000);
+        String txt = (r == null || r.out == null) ? "" : r.out;
+        String[] lines = txt.split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            String ln = lines[i].trim();
+            int c = ln.indexOf(':');
+            if (c <= 0) {
+                continue;
+            }
+            String name = ln.substring(0, c).trim();
+            String rest = ln.substring(c + 1).trim();
+            String mode = "default";
+            int sc = rest.indexOf(';');
+            String head = sc >= 0 ? rest.substring(0, sc) : rest;
+            head = head.trim();
+            if (head.length() > 0) {
+                mode = head;
+            }
+            if (name.indexOf(' ') > 0 || name.length() == 0) {
+                continue;
+            }
+            out.add(new String[]{name, mode});
+        }
+        return out;
+    }
+
+    public static Priv.R op(String pkg, String code, String mode) {
+        Priv.R r0 = new Priv.R();
+        if (pkg == null || code == null || code.length() == 0) {
+            r0.code = -1;
+            r0.err = "缺少参数";
+            return r0;
+        }
+        String cmd = "appops set " + pkg + " " + code + " " + mode;
+        Priv.R r = Priv.exec(cmd, null, 15000);
+        if (r.code >= 0) {
+            Reg.put("sys:last", cmd);
+        }
+        return r;
+    }
+
+    public static List<String> libs(Context c, String pkg) {
+        List<String> out = new ArrayList<String>();
+        try {
+            ApplicationInfo ai = c.getPackageManager().getApplicationInfo(pkg, 0);
+            String[] arr = ai.sharedLibraryFiles;
+            if (arr != null) {
+                for (int i = 0; i < arr.length; i++) {
+                    String p = arr[i];
+                    int s = p.lastIndexOf('/');
+                    out.add(s >= 0 ? p.substring(s + 1) : p);
+                }
+            }
+        } catch (Throwable t) {
+        }
+        return out;
+    }
+
+    public static boolean running(Context c, String pkg) {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) {
+                return false;
+            }
+            java.util.List<android.app.ActivityManager.RunningAppProcessInfo> ps = am.getRunningAppProcesses();
+            if (ps == null) {
+                return false;
+            }
+            for (int i = 0; i < ps.size(); i++) {
+                String n = ps.get(i).processName;
+                if (n != null && (n.equals(pkg) || n.startsWith(pkg + ":"))) {
+                    return true;
+                }
+            }
+        } catch (Throwable t) {
+        }
+        return false;
+    }
+
     public static boolean canToggle() {
         return Priv.rootReady() || Priv.szGranted() || Priv.dzGranted();
     }

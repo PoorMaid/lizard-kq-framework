@@ -26,6 +26,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class SysDetailActivity extends KqAct {
 
@@ -33,6 +34,8 @@ public class SysDetailActivity extends KqAct {
     private SysApps.App app;
     private List<SysApps.Comp> comps = new ArrayList<>();
     private List<String> perms = new ArrayList<>();
+    private List<String[]> ops = new ArrayList<>();
+    private List<String> libs = new ArrayList<>();
     private LinearLayout slot;
     private LinearLayout tabRow;
     private int tab;
@@ -70,12 +73,16 @@ public class SysDetailActivity extends KqAct {
                 final SysApps.App a = SysApps.one(SysDetailActivity.this, pkg);
                 final List<SysApps.Comp> cs = SysApps.comps(SysDetailActivity.this, pkg);
                 final List<String> ps = SysApps.perms(SysDetailActivity.this, pkg);
+                final List<String[]> op = SysApps.appops(pkg);
+                final List<String> lb = SysApps.libs(SysDetailActivity.this, pkg);
                 Task.ui(new Runnable() {
                     @Override
                     public void run() {
                         app = a;
                         comps = cs;
                         perms = ps;
+                        ops = op;
+                        libs = lb;
                         render();
                     }
                 });
@@ -106,14 +113,18 @@ public class SysDetailActivity extends KqAct {
             slot.addView(infoCard());
         } else if (tab == 1) {
             slot.addView(compCard());
-        } else {
+        } else if (tab == 2) {
             slot.addView(permCard());
+        } else if (tab == 3) {
+            slot.addView(opsCard());
+        } else {
+            slot.addView(libsCard());
         }
     }
 
     private void paintTabs() {
         tabRow.removeAllViews();
-        String[] names = {"概要", "组件 " + comps.size(), "权限 " + perms.size()};
+        String[] names = {"概要", "组件 " + comps.size(), "权限 " + perms.size(), "应用权限 " + ops.size(), "共享库 " + libs.size()};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView c = U.chip(this, names[i], tab == i ? T.ACCENT : T.DIM);
@@ -214,6 +225,23 @@ public class SysDetailActivity extends KqAct {
             }
         }), weight(1));
         wrap.addView(r2, mp);
+        LinearLayout r3 = new LinearLayout(this);
+        r3.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams mp2 = new LinearLayout.LayoutParams(-1, -2);
+        mp2.topMargin = T.dp(this, 8);
+        r3.addView(op("冻结应用", T.ACCENT2, new Runnable() {
+            @Override
+            public void run() {
+                freeze();
+            }
+        }), weight());
+        r3.addView(op("卸载", T.DANGER, new Runnable() {
+            @Override
+            public void run() {
+                askUninstall();
+            }
+        }), weight(1));
+        wrap.addView(r3, mp2);
         c.addView(wrap);
         return c;
     }
@@ -399,6 +427,98 @@ public class SysDetailActivity extends KqAct {
         return r;
     }
 
+    private View opsCard() {
+        Card c = new Card(this, 18, 12);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(this, "应用权限（AppOps）" + ops.size() + " 项；点一下在允许与忽略之间切换。", 10.5f, T.DIM, false));
+        if (ops.isEmpty()) {
+            v.addView(T.space(this, 6));
+            v.addView(T.text(this, canToggle() ? "这台设备读不到 AppOps 明细" : "读取 AppOps 需要 Root / Shizuku / Dhizuku 任一通道", 10.5f, T.FAINT, false));
+        }
+        for (int i = 0; i < ops.size(); i++) {
+            final String code = ops.get(i)[0];
+            String mode = ops.get(i)[1];
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(0, T.dp(this, 6), 0, T.dp(this, 6));
+            LinearLayout mid = new LinearLayout(this);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            mid.addView(T.one(T.text(this, code.replace('_', ' ').toLowerCase(Locale.CHINA), 12, T.TEXT, false)));
+            mid.addView(T.one(T.text(this, code, 9.5f, T.FAINT, false)));
+            r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+            boolean allowed = "allow".equalsIgnoreCase(mode);
+            TextView chip = U.chip(this, "allow".equalsIgnoreCase(mode) ? "允许" : ("ignore".equalsIgnoreCase(mode) ? "忽略" : "默认"), allowed ? T.OK : T.FAINT);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View w) {
+                    flipOp(code);
+                }
+            });
+            r.addView(chip);
+            v.addView(r);
+        }
+        c.addView(v);
+        return c;
+    }
+
+    private void flipOp(final String code) {
+        if (busy) {
+            return;
+        }
+        if (!canToggle()) {
+            T.toast(this, "需要 Root / Shizuku / Dhizuku 任一通道");
+            return;
+        }
+        String cur = "default";
+        for (int i = 0; i < ops.size(); i++) {
+            if (code.equals(ops.get(i)[0])) {
+                cur = ops.get(i)[1];
+                break;
+            }
+        }
+        final String next = "allow".equalsIgnoreCase(cur) ? "ignore" : "allow";
+        busy = true;
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final Priv.R r = SysApps.op(pkg, code, next);
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        busy = false;
+                        if (r.code < 0) {
+                            T.toast(SysDetailActivity.this, "改不动：" + r.err);
+                        }
+                        load();
+                    }
+                });
+            }
+        });
+    }
+
+    private View libsCard() {
+        Card c = new Card(this, 18, 12);
+        c.noPress();
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.addView(T.text(this, "这个应用加载的共享库；系统应用常依赖它们，缺库会在启动时直接崩。", 10.5f, T.DIM, false));
+        if (libs.isEmpty()) {
+            v.addView(T.space(this, 6));
+            v.addView(T.text(this, "没有引用共享库", 10.5f, T.FAINT, false));
+        }
+        for (int i = 0; i < libs.size(); i++) {
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(0, T.dp(this, 7), 0, T.dp(this, 7));
+            r.addView(T.text(this, libs.get(i), 11.5f, T.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            v.addView(r);
+        }
+        c.addView(v);
+        return c;
+    }
+
     private View permCard() {
         Card c = new Card(this, 18, 12);
         c.noPress();
@@ -437,6 +557,82 @@ public class SysDetailActivity extends KqAct {
 
     private boolean canToggle() {
         return Priv.rootReady() || Priv.szGranted() || Priv.dzGranted();
+    }
+
+    private void freeze() {
+        if (busy || app == null) {
+            return;
+        }
+        if (!canToggle()) {
+            T.toast(this, "需要 Root / Shizuku / Dhizuku 任一通道");
+            return;
+        }
+        final boolean target = !app.enabled;
+        busy = true;
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final Priv.R r = SysApps.freeze(pkg, target);
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        busy = false;
+                        if (r.code < 0) {
+                            T.toast(SysDetailActivity.this, "没成功：" + r.err);
+                        } else {
+                            T.toast(SysDetailActivity.this, target ? "已解冻" : "已冻结");
+                        }
+                        load();
+                    }
+                });
+            }
+        });
+    }
+
+    private void askUninstall() {
+        if (busy || app == null) {
+            return;
+        }
+        final boolean sys = app.sys;
+        android.app.AlertDialog d = new android.app.AlertDialog.Builder(this)
+                .setTitle("卸载 " + app.name + "？")
+                .setMessage(sys ? "这是系统应用，卸载可能影响系统功能。仅移除当前用户（--user 0）的安装，系统分区里的包还在，重启后可能恢复。"
+                        : "会连同应用数据一起删除，不可恢复。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("卸载", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface di, int w) {
+                        doUninstall();
+                    }
+                })
+                .create();
+        d.show();
+    }
+
+    private void doUninstall() {
+        if (!canToggle()) {
+            T.toast(this, "卸载系统应用需要 Root / Shizuku / Dhizuku 任一通道");
+            return;
+        }
+        busy = true;
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                final Priv.R r = SysApps.uninstall(pkg);
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        busy = false;
+                        if (r.code < 0) {
+                            T.toast(SysDetailActivity.this, "卸载失败：" + r.err);
+                            return;
+                        }
+                        T.toast(SysDetailActivity.this, "已卸载");
+                        finish();
+                    }
+                });
+            }
+        });
     }
 
     private void launch() {

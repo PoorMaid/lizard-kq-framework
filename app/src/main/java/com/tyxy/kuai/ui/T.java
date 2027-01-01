@@ -20,6 +20,13 @@ public class T {
     public static final int DANGER = 0xFFFF5D7E;
     public static final int OK = 0xFF4BE38E;
 
+    public static void toast(Context c, String s) {
+        if (c == null || s == null) {
+            return;
+        }
+        android.widget.Toast.makeText(c, s, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     public static int dp(Context c, float v) {
         return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
     }

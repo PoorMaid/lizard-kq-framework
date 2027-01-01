@@ -138,3 +138,6 @@ function beep(code) {
 }
 
 render();
+db.load().then(function () {
+  render();
+});

@@ -119,7 +119,7 @@ export function uid(prefix) {
 
 export function settings(name, defaults) {
   var api = {
-    data: null,
+    data: Object.assign({}, defaults || {}),
     file: (name || 'settings') + '.json',
     async load() {
       var raw = await take(api.file);
@@ -155,9 +155,17 @@ export function settings(name, defaults) {
   return api;
 }
 
+function peekDefaults(defaults) {
+  try {
+    return typeof defaults === 'function' ? defaults() : Object.assign({}, defaults || {});
+  } catch (e) {
+    return {};
+  }
+}
+
 export function docStore(file, defaults) {
   var api = {
-    data: null,
+    data: peekDefaults(defaults),
     file: file,
     async load() {
       var raw = await take(file);

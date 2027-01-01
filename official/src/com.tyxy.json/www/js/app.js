@@ -165,18 +165,34 @@ function restore(file) {
   });
 }
 
+function fresh(defaults) {
+  try {
+    return typeof defaults === 'function' ? defaults() : JSON.parse(JSON.stringify(defaults || {}));
+  } catch (e) {
+    return {};
+  }
+}
+
 export function store(file, defaults) {
   var api = {
-    data: null,
+    data: fresh(defaults),
     ready: false,
+    held: false,
     async load() {
       var v = await restore(file);
-      api.data = v && typeof v === 'object' ? v : (typeof defaults === 'function' ? defaults() : JSON.parse(JSON.stringify(defaults || {})));
+      api.data = v && typeof v === 'object' ? v : fresh(defaults);
       api.ready = true;
+      if (api.held) {
+        api.held = false;
+        persist(file, api.data || {});
+      }
       return api.data;
     },
     save() {
-      if (!api.ready) return;
+      if (!api.ready) {
+        api.held = true;
+        return Promise.resolve();
+      }
       return persist(file, api.data || {});
     }
   };

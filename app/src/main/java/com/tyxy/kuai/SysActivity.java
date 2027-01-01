@@ -34,6 +34,10 @@ public class SysActivity extends KqAct {
     private LinearLayout chipRow;
     private String q = "";
     private int filter;
+    private final java.util.Set<String> live = new java.util.HashSet<>();
+    private boolean batch;
+    private final java.util.Set<String> sel = new java.util.HashSet<>();
+    private LinearLayout batchBar;
     private int sort;
     private boolean loaded;
 
@@ -104,11 +108,114 @@ public class SysActivity extends KqAct {
         listSlot = new LinearLayout(this);
         listSlot.setOrientation(LinearLayout.VERTICAL);
         col.addView(listSlot, new LinearLayout.LayoutParams(-1, -2));
+
+        batchBar = new LinearLayout(this);
+        batchBar.setOrientation(LinearLayout.HORIZONTAL);
+        batchBar.setGravity(Gravity.CENTER_VERTICAL);
+        batchBar.setPadding(0, T.dp(this, 10), 0, 0);
+        batchBar.setVisibility(View.GONE);
+        col.addView(batchBar, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void paintBatchBar() {
+        if (batchBar == null) {
+            return;
+        }
+        batchBar.removeAllViews();
+        batchBar.setVisibility(batch ? View.VISIBLE : View.GONE);
+        if (!batch) {
+            return;
+        }
+        batchBar.addView(T.text(this, "已选 " + sel.size(), 12, T.ACCENT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        batchBar.addView(act("停用", T.WARN, new Runnable() {
+            @Override
+            public void run() {
+                batchRun(false, false);
+            }
+        }));
+        batchBar.addView(act("启用", T.OK, new Runnable() {
+            @Override
+            public void run() {
+                batchRun(true, false);
+            }
+        }));
+        batchBar.addView(act("停止运行", T.ACCENT2, new Runnable() {
+            @Override
+            public void run() {
+                batchRun(false, true);
+            }
+        }));
+        batchBar.addView(act("取消", T.DIM, new Runnable() {
+            @Override
+            public void run() {
+                batch = false;
+                sel.clear();
+                paintBatchBar();
+                render();
+            }
+        }));
+    }
+
+    private View act(String label, int color, final Runnable fn) {
+        TextView t = U.chip(this, label, color);
+        t.setPadding(T.dp(this, 12), T.dp(this, 7), T.dp(this, 12), T.dp(this, 7));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                fn.run();
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = T.dp(this, 6);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void batchRun(final boolean enable, final boolean stopOnly) {
+        if (sel.isEmpty()) {
+            T.toast(this, "先选几个应用");
+            return;
+        }
+        if (!canToggle()) {
+            T.toast(this, "需要 Root / Shizuku / Dhizuku 任一通道");
+            return;
+        }
+        final java.util.List<String> targets = new java.util.ArrayList<>(sel);
+        T.toast(this, "开始处理 " + targets.size() + " 个");
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                int ok = 0;
+                int bad = 0;
+                for (int i = 0; i < targets.size(); i++) {
+                    String p = targets.get(i);
+                    Priv.R r = stopOnly ? Priv.exec("am force-stop " + p, null, 15000) : SysApps.freeze(p, enable);
+                    if (r != null && r.code >= 0) {
+                        ok++;
+                    } else {
+                        bad++;
+                    }
+                }
+                final int fok = ok;
+                final int fbad = bad;
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        T.toast(SysActivity.this, "完成 " + fok + " 个，失败 " + fbad + " 个");
+                        batch = false;
+                        sel.clear();
+                        loaded = false;
+                        paintBatchBar();
+                        load();
+                    }
+                });
+            }
+        });
     }
 
     private void paintChips() {
         chipRow.removeAllViews();
-        String[] names = {"全部", "用户", "系统", "已停用"};
+        String[] names = {"全部", "用户", "系统", "已停用", "运行中"};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView c = U.chip(this, names[i], filter == i ? T.ACCENT : T.DIM);
@@ -142,6 +249,29 @@ public class SysActivity extends KqAct {
         chipRow.addView(sortBtn, slp);
     }
 
+    private void scanLive() {
+        live.clear();
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am == null) {
+                return;
+            }
+            java.util.List<android.app.ActivityManager.RunningAppProcessInfo> ps = am.getRunningAppProcesses();
+            if (ps == null) {
+                return;
+            }
+            for (int i = 0; i < ps.size(); i++) {
+                String n = ps.get(i).processName;
+                if (n == null) {
+                    continue;
+                }
+                int c = n.indexOf(':');
+                live.add(c > 0 ? n.substring(0, c) : n);
+            }
+        } catch (Throwable t) {
+        }
+    }
+
     private void load() {
         if (loaded && all.size() > 0) {
             return;
@@ -156,6 +286,8 @@ public class SysActivity extends KqAct {
                         all.clear();
                         all.addAll(got);
                         loaded = true;
+                        scanLive();
+                        paintBatchBar();
                         render();
                     }
                 });
@@ -182,6 +314,9 @@ public class SysActivity extends KqAct {
                 continue;
             }
             if (filter == 3 && a.enabled) {
+                continue;
+            }
+            if (filter == 4 && !live.contains(a.pkg)) {
                 continue;
             }
             if (k.length() > 0) {
@@ -231,10 +366,37 @@ public class SysActivity extends KqAct {
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.setPadding(0, T.dp(this, 9), 0, T.dp(this, 9));
         h.setClickable(true);
+        if (batch && sel.contains(a.pkg)) {
+            h.setBackgroundColor(0x1F37E6D0);
+        }
         h.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (batch) {
+                    if (sel.contains(a.pkg)) {
+                        sel.remove(a.pkg);
+                    } else {
+                        sel.add(a.pkg);
+                    }
+                    paintBatchBar();
+                    render();
+                    return;
+                }
                 open(a);
+            }
+        });
+        h.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (!batch) {
+                    batch = true;
+                    sel.clear();
+                    sel.add(a.pkg);
+                    paintBatchBar();
+                    render();
+                    T.toast(SysActivity.this, "已进入多选，可继续点选");
+                }
+                return true;
             }
         });
         FrameLayout icon = new FrameLayout(this);
@@ -260,6 +422,8 @@ public class SysActivity extends KqAct {
         nm.addView(T.one(T.text(this, a.name, 13.5f, T.TEXT, true)), new LinearLayout.LayoutParams(0, -2, 1f));
         if (!a.enabled) {
             nm.addView(U.chip(this, "已停用", T.WARN));
+        } else if (live.contains(a.pkg)) {
+            nm.addView(U.chip(this, "运行中", T.OK));
         } else if (a.sys) {
             nm.addView(U.chip(this, "系统", T.ACCENT2));
         }

@@ -298,6 +298,7 @@ public class SyncActivity extends KqAct {
             org.json.JSONObject o = new org.json.JSONObject();
             o.put("app", KqApp.VERSION);
             o.put("at", Cloud.now());
+            o.put("atMs", System.currentTimeMillis());
             o.put("size", f.length());
             o.put("pkg", only == null ? "" : only.id);
             o.put("items", only == null ? db.apps().size() : 1);
@@ -305,6 +306,56 @@ public class SyncActivity extends KqAct {
         } catch (Throwable t) {
             return "{}";
         }
+    }
+
+    private void askOverwrite(final Spec only, final File f, final String path, final String metaJson, String when) {
+        new AlertDialog.Builder(this)
+                .setTitle("云端有更新的备份")
+                .setMessage("云端上一份备份更新于 " + (when == null || when.length() == 0 ? "更晚的时间" : when) + "，可能是你在别的设备上传的。\n\n继续上传会用本机数据覆盖它，被覆盖的版本无法从云端找回。建议先下载云端那份看看。")
+                .setPositiveButton("仍然覆盖", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        forcePush(only, f, path, metaJson);
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void forcePush(final Spec only, final File f, final String path, final String metaJson) {
+        busy = true;
+        final ProgressDialog pd = new ProgressDialog(this);
+        pd.setMessage("正在覆盖云端备份…");
+        pd.setCancelable(false);
+        pd.show();
+        Task.io(new Runnable() {
+            @Override
+            public void run() {
+                String msg;
+                boolean ok = false;
+                try {
+                    Cloud.upload(db, SyncActivity.this, f, path, (only == null ? "备份全部程序" : "备份 " + only.name) + " · " + Cloud.now(), metaJson, true);
+                    msg = (only == null ? "已上传全部数据" : "已上传 " + only.name) + " · " + mb(f.length());
+                    ok = true;
+                } catch (Throwable t) {
+                    msg = "上传失败：" + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
+                }
+                final String m = msg;
+                final boolean good = ok;
+                Task.ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        busy = false;
+                        pd.dismiss();
+                        toast(good ? "上传完成" : "上传失败");
+                        if (good) {
+                            db.log(only == null ? "" : only.id, "sync", "push", m);
+                        }
+                        build();
+                    }
+                });
+            }
+        });
     }
 
     private void askPush() {
@@ -346,9 +397,26 @@ public class SyncActivity extends KqAct {
                 try {
                     File f = snap(only);
                     String path = only == null ? Cloud.FILE : (Cloud.DIR_ONE + "/" + only.id + ".zip");
-                    Cloud.upload(db, SyncActivity.this, f, path, (only == null ? "备份全部程序" : "备份 " + only.name) + " · " + Cloud.now(), metaOf(only, f));
-                    msg = (only == null ? "已上传全部数据" : "已上传 " + only.name) + " · " + mb(f.length());
-                    ok = true;
+                    final File ff = f;
+                    final String pth = path;
+                    final String mj = metaOf(only, f);
+                    final Spec sp = only;
+                    try {
+                        Cloud.upload(db, SyncActivity.this, ff, pth, (only == null ? "备份全部程序" : "备份 " + only.name) + " · " + Cloud.now(), mj, false);
+                        msg = (only == null ? "已上传全部数据" : "已上传 " + only.name) + " · " + mb(ff.length());
+                        ok = true;
+                    } catch (Cloud.Conflict cf) {
+                        final String when = cf.at;
+                        Task.ui(new Runnable() {
+                            @Override
+                            public void run() {
+                                pd.dismiss();
+                                busy = false;
+                                askOverwrite(sp, ff, pth, mj, when);
+                            }
+                        });
+                        return;
+                    }
                 } catch (Throwable t) {
                     msg = "上传失败：" + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage());
                 }

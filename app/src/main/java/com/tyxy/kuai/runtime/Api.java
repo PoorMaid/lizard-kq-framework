@@ -18,6 +18,7 @@ import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.os.Build;
+import java.util.Locale;
 import android.os.Environment;
 import android.os.Vibrator;
 import android.provider.Settings;
@@ -349,6 +350,45 @@ public class Api implements DataApi.Access {
             String p = a.optString("pkg", "");
             Priv.R r = Priv.exec("am force-stop " + p, null, 12000);
             return new JSONObject().put("code", r.code).put("out", r.out).put("err", r.err).put("via", r.via);
+        }
+        if (api.equals("app.has")) {
+            return new JSONObject().put("has", hasPkg(a.optString("pkg", "")));
+        }
+        if (api.equals("app.installed")) {
+            return installed(a);
+        }
+        if (api.equals("app.components")) {
+            return components(a.optString("pkg", ""));
+        }
+        if (api.equals("app.appops")) {
+            return appops(a.optString("pkg", ""));
+        }
+        if (api.equals("app.appop")) {
+            need("cap.app_stop");
+            return appop(a.optString("pkg", ""), a.optString("op", ""), a.optString("mode", "ignore"));
+        }
+        if (api.equals("app.freeze")) {
+            need("cap.app_stop");
+            boolean on = a.optBoolean("on", true);
+            String p = a.optString("pkg", "");
+            Priv.R r = Priv.exec(on ? "pm disable-user --user 0 " + p : "pm enable " + p, null, 15000);
+            if (r.code == 0) {
+                com.tyxy.kuai.data.Reg.put("sys:last", on ? "pm disable-user --user 0 " + p : "pm enable " + p);
+            }
+            return new JSONObject().put("code", r.code).put("out", r.out).put("err", r.err).put("via", r.via);
+        }
+        if (api.equals("app.clear")) {
+            need("cap.app_stop");
+            String p = a.optString("pkg", "");
+            Priv.R r = Priv.exec("pm clear " + p, null, 20000);
+            return new JSONObject().put("code", r.code).put("out", r.out).put("err", r.err).put("via", r.via);
+        }
+        if (api.equals("app.export")) {
+            need("cap.file_app");
+            return new JSONObject().put("path", exportApk(a.optString("pkg", "")));
+        }
+        if (api.equals("sys.mode")) {
+            return new JSONObject().put("mode", Priv.rootReady() ? "root" : (Priv.szGranted() ? "shizuku" : "shell")).put("root", Priv.rootReady()).put("shizuku", Priv.szGranted());
         }
         if (api.equals("shell.exec")) {
             return shell(a);
@@ -1156,5 +1196,208 @@ public class Api implements DataApi.Access {
         o.put("size", KqApp.app.db.kv(com.tyxy.kuai.data.Cloud.K_SIZE, "0"));
         o.put("gapHours", com.tyxy.kuai.data.Cloud.gapMs(KqApp.app.db) / 3600000L);
         return o;
+    }
+
+    private boolean hasPkg(String p) {
+        if (p.length() == 0) {
+            return false;
+        }
+        try {
+            c.getPackageManager().getPackageInfo(p, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private java.util.HashSet<String> liveSet() {
+        java.util.HashSet<String> set = new java.util.HashSet<String>();
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            java.util.List<android.app.ActivityManager.RunningAppProcessInfo> ps = am.getRunningAppProcesses();
+            if (ps != null) {
+                for (android.app.ActivityManager.RunningAppProcessInfo pi : ps) {
+                    if (pi.pkgList != null) {
+                        for (String n : pi.pkgList) {
+                            set.add(n);
+                        }
+                    }
+                    if (pi.processName != null) {
+                        int k = pi.processName.indexOf(':');
+                        set.add(k > 0 ? pi.processName.substring(0, k) : pi.processName);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            com.tyxy.kuai.data.Logs.warn(com.tyxy.kuai.data.Logs.S_WEB, pkg, "读进程表失败 " + e.getMessage());
+        }
+        return set;
+    }
+
+    private JSONObject installed(JSONObject a) throws Exception {
+        PackageManager pm = c.getPackageManager();
+        String scope = a.optString("scope", "all").toLowerCase(Locale.US);
+        String state = a.optString("state", "").toLowerCase(Locale.US);
+        String q = a.optString("q", "").toLowerCase(Locale.US);
+        boolean onlyRun = a.optBoolean("running", false);
+        java.util.HashSet<String> live = (onlyRun || "running".equals(scope)) ? liveSet() : null;
+        JSONArray arr = new JSONArray();
+        for (PackageInfo p : pm.getInstalledPackages(0)) {
+            if (p.applicationInfo == null) {
+                continue;
+            }
+            boolean system = (p.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            boolean enabled = p.applicationInfo.enabled;
+            if ("user".equals(scope) && system) {
+                continue;
+            }
+            if ("system".equals(scope) && !system) {
+                continue;
+            }
+            if ("enabled".equals(state) && !enabled) {
+                continue;
+            }
+            if ("disabled".equals(state) && enabled) {
+                continue;
+            }
+            if (live != null && !live.contains(p.packageName)) {
+                continue;
+            }
+            String label = String.valueOf(pm.getApplicationLabel(p.applicationInfo));
+            if (q.length() > 0 && !label.toLowerCase(Locale.US).contains(q) && !p.packageName.toLowerCase(Locale.US).contains(q)) {
+                continue;
+            }
+            long sz = 0;
+            try {
+                File f = new File(p.applicationInfo.sourceDir);
+                sz = f.length();
+            } catch (Exception e) {
+            }
+            JSONObject o = new JSONObject();
+            o.put("pkg", p.packageName);
+            o.put("name", label);
+            o.put("version", p.versionName == null ? "" : p.versionName);
+            o.put("vcode", Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode);
+            o.put("system", system);
+            o.put("enabled", enabled);
+            o.put("uid", p.applicationInfo.uid);
+            o.put("size", sz);
+            o.put("running", live != null && live.contains(p.packageName));
+            arr.put(o);
+        }
+        return new JSONObject().put("items", arr).put("count", arr.length());
+    }
+
+    private JSONObject components(String p) throws Exception {
+        if (p.length() == 0) {
+            throw new KqError("缺少 pkg");
+        }
+        int flags = PackageManager.GET_ACTIVITIES | PackageManager.GET_SERVICES | PackageManager.GET_RECEIVERS | PackageManager.GET_PROVIDERS;
+        PackageInfo pi = c.getPackageManager().getPackageInfo(p, flags);
+        JSONObject o = new JSONObject();
+        JSONArray ac = new JSONArray();
+        if (pi.activities != null) {
+            for (android.content.pm.ActivityInfo i : pi.activities) {
+                ac.put(compJson(i.name, i.exported, i.enabled, i.permission));
+            }
+        }
+        JSONArray sv = new JSONArray();
+        if (pi.services != null) {
+            for (android.content.pm.ServiceInfo i : pi.services) {
+                sv.put(compJson(i.name, i.exported, i.enabled, i.permission));
+            }
+        }
+        JSONArray rc = new JSONArray();
+        if (pi.receivers != null) {
+            for (android.content.pm.ActivityInfo i : pi.receivers) {
+                rc.put(compJson(i.name, i.exported, i.enabled, i.permission));
+            }
+        }
+        JSONArray pv = new JSONArray();
+        if (pi.providers != null) {
+            for (android.content.pm.ProviderInfo i : pi.providers) {
+                pv.put(compJson(i.name, i.exported, i.enabled, i.readPermission));
+            }
+        }
+        o.put("activities", ac);
+        o.put("services", sv);
+        o.put("receivers", rc);
+        o.put("providers", pv);
+        o.put("total", ac.length() + sv.length() + rc.length() + pv.length());
+        return o;
+    }
+
+    private JSONObject compJson(String name, boolean exported, boolean enabled, String perm) throws Exception {
+        return new JSONObject().put("name", name).put("exported", exported).put("enabled", enabled).put("perm", perm == null ? "" : perm);
+    }
+
+    private JSONObject appops(String p) throws Exception {
+        if (p.length() == 0) {
+            throw new KqError("缺少 pkg");
+        }
+        Priv.R r = Priv.exec("appops get " + p, null, 15000);
+        JSONArray arr = new JSONArray();
+        String[] lines = (r.out == null ? "" : r.out).split("\n");
+        for (String line : lines) {
+            String t = line.trim();
+            if (t.length() == 0 || t.startsWith("Uid") || t.startsWith("Package") || t.endsWith(":")) {
+                continue;
+            }
+            int a2 = t.indexOf(':');
+            String op;
+            String mode;
+            if (a2 > 0) {
+                op = t.substring(0, a2).trim();
+                String rest = t.substring(a2 + 1).trim();
+                mode = rest.split(";")[0].trim();
+                int sp = mode.indexOf(' ');
+                if (sp > 0) {
+                    mode = mode.substring(0, sp);
+                }
+            } else {
+                String[] parts = t.split(";");
+                if (parts.length < 2) {
+                    continue;
+                }
+                op = parts[0].trim();
+                mode = parts[1].trim();
+            }
+            if (op.length() == 0 || mode.length() == 0) {
+                continue;
+            }
+            arr.put(new JSONObject().put("op", op).put("mode", mode));
+        }
+        return new JSONObject().put("items", arr).put("count", arr.length()).put("via", r.via).put("code", r.code);
+    }
+
+    private JSONObject appop(String p, String op, String mode) throws Exception {
+        if (p.length() == 0 || op.length() == 0) {
+            throw new KqError("缺少 pkg 或 op");
+        }
+        Priv.R r = Priv.exec("appops set " + p + " " + op + " " + mode, null, 12000);
+        return new JSONObject().put("code", r.code).put("out", r.out).put("err", r.err).put("via", r.via);
+    }
+
+    private String exportApk(String p) throws Exception {
+        if (p.length() == 0) {
+            throw new KqError("缺少 pkg");
+        }
+        PackageInfo pi = c.getPackageManager().getPackageInfo(p, 0);
+        File src = new File(pi.applicationInfo.sourceDir);
+        File dir = new File(com.tyxy.kuai.data.Paths.shared(c), "导出的安装包");
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        File out = new File(dir, p + "-" + pi.versionName + ".apk");
+        java.io.InputStream in = new java.io.FileInputStream(src);
+        java.io.OutputStream os = new java.io.FileOutputStream(out);
+        byte[] buf = new byte[65536];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            os.write(buf, 0, n);
+        }
+        in.close();
+        os.close();
+        return out.getAbsolutePath();
     }
 }

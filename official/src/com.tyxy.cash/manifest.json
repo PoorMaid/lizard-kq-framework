@@ -1,0 +1,22 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.cash",
+  "name": "记账本",
+  "version": "1.2.0",
+  "versionCode": 120,
+  "author": "田园蜥蜴工作室",
+  "desc": "收支随手记，分类统计与结余一眼看清",
+  "category": "效率",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui"
+  ],
+  "minHost": 1
+}

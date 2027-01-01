@@ -203,3 +203,6 @@ function render() {
 }
 
 render();
+db.load().then(function () {
+  render();
+});

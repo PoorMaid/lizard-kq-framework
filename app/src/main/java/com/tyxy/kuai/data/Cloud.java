@@ -99,7 +99,41 @@ public final class Cloud {
         }
     }
 
+    public static class Conflict extends Exception {
+        public String at = "";
+        public long size;
+
+        Conflict(String m) {
+            super(m);
+        }
+    }
+
     private static Ans req(String url, String method, String body, String token) throws Exception {
+        Exception last = null;
+        for (int i = 0; i < 3; i++) {
+            try {
+                Ans a = once(url, method, body, token);
+                if (a.code >= 500 && i < 2) {
+                    last = new Exception(err(a));
+                    Thread.sleep(800L * (i + 1));
+                    continue;
+                }
+                return a;
+            } catch (Exception e) {
+                last = e;
+                if (i >= 2) {
+                    break;
+                }
+                Thread.sleep(800L * (i + 1));
+            }
+        }
+        if (last != null) {
+            throw last;
+        }
+        throw new Exception("请求失败");
+    }
+
+    private static Ans once(String url, String method, String body, String token) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setConnectTimeout(20000);
         h.setReadTimeout(90000);
@@ -281,12 +315,31 @@ public final class Cloud {
     }
 
     public static void upload(Db db, Context c, File file, String path, String message, String metaJson) throws Exception {
+        upload(db, c, file, path, message, metaJson, true);
+    }
+
+    public static void upload(Db db, Context c, File file, String path, String message, String metaJson, boolean force) throws Exception {
         Cfg cf = cfg(db);
         if (!cf.ok()) {
             throw new Exception("还没连接账号");
         }
         if (file == null || !file.isFile()) {
             throw new Exception("本地备份文件不存在");
+        }
+        if (!force) {
+            long mine = 0;
+            try {
+                mine = Long.parseLong(db.kv(K_AT, "0"));
+            } catch (Throwable ignored) {
+            }
+            JSONObject m = meta(cf);
+            long theirs = m.optLong("atMs", 0);
+            if (theirs > 0 && mine > 0 && theirs > mine) {
+                Conflict cfx = new Conflict("云端有更新的备份");
+                cfx.at = m.optString("at", "");
+                cfx.size = m.optLong("size", 0);
+                throw cfx;
+            }
         }
         String head = headSha(cf.token, cf.user, cf.repo, cf.branch);
         Ans a = req(API + "/repos/" + cf.user + "/" + cf.repo + "/git/commits/" + head, "GET", null, cf.token);
@@ -387,6 +440,19 @@ public final class Cloud {
             throw new Exception("云端文件内容为空");
         }
         byte[] data = android.util.Base64.decode(b, android.util.Base64.DEFAULT);
+        try {
+            JSONObject m = meta(c);
+            long want = m.optLong("size", 0);
+            if (want > 0 && data.length != want) {
+                throw new Exception("下载不完整：本地 " + data.length + " 字节，云端记录 " + want + " 字节");
+            }
+        } catch (Conflict e) {
+            throw e;
+        } catch (Exception e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("下载不完整")) {
+                throw e;
+            }
+        }
         File dir = Paths.tmp(ctx);
         if (!dir.exists()) {
             dir.mkdirs();

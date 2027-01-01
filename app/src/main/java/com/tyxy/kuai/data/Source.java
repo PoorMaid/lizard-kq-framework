@@ -302,7 +302,41 @@ public final class Source {
         }
     }
 
+    private static final java.util.Map<String, Entry> MAN_CACHE = new java.util.concurrent.ConcurrentHashMap<String, Entry>();
+
+    private static Entry copyOf(Entry e) {
+        if (e == null) {
+            return null;
+        }
+        Entry n = new Entry();
+        n.pkg = e.pkg;
+        n.name = e.name;
+        n.version = e.version;
+        n.vcode = e.vcode;
+        n.category = e.category;
+        n.author = e.author;
+        n.note = e.note;
+        n.url = e.url;
+        n.size = e.size;
+        n.sha = e.sha;
+        n.from = e.from;
+        n.builtin = e.builtin;
+        return n;
+    }
+
     private static Entry manifestOf(String asset, String pkg) {
+        Entry hit = MAN_CACHE.get(asset);
+        if (hit != null) {
+            return copyOf(hit);
+        }
+        Entry got = manifestRead(asset, pkg);
+        if (got != null) {
+            MAN_CACHE.put(asset, copyOf(got));
+        }
+        return got;
+    }
+
+    private static Entry manifestRead(String asset, String pkg) {
         java.util.zip.ZipInputStream z = null;
         try {
             z = new java.util.zip.ZipInputStream(KqApp.app.getAssets().open(asset));
@@ -393,8 +427,22 @@ public final class Source {
         throw new Exception(err.length() == 0 ? "没有可用地址" : err.toString().trim());
     }
 
+    private static final java.util.Map<String, String> INDEX_CACHE = new java.util.concurrent.ConcurrentHashMap<String, String>();
+    private static final java.util.Map<String, Long> INDEX_AT = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+
+    public static void dropCaches() {
+        MAN_CACHE.clear();
+        INDEX_CACHE.clear();
+        INDEX_AT.clear();
+    }
+
     private static String fetch(String url) throws Exception {
         if (builtin(url)) {
+            Long at = INDEX_AT.get(url);
+            String memo = INDEX_CACHE.get(url);
+            if (memo != null && at != null && System.currentTimeMillis() - at < 60000L) {
+                return memo;
+            }
             String path = Installer.assetPath(url.substring("asset://".length()));
             InputStream in = null;
             try {
@@ -408,7 +456,10 @@ public final class Source {
                         throw new Exception("索引超过 2MB");
                     }
                 }
-                return new String(os.toByteArray(), "UTF-8");
+                String txt = new String(os.toByteArray(), "UTF-8");
+                INDEX_CACHE.put(url, txt);
+                INDEX_AT.put(url, System.currentTimeMillis());
+                return txt;
             } catch (java.io.IOException e) {
                 throw new Exception("内置源缺失：" + path);
             } finally {
