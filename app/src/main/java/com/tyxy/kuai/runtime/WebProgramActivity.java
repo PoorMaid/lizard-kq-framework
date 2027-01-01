@@ -431,6 +431,9 @@ public class WebProgramActivity extends KqAct {
             public void onPageFinished(WebView v, String url) {
                 if (!dead && spec != null) {
                     com.tyxy.kuai.data.Recover.ok(spec.id);
+                    if (spec.external() && url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                        com.tyxy.kuai.data.Reg.notePage(spec.id, url);
+                    }
                 }
                 revives = 0;
                 dead = false;

@@ -545,4 +545,40 @@ public class Reg {
         }
         return s.toString();
     }
+
+    public static List<String> pages(String id) {
+        List<String> out = new ArrayList<String>();
+        String v = get("web:hist:" + id, "");
+        if (v.length() == 0) {
+            return out;
+        }
+        for (String line : v.split("\n")) {
+            String t = line.trim();
+            if (t.length() > 0 && !out.contains(t)) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    public static void notePage(String id, String url) {
+        String u = url == null ? "" : url.trim();
+        if (u.length() == 0) {
+            return;
+        }
+        List<String> list = pages(id);
+        list.remove(u);
+        list.add(0, u);
+        while (list.size() > 8) {
+            list.remove(list.size() - 1);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) {
+                sb.append('\n');
+            }
+            sb.append(list.get(i));
+        }
+        put("web:hist:" + id, sb.toString());
+    }
 }

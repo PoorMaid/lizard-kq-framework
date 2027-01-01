@@ -58,14 +58,36 @@ public class DetailActivity extends KqAct {
 
     private void pickStartPage() {
         if (spec.external()) {
-            ask("启动页面", "填网址，例如 https://example.com/app；留空恢复首页", Reg.startPage(spec.id), new Ask() {
-                @Override
-                public void on(String v) {
-                    Reg.setStartPage(spec.id, v.trim());
-                    build();
-                    toast(v.trim().length() == 0 ? "已恢复首页" : "启动时会直接进这一页");
-                }
-            });
+            final java.util.List<String> hist = Reg.pages(spec.id);
+            String[] names = new String[hist.size() + 2];
+            names[0] = "自定义地址…";
+            names[1] = "恢复默认首页";
+            for (int i = 0; i < hist.size(); i++) {
+                names[i + 2] = hist.get(i);
+            }
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("启动页面")
+                    .setItems(names, new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int which) {
+                            if (which == 0) {
+                                askUrl();
+                                return;
+                            }
+                            if (which == 1) {
+                                Reg.setStartPage(spec.id, "");
+                                build();
+                                toast("已恢复默认首页");
+                                return;
+                            }
+                            String u = hist.get(which - 2);
+                            Reg.setStartPage(spec.id, u);
+                            build();
+                            toast("启动时直接进这一页");
+                        }
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
             return;
         }
         final java.util.List<String> hits = new java.util.ArrayList<>();
@@ -1079,5 +1101,16 @@ public class DetailActivity extends KqAct {
         }));
         c.addView(v);
         return c;
+    }
+
+    private void askUrl() {
+        ask("启动页面", "填网址，例如 https://example.com/app；留空恢复首页", Reg.startPage(spec.id), new Ask() {
+            @Override
+            public void on(String v) {
+                Reg.setStartPage(spec.id, v.trim());
+                build();
+                toast(v.trim().length() == 0 ? "已恢复首页" : "启动时会直接进这一页");
+            }
+        });
     }
 }
