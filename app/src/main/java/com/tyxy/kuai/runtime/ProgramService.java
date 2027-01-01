@@ -306,6 +306,41 @@ public class ProgramService extends Service {
         }
     }
 
+    public static boolean deliver(String pkg, org.json.JSONObject ev) {
+        ProgramService s = inst;
+        if (s == null || pkg == null || ev == null) {
+            return false;
+        }
+        Holder h = s.run.get(pkg);
+        if (h == null || h.web == null) {
+            return false;
+        }
+        final String js = "try{window.kqNotify&&window.kqNotify(" + ev.toString() + ")}catch(e){}";
+        final WebView v = h.web;
+        com.tyxy.kuai.core.Task.ui(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    v.evaluateJavascript(js, null);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        return true;
+    }
+
+    public static boolean alive(String pkg) {
+        return inst != null && pkg != null && inst.run.containsKey(pkg);
+    }
+
+    public static java.util.List<String> running() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        if (inst != null) {
+            out.addAll(inst.run.keySet());
+        }
+        return out;
+    }
+
     private String target(Holder h) {
         String page = Reg.startPage(h.pkg);
         if (h.spec.external()) {

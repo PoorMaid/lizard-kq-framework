@@ -380,6 +380,62 @@ public class SourceActivity extends KqAct {
         });
     }
 
+    private void askInstallAll(final List<Source.Entry> list, String source) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("安装这一来源的 " + list.size() + " 个程序？")
+                .setMessage("来自「" + source + "」，已安装的程序会跳过；逐个下载并校验指纹，通过后安装。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("开始安装", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        runInstallAll(list);
+                    }
+                })
+                .show();
+    }
+
+    private void runInstallAll(List<Source.Entry> list) {
+        final android.app.ProgressDialog pd = new android.app.ProgressDialog(this);
+        pd.setTitle("正在安装");
+        pd.setMax(list.size());
+        pd.setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL);
+        pd.setCancelable(true);
+        pd.setOnCancelListener(new android.content.DialogInterface.OnCancelListener() {
+            @Override
+            public void onCancel(android.content.DialogInterface d) {
+                com.tyxy.kuai.data.Updater.cancel();
+            }
+        });
+        pd.show();
+        com.tyxy.kuai.data.Updater.installAll(list, new com.tyxy.kuai.data.Updater.Cb() {
+            @Override
+            public void at(int index, int total, String name, boolean ok, String msg) {
+                pd.setProgress(index);
+                pd.setMessage((ok ? "已装好 " : "已跳过 ") + name);
+            }
+
+            @Override
+            public void done(int ok, int fail, int skipped, boolean stopped) {
+                try {
+                    pd.dismiss();
+                } catch (Throwable ignored) {
+                }
+                if (stopped) {
+                    toast("已停止，装好 " + ok + " 个");
+                } else if (fail == 0) {
+                    toast("已装好 " + ok + " 个程序");
+                } else {
+                    new android.app.AlertDialog.Builder(SourceActivity.this)
+                            .setTitle("装好 " + ok + " 个，失败 " + fail + " 个")
+                            .setMessage(com.tyxy.kuai.data.Updater.lastReport)
+                            .setPositiveButton("知道了", null)
+                            .show();
+                }
+                load(true);
+            }
+        });
+    }
+
     private View sourceCard() {
         Card c = new Card(this, 18, 6);
         c.noPress();
@@ -429,6 +485,22 @@ public class SourceActivity extends KqAct {
                         load(false);
                     }
                 }), new LinearLayout.LayoutParams(T.dp(this, 92), -2));
+            }
+            List<Source.Entry> mineList = new ArrayList<>();
+            for (Source.Entry e : state.items) {
+                if (e != null && s.url.equals(e.from) && !Source.installed(e)) {
+                    mineList.add(e);
+                }
+            }
+            if (!mineList.isEmpty()) {
+                final List<Source.Entry> mine = mineList;
+                ops.addView(T.space(this, 8));
+                ops.addView(U.button(this, "安装全部 " + mine.size(), true, T.OK, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View x) {
+                        askInstallAll(mine, s.label());
+                    }
+                }), new LinearLayout.LayoutParams(T.dp(this, 104), -2));
             }
             row.addView(ops);
             v.addView(row);

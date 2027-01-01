@@ -56,6 +56,79 @@ public class DetailActivity extends KqAct {
         build();
     }
 
+    private void pickStartPage() {
+        if (spec.external()) {
+            ask("启动页面", "填网址，例如 https://example.com/app；留空恢复首页", Reg.startPage(spec.id), new Ask() {
+                @Override
+                public void on(String v) {
+                    Reg.setStartPage(spec.id, v.trim());
+                    build();
+                    toast(v.trim().length() == 0 ? "已恢复首页" : "启动时会直接进这一页");
+                }
+            });
+            return;
+        }
+        final java.util.List<String> hits = new java.util.ArrayList<>();
+        collectPages(new java.io.File(spec.dir), "", hits);
+        java.util.Collections.sort(hits);
+        String def = spec.entry == null || spec.entry.length() == 0 ? "index.html" : spec.entry;
+        if (!hits.contains(def)) {
+            hits.add(0, def);
+        }
+        String[] names = new String[hits.size()];
+        for (int i = 0; i < hits.size(); i++) {
+            String h = hits.get(i);
+            names[i] = h.equals(def) ? h + "（默认入口）" : h;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("选择启动页面")
+                .setItems(names, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        String p2 = hits.get(which);
+                        Reg.setStartPage(spec.id, p2.equals(def) ? "" : p2);
+                        build();
+                        toast(p2.equals(def) ? "已恢复默认入口" : "启动时直接进 " + p2);
+                    }
+                })
+                .setNeutralButton("恢复默认", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        Reg.setStartPage(spec.id, "");
+                        build();
+                        toast("已恢复默认入口");
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void collectPages(java.io.File dir, String pre, java.util.List<String> out) {
+        if (dir == null || !dir.exists() || out.size() > 60) {
+            return;
+        }
+        java.io.File[] fs = dir.listFiles();
+        if (fs == null) {
+            return;
+        }
+        java.util.Arrays.sort(fs);
+        for (java.io.File f : fs) {
+            if (f == null) {
+                continue;
+            }
+            String n = f.getName();
+            if (f.isDirectory()) {
+                if (!n.startsWith(".") && !"assets".equals(n)) {
+                    collectPages(f, pre + n + "/", out);
+                }
+                continue;
+            }
+            if (n.toLowerCase().endsWith(".html") || n.toLowerCase().endsWith(".htm")) {
+                out.add(pre + n);
+            }
+        }
+    }
+
     private void build() {
         try {
             buildInner();
@@ -485,14 +558,7 @@ public class DetailActivity extends KqAct {
         regRow(v, "启动页面", page.length() == 0 ? (spec.external() ? "网址首页" : "默认入口 " + spec.entry) : page, page.length() == 0 ? "设置" : "修改", new View.OnClickListener() {
             @Override
             public void onClick(View x) {
-                ask("启动页面", spec.external() ? "填网址，例如 https://example.com/app" : "填包内页面，例如 index.html 或 home.html；留空恢复默认入口", page, new Ask() {
-                    @Override
-                    public void on(String v) {
-                        Reg.setStartPage(spec.id, v.trim());
-                        build();
-                        toast(v.trim().length() == 0 ? "已恢复默认入口" : "启动时会直接进这一页");
-                    }
-                });
+                pickStartPage();
             }
         });
 

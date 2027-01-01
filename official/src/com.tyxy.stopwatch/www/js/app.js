@@ -261,3 +261,27 @@ export function btn(text, cls, fn) {
   if (fn) b.addEventListener('click', fn);
   return b;
 }
+
+export function notify(opts) {
+  return call('ui.notify', opts || {});
+}
+
+export function notifyPending() {
+  return call('ui.notify.pending', {});
+}
+
+export function onNotify(fn) {
+  window.kqNotify = function (ev) {
+    try {
+      fn(ev);
+    } catch (e) {}
+  };
+  setTimeout(async function () {
+    var r = await notifyPending();
+    if (r && r.event) {
+      try {
+        fn(r.event);
+      } catch (e) {}
+    }
+  }, 900);
+}

@@ -389,3 +389,27 @@ export async function exportB64Safe(dir, name, b64) {
     return { where: '程序私有目录/' + name, name: name, scope: 'app' };
   }
 }
+
+export function notify(opts) {
+  return call('ui.notify', opts || {});
+}
+
+export function notifyPending() {
+  return call('ui.notify.pending', {});
+}
+
+export function onNotify(fn) {
+  window.kqNotify = function (ev) {
+    try {
+      fn(ev);
+    } catch (e) {}
+  };
+  setTimeout(async function () {
+    var r = await notifyPending();
+    if (r && r.event) {
+      try {
+        fn(r.event);
+      } catch (e) {}
+    }
+  }, 900);
+}

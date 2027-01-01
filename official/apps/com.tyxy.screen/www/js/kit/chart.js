@@ -1,13 +1,31 @@
 export var PALETTE = ['#37e6d0', '#4aa8ff', '#a78bfa', '#ffb04a', '#ff6b8b', '#6be27a', '#59c2ff', '#f0d05a'];
 
-function prep(canvas, h) {
+function asCanvas(node) {
+  if (!node) return null;
+  if (typeof node.getContext === 'function') return node;
+  var c = node.querySelector ? node.querySelector('canvas') : null;
+  if (!c) {
+    c = document.createElement('canvas');
+    c.style.width = '100%';
+    c.style.display = 'block';
+    node.appendChild(c);
+  }
+  return c;
+}
+
+function prep(node, h) {
+  var canvas = asCanvas(node);
+  if (!canvas) return null;
   var dpr = Math.min(window.devicePixelRatio || 1, 3);
-  var w = canvas.clientWidth || 300;
-  var hh = h || canvas.clientHeight || 160;
-  if (h) canvas.style.height = h + 'px';
+  var box = node && node.clientWidth ? node : canvas;
+  var w = box.clientWidth || 300;
+  var hh = h || node.clientHeight || canvas.clientHeight || 160;
+  canvas.style.height = hh + 'px';
+  canvas.style.width = '100%';
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(hh * dpr);
   var ctx = canvas.getContext('2d');
+  if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, hh);
   return { ctx: ctx, w: w, h: hh };
@@ -31,6 +49,7 @@ function roundRect(ctx, x, y, w, h, r) {
 export function donut(canvas, parts, opt) {
   opt = opt || {};
   var p = prep(canvas, opt.height);
+  if (!p) return;
   var ctx = p.ctx;
   var cx = opt.cx != null ? opt.cx : p.w / 2;
   var cy = p.h / 2;
@@ -77,6 +96,7 @@ export function donut(canvas, parts, opt) {
 export function bars(canvas, data, opt) {
   opt = opt || {};
   var p = prep(canvas, opt.height);
+  if (!p) return;
   var ctx = p.ctx;
   var n = data.length || 1;
   var padL = opt.padL == null ? 8 : opt.padL;
@@ -112,6 +132,7 @@ export function hbars(canvas, data, opt) {
   opt = opt || {};
   var rowH = opt.rowH || 34;
   var p = prep(canvas, opt.height || data.length * rowH + 8);
+  if (!p) return;
   var ctx = p.ctx;
   var max = 0;
   data.forEach(function (x) {
@@ -147,6 +168,7 @@ export function hbars(canvas, data, opt) {
 export function line(canvas, values, opt) {
   opt = opt || {};
   var p = prep(canvas, opt.height);
+  if (!p) return;
   var ctx = p.ctx;
   var pad = 10;
   var max = 0;

@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.app.PendingIntent;
 import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -23,6 +24,7 @@ import android.provider.Settings;
 
 import com.tyxy.kuai.KqApp;
 import com.tyxy.kuai.data.Spec;
+import com.tyxy.kuai.data.Reg;
 import com.tyxy.kuai.data.Installer;
 import com.tyxy.kuai.perm.Catalog;
 import com.tyxy.kuai.perm.Gate;
@@ -225,6 +227,24 @@ public class Api implements DataApi.Access {
         if (api.equals("ui.clip.set")) {
             need("cap.clip_write");
             clipSet(a.optString("text", ""));
+            return ret();
+        }
+        if (api.equals("ui.notify.pending")) {
+            need("cap.ui");
+            String k = "notify:pending:" + pkg;
+            String v = Reg.get(k, "");
+            if (v.length() > 0) {
+                Reg.put(k, "");
+            }
+            return new JSONObject().put("event", v.length() == 0 ? JSONObject.NULL : new JSONObject(v));
+        }
+        if (api.equals("ui.notify.cancel")) {
+            need("cap.ui");
+            NotificationManager nmx = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            String nid = a.optString("id", "");
+            if (nmx != null) {
+                nmx.cancel(Math.abs((pkg + nid).hashCode()));
+            }
             return ret();
         }
         if (api.equals("ui.statusbar")) {
@@ -720,22 +740,105 @@ public class Api implements DataApi.Access {
 
     private void notify(JSONObject a) throws Exception {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        String id = "kq_" + pkg;
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(id, "快程序通知", NotificationManager.IMPORTANCE_DEFAULT);
-            nm.createNotificationChannel(ch);
+        if (nm == null) {
+            throw new KqError("系统没有通知服务");
         }
-        Notification.Builder b;
+        String nid = a.optString("id", "");
+        String ch = "kq_" + pkg.replace('.', '_') + (nid.length() > 0 ? "_" + Math.abs(nid.hashCode()) : "");
         if (Build.VERSION.SDK_INT >= 26) {
-            b = new Notification.Builder(c, id);
-        } else {
-            b = new Notification.Builder(c);
+            int imp = NotificationManager.IMPORTANCE_DEFAULT;
+            String pri = a.optString("priority", "");
+            if ("high".equals(pri)) {
+                imp = NotificationManager.IMPORTANCE_HIGH;
+            } else if ("low".equals(pri)) {
+                imp = NotificationManager.IMPORTANCE_LOW;
+            }
+            NotificationChannel nc = new NotificationChannel(ch, programName(), imp);
+            nc.setShowBadge(!"low".equals(pri));
+            nm.createNotificationChannel(nc);
         }
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, ch) : new Notification.Builder(c);
         b.setSmallIcon(android.R.drawable.ic_dialog_info);
-        b.setContentTitle(a.optString("title", "快程序"));
-        b.setContentText(a.optString("text", ""));
-        b.setAutoCancel(true);
-        nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+        b.setContentTitle(a.optString("title", programName()));
+        String text = a.optString("text", "");
+        b.setContentText(text);
+        boolean ongoing = a.optBoolean("ongoing", false);
+        b.setOngoing(ongoing);
+        b.setOnlyAlertOnce(ongoing);
+        if (a.has("progress")) {
+            int pg = a.optInt("progress", -1);
+            if (pg >= 0) {
+                b.setProgress(100, Math.min(100, pg), false);
+            } else {
+                b.setProgress(0, 0, true);
+            }
+        }
+        long when = a.optLong("when", 0);
+        if (when > 0) {
+            b.setWhen(when);
+        }
+        if (a.optBoolean("big", false) || text.length() > 60) {
+            b.setStyle(new Notification.BigTextStyle().bigText(text));
+        }
+        int code = Math.abs((pkg + nid).hashCode());
+        int flag = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        Intent open = new Intent(c, com.tyxy.kuai.ProgramRouterActivity.class);
+        open.setAction(Intent.ACTION_VIEW);
+        open.putExtra("pkg", pkg);
+        if (nid.length() > 0) {
+            open.putExtra("text", nid);
+        }
+        b.setContentIntent(PendingIntent.getActivity(c, code, open, flag));
+        JSONObject input = a.optJSONObject("input");
+        JSONArray acts = a.optJSONArray("actions");
+        if (input != null) {
+            String key = input.optString("key", "kqinput");
+            String s1 = input.optString("placeholder", "在这里输入");
+            String aid = input.optString("id", "input");
+            Intent ri = new Intent(c, com.tyxy.kuai.service.KqNotify.class);
+            ri.setAction(com.tyxy.kuai.service.KqNotify.ACT);
+            ri.putExtra("pkg", pkg);
+            ri.putExtra("aid", aid);
+            ri.putExtra("key", key);
+            android.app.RemoteInput remote = new android.app.RemoteInput.Builder(key).setLabel(s1).build();
+            Notification.Action act = new Notification.Action.Builder(android.R.drawable.ic_menu_edit, input.optString("label", "回复"), PendingIntent.getBroadcast(c, code + 1, ri, flag))
+                    .addRemoteInput(remote).build();
+            b.addAction(act);
+        }
+        if (acts != null) {
+            for (int i = 0; i < acts.length(); i++) {
+                JSONObject o = acts.optJSONObject(i);
+                if (o == null) {
+                    continue;
+                }
+                Intent ai = new Intent(c, com.tyxy.kuai.service.KqNotify.class);
+                ai.setAction(com.tyxy.kuai.service.KqNotify.ACT);
+                ai.putExtra("pkg", pkg);
+                ai.putExtra("aid", o.optString("id", o.optString("label", "a" + i)));
+                String at = o.optString("text", "");
+                if (at.length() > 0) {
+                    ai.putExtra("key", "");
+                    ai.putExtra("value", at);
+                }
+                Notification.Action na = new Notification.Action.Builder(android.R.drawable.ic_menu_send, o.optString("label", "操作"), PendingIntent.getBroadcast(c, code + 10 + i, ai, flag)).build();
+                b.addAction(na);
+            }
+        }
+        nm.notify(code, b.build());
+        if (ongoing || nid.length() > 0) {
+            Reg.put("notify:last:" + pkg, String.valueOf(code));
+        }
+    }
+
+    private String programName() {
+        try {
+            Spec sp = KqApp.app.db.get(pkg);
+            if (sp != null && sp.name != null && sp.name.length() > 0) {
+                return sp.name;
+            }
+        } catch (Throwable t) {
+        }
+        return "快程序";
     }
 
     private void vibrate(int ms) {

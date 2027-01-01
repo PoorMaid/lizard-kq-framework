@@ -84,6 +84,8 @@ public final class Apis {
         "ui.clip.get",
         "ui.clip.set",
         "ui.notify",
+        "ui.notify.cancel",
+        "ui.notify.pending",
         "ui.statusbar",
         "ui.toast",
         "ui.vibrate",

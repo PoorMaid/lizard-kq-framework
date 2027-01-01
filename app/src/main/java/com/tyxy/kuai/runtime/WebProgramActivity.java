@@ -220,9 +220,10 @@ public class WebProgramActivity extends KqAct {
         elp.topMargin = T.dp(this, 8);
         elp.leftMargin = T.dp(this, 14);
         elp.rightMargin = T.dp(this, 14);
-        errBar = T.text(this, "", 10.5f, 0xFFFFE7EC, true);
-        errBar.setSingleLine(true);
+        errBar = T.text(this, "", 10f, 0xFFFFE7EC, false);
+        errBar.setMaxLines(3);
         errBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        errBar.setLineSpacing(T.dp(this, 2), 1f);
         errBar.setPadding(T.dp(this, 12), T.dp(this, 7), T.dp(this, 12), T.dp(this, 7));
         GlassBg eg = GlassBg.accent(0xFFFF5D7E);
         eg.radius = T.dp(this, 12);

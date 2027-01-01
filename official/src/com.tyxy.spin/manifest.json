@@ -1,0 +1,22 @@
+{
+  "spec": "kqp/1",
+  "id": "com.tyxy.spin",
+  "name": "幸运转盘",
+  "version": "1.2.0",
+  "versionCode": 120,
+  "author": "田园蜥蜴工作室",
+  "desc": "自定义奖项与权重，指针抽奖并留存记录",
+  "category": "生活",
+  "icon": "",
+  "type": "web",
+  "entry": "www/index.html",
+  "window": {
+    "orientation": "portrait",
+    "theme": "dark",
+    "immersive": true
+  },
+  "permissions": [
+    "cap.ui"
+  ],
+  "minHost": 1
+}

@@ -1,13 +1,15 @@
-# 快程序规范 kqp/1（框架 2.17.0）
+# 快程序规范 kqp/1（框架 2.18.0）
 
 蜥蜴快程序框架（Lizard Quick Program Framework）是一个运行快程序的宿主：快程序以压缩包形式安装，运行在框架提供的容器里，所有能力都要先经过框架的权限中心。
 
-## 0. 2.17.0 变更摘要
+## 0. 2.18.0 变更摘要
 
-- 新增「组件管理」：按应用看四类组件（界面/服务/广播/提供者），有特权可逐项开关，另有权限、签名、安装包导出、停止与清除数据。
-- 应用源行内按钮尺寸与内边距重算，按钮文字不再被裁。
-- 「全部更新」改为经下载校验再安装，支持内置包地址，失败项列出具体原因。
-- 官方程序集统一基线 1.2.0（versionCode 120），版本号不再倒退。
+- 应用源支持整源批量安装：官方源与自填源卡片上都有「安装全部 N」，只装未装的项，可中途取消，失败项逐条列出原因。
+- 快程序启动页面改为包内扫描选择：自动列出包内全部 `.html` 页面并标注默认入口，另有「恢复默认」；外部程序仍填网址。
+- 通知升级为带交互的本机通知：分程序独立通道、优先级、常驻、进度、大文本、正文点击回到程序、按钮回传、输入框回传（`ui.notify` / `ui.notify.pending` / `ui.notify.cancel`）。
+- 新增常驻巡检 `KqBeat`：每 15 分钟检查一次「常驻 + 允许自启动」的程序，掉线自动拉起；通知回应时若程序未运行也会拉起并把事件留给它。
+- 官方程序集扩到 70 款，新增摩斯电码、幸运转盘、分账助手、屏幕尺子。
+- 修复 kit 系程序图表容器兼容（容器节点自动补 canvas），脚本异常提示条改为最多三行、不再挤成一行省略。
 
 ## 0.1 2.16.0 变更摘要
 
@@ -231,7 +233,10 @@ const res = await kq.http('https://example.com/api', {method:'POST', body:'a=1'}
 | `kq.info()` | - | 程序信息与已授权列表 | 无 |
 | `kq.sys()` | - | 机型/系统/内存/特权状态 | `cap.sysinfo` |
 | `kq.toast(text)` | string | - | `cap.ui` |
-| `kq.notify(title,text)` | string | - | `cap.ui` |
+| `kq.notify(title,text)` | 字符串简写，等价 `ui.notify` 的 title/text | - | `cap.ui` |
+| `kq.call('ui.notify',opt)` | 见「5.1 通知」 | - | `cap.ui` |
+| `kq.call('ui.notify.pending')` | - | `{event}` 取走一条通知回应 | `cap.ui` |
+| `kq.call('ui.notify.cancel',{id})` | id 与发通知时一致 | - | `cap.ui` |
 | `kq.vibrate(ms)` | int | - | `cap.vibrate` |
 | `kq.clip()` / `kq.clip(text)` | string | 剪贴板内容 | `cap.clip_read` / `cap.clip_write` |
 | `kq.setting(target)` | wifi/蓝牙/app/display/sound/storage/battery/dev | - | `cap.settings` |
@@ -257,6 +262,37 @@ const res = await kq.http('https://example.com/api', {method:'POST', body:'a=1'}
 | `kq.ui()` | - | `{text}` 当前界面文字与坐标树 | `cap.a11y` |
 
 所有方法都返回 Promise，失败时 reject 一个 `Error`，`e.data.err` 是框架给的中文原因。
+
+### 5.1 通知（ui.notify）
+
+```js
+await kq.call('ui.notify', {
+  id: 'msg-1',
+  title: '新消息',
+  text: '阿狸：晚上一起吃饭吗',
+  priority: 'high',
+  ongoing: true,
+  progress: 40,
+  big: true,
+  input: { id: 'reply', label: '回复', placeholder: '输入内容' },
+  actions: [{ id: 'ok', label: '收到' }, { id: 'later', label: '稍后', text: '稍后提醒' }]
+});
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `id` | 同一 id 覆盖同一条通知；不同 id 各自独立 |
+| `title` / `text` | 标题缺省用程序名，`text` 超过 60 字自动转大文本 |
+| `priority` | `high` / `low`，决定通道重要级与是否显示角标 |
+| `ongoing` | 常驻通知，不可左右划掉，需 `ui.notify.cancel` 撤销 |
+| `progress` | `0-100` 显示进度条，传 `-1` 显示不定进度 |
+| `when` | 自定义时间戳，缺省为发送时刻 |
+| `input` | 通知上的输入框，用户提交后由 `ui.notify.pending` 取回 |
+| `actions` | 通知上的按钮，`text` 字段表示点了就把这段文字作为回传内容 |
+
+每个程序使用独立通知通道 `kq_<程序 id>`，可在系统设置里单独调开关与声音；通知的正文点击会直接回到该程序。
+
+程序接收回应两种方式：监听 `window.kqNotify(ev)`（框架在程序存活时直接投递，`ev` 为 `{pkg,action,text,at}`），或轮询 `ui.notify.pending` 取走未读的一条。原生通知没有滑条控件，可交互控件是按钮与输入框，数值调节请在程序界面内完成。
 
 ## 6. 原生快程序
 

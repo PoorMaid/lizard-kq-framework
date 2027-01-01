@@ -29,7 +29,7 @@ public class Reg {
         return KqApp.app.db;
     }
 
-    private static String get(String k, String def) {
+    public static String get(String k, String def) {
         try {
             String v = db().kv(k, def);
             return v == null ? def : v;
