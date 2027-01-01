@@ -43,6 +43,8 @@ public class MeView extends P {
             col.addView(T.space(act, 12));
             col.addView(crashCard());
         }
+        col.addView(U.section(act, "系统工具"));
+        col.addView(sysCard());
         col.addView(U.section(act, "运行日志"));
         col.addView(logCard());
         col.addView(U.section(act, "关于"));
@@ -51,6 +53,31 @@ public class MeView extends P {
         TextView v = T.text(act, "蜥蜴快程序框架 · 自研框架 " + KqApp.VERSION, 11, T.FAINT, false);
         v.setGravity(Gravity.CENTER);
         col.addView(v, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private View sysCard() {
+        Card c = new Card(act, 22, 16);
+        LinearLayout h = new LinearLayout(act);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(U.tile(act, com.tyxy.kuai.ui.Glyph.BOX, T.ACCENT2, 38));
+        LinearLayout mid = new LinearLayout(act);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        mlp.leftMargin = T.dp(act, 12);
+        mid.addView(T.text(act, "组件管理", 14, T.TEXT, true));
+        TextView s = T.text(act, "看每个应用的界面、服务、广播与提供者，关掉不需要的入口；也能查权限与签名、导出安装包。", 10.5f, T.DIM, false);
+        s.setMaxLines(2);
+        mid.addView(s);
+        h.addView(mid, mlp);
+        h.addView(T.text(act, "›", 18, T.FAINT, false));
+        c.addView(h);
+        c.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                act.startActivity(new Intent(act, com.tyxy.kuai.SysActivity.class));
+            }
+        });
+        return c;
     }
 
     private View privCard() {

@@ -366,8 +366,14 @@ public class SourceActivity extends KqAct {
                 }
                 if (stopped) {
                     toast("已停止，完成 " + ok + " 个");
+                } else if (fail == 0) {
+                    toast("已更新 " + ok + " 个程序");
                 } else {
-                    toast(fail == 0 ? "已更新 " + ok + " 个程序" : "更新完成 " + ok + " 个，失败 " + fail + " 个");
+                    new android.app.AlertDialog.Builder(SourceActivity.this)
+                            .setTitle("更新完成 " + ok + " 个，失败 " + fail + " 个")
+                            .setMessage(com.tyxy.kuai.data.Updater.lastReport)
+                            .setPositiveButton("知道了", null)
+                            .show();
                 }
                 load(true);
             }
@@ -473,7 +479,7 @@ public class SourceActivity extends KqAct {
                     }
                     confirm(e);
                 }
-            }), new LinearLayout.LayoutParams(T.dp(this, 70), T.dp(this, 36)));
+            }), new LinearLayout.LayoutParams(T.dp(this, e.vcode >= installedVcode(e) ? 78 : 72), T.dp(this, 42)));
             v.addView(row);
         }
         c.addView(v);

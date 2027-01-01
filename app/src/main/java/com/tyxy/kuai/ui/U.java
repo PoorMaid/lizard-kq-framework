@@ -52,10 +52,10 @@ public class U {
         t.setSingleLine(true);
         t.setMaxLines(1);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        if (len >= 8) {
-            t.setMinHeight(T.dp(c, 44));
-        }
-        t.setPadding(T.dp(c, 12), T.dp(c, 14), T.dp(c, 12), T.dp(c, 14));
+        t.setIncludeFontPadding(false);
+        t.setMinHeight(T.dp(c, 40));
+        t.setMinWidth(T.dp(c, len >= 4 ? 62 : 48));
+        t.setPadding(T.dp(c, 14), T.dp(c, 7), T.dp(c, 14), T.dp(c, 7));
         GlassBg g;
         if (filled) {
             g = GlassBg.solid(T.alpha(color, 235), T.alpha(color, 255));

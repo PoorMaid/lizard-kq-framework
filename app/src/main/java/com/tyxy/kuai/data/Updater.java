@@ -3,6 +3,7 @@ package com.tyxy.kuai.data;
 import com.tyxy.kuai.KqApp;
 
 import java.util.ArrayList;
+import java.io.File;
 import java.util.List;
 
 public final class Updater {
@@ -14,6 +15,7 @@ public final class Updater {
     }
 
     private static volatile boolean stop;
+    public static volatile String lastReport = "";
 
     private Updater() {
     }
@@ -49,6 +51,7 @@ public final class Updater {
             return;
         }
         stop = false;
+        lastReport = "";
         com.tyxy.kuai.core.Task.io(new Runnable() {
             @Override
             public void run() {
@@ -64,16 +67,12 @@ public final class Updater {
                     idx++;
                     String msg = "";
                     boolean good = false;
-                    List<String> urls = e.urls();
-                    for (String u : urls) {
-                        try {
-                            KqApp.app.installer.installUrl(u);
-                            good = true;
-                            msg = "";
-                            break;
-                        } catch (Throwable t) {
-                            msg = t.getMessage() == null ? "安装失败" : t.getMessage();
-                        }
+                    try {
+                        File f = Source.download(e);
+                        KqApp.app.installer.install(f, true);
+                        good = true;
+                    } catch (Throwable t) {
+                        msg = t.getMessage() == null ? "安装失败" : t.getMessage();
                     }
                     if (good) {
                         ok++;
@@ -82,6 +81,7 @@ public final class Updater {
                         if (msg.length() == 0) {
                             msg = "来源没有可用地址";
                         }
+                        lastReport = lastReport + e.name + "：" + msg + "\n";
                     }
                     final boolean fg = good;
                     final String fm = msg;
